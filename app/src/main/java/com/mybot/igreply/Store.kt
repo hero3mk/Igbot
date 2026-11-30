@@ -3,62 +3,192 @@ package com.mybot.igreply
 import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
 import java.util.UUID
 
 data class Rule(
     val id: String = UUID.randomUUID().toString(),
-    val keywords: String,
-    val reply: String,
-    val exact: Boolean = false,
-    val enabled: Boolean = true
+    val name: String = "",
+    val enabled: Boolean = true,
+    val matchType: Int = 1,          // 0 all, 1 keywords, 2 exact, 3 similarity, 4 pattern, 5 regex, 6 welcome
+    val keywords: String = "",
+    val ignoreCase: Boolean = true,
+    val replies: List<String> = listOf(""),
+    val replyMode: Int = 0,          // 0 one, 1 all, 2 random
+    val minDelay: Int = 2,
+    val maxDelay: Int = 2,
+    val cancelOthers: Boolean = false,
+    val recipients: Int = 0,         // 0 individuals, 1 groups, 2 both
+    val specific: String = "",
+    val ignored: String = "",
+    val useTime: Boolean = false,
+    val fromMin: Int = 0,
+    val toMin: Int = 1439,
+    val days: String = "1,2,3,4,5,6,7",
+    val useProb: Boolean = false,
+    val prob: Int = 100,
+    val needScreenOff: Boolean = false,
+    val needCharging: Boolean = false,
+    val needSilent: Boolean = false,
+    val needDnd: Boolean = false,
+    val needCar: Boolean = false,
+    val afterRule: Boolean = false,
+    val afterSec: Int = 60,
+    val pauseOn: Boolean = false,
+    val pauseSec: Int = 3600
 )
 
+data class Replacement(val from: String, val to: String)
+
+data class LogEntry(
+    val time: Long, val sentAt: Long, val sender: String, val incoming: String,
+    val reply: String, val rule: String, val ok: Boolean, val error: String
+)
+
+private fun Rule.toJson(): JSONObject = JSONObject()
+    .put("id", id).put("name", name).put("enabled", enabled).put("matchType", matchType)
+    .put("keywords", keywords).put("ignoreCase", ignoreCase).put("replies", JSONArray(replies))
+    .put("replyMode", replyMode).put("minDelay", minDelay).put("maxDelay", maxDelay)
+    .put("cancelOthers", cancelOthers).put("recipients", recipients).put("specific", specific)
+    .put("ignored", ignored).put("useTime", useTime).put("fromMin", fromMin).put("toMin", toMin)
+    .put("days", days).put("useProb", useProb).put("prob", prob)
+    .put("needScreenOff", needScreenOff).put("needCharging", needCharging)
+    .put("needSilent", needSilent).put("needDnd", needDnd).put("needCar", needCar)
+    .put("afterRule", afterRule).put("afterSec", afterSec)
+    .put("pauseOn", pauseOn).put("pauseSec", pauseSec)
+
+private fun ruleFrom(o: JSONObject): Rule {
+    val d = Rule()
+    val arr = o.optJSONArray("replies")
+    val reps = if (arr == null) d.replies else (0 until arr.length()).map { arr.getString(it) }
+    return Rule(
+        id = o.optString("id", d.id), name = o.optString("name", ""),
+        enabled = o.optBoolean("enabled", true), matchType = o.optInt("matchType", 1),
+        keywords = o.optString("keywords", ""), ignoreCase = o.optBoolean("ignoreCase", true),
+        replies = reps, replyMode = o.optInt("replyMode", 0),
+        minDelay = o.optInt("minDelay", 2), maxDelay = o.optInt("maxDelay", 2),
+        cancelOthers = o.optBoolean("cancelOthers", false), recipients = o.optInt("recipients", 0),
+        specific = o.optString("specific", ""), ignored = o.optString("ignored", ""),
+        useTime = o.optBoolean("useTime", false), fromMin = o.optInt("fromMin", 0),
+        toMin = o.optInt("toMin", 1439), days = o.optString("days", d.days),
+        useProb = o.optBoolean("useProb", false), prob = o.optInt("prob", 100),
+        needScreenOff = o.optBoolean("needScreenOff", false),
+        needCharging = o.optBoolean("needCharging", false),
+        needSilent = o.optBoolean("needSilent", false), needDnd = o.optBoolean("needDnd", false),
+        needCar = o.optBoolean("needCar", false), afterRule = o.optBoolean("afterRule", false),
+        afterSec = o.optInt("afterSec", 60), pauseOn = o.optBoolean("pauseOn", false),
+        pauseSec = o.optInt("pauseSec", 3600)
+    )
+}
+
 object Store {
-    private fun p(c: Context) = c.getSharedPreferences("bot", Context.MODE_PRIVATE)
+    private fun p(c: Context) = c.getSharedPreferences("replix", Context.MODE_PRIVATE)
 
-    fun enabled(c: Context) = p(c).getBoolean("enabled", true)
-    fun setEnabled(c: Context, v: Boolean) = p(c).edit().putBoolean("enabled", v).apply()
+    fun getS(c: Context, k: String, d: String) = p(c).getString(k, d) ?: d
+    fun setS(c: Context, k: String, v: String) = p(c).edit().putString(k, v).apply()
+    fun getI(c: Context, k: String, d: Int) = p(c).getInt(k, d)
+    fun setI(c: Context, k: String, v: Int) = p(c).edit().putInt(k, v).apply()
+    fun getB(c: Context, k: String, d: Boolean) = p(c).getBoolean(k, d)
+    fun setB(c: Context, k: String, v: Boolean) = p(c).edit().putBoolean(k, v).apply()
 
-    fun defaultReply(c: Context) = p(c).getString("default", "") ?: ""
-    fun setDefaultReply(c: Context, v: String) = p(c).edit().putString("default", v).apply()
-
-    fun delaySec(c: Context) = p(c).getInt("delay", 2)
-    fun setDelaySec(c: Context, v: Int) = p(c).edit().putInt("delay", v).apply()
-
-    fun cooldownMin(c: Context) = p(c).getInt("cooldown", 0)
-    fun setCooldownMin(c: Context, v: Int) = p(c).edit().putInt("cooldown", v).apply()
-
-    fun ignoreGroups(c: Context) = p(c).getBoolean("ignoreGroups", true)
-    fun setIgnoreGroups(c: Context, v: Boolean) = p(c).edit().putBoolean("ignoreGroups", v).apply()
-
+    // ---------- rules ----------
     fun rules(c: Context): List<Rule> {
-        val arr = JSONArray(p(c).getString("rules", "[]"))
-        return (0 until arr.length()).map {
-            val o = arr.getJSONObject(it)
-            Rule(o.getString("id"), o.getString("k"), o.getString("r"), o.getBoolean("x"), o.getBoolean("e"))
-        }
+        return try {
+            val arr = JSONArray(getS(c, "rules2", "[]"))
+            (0 until arr.length()).map { ruleFrom(arr.getJSONObject(it)) }
+        } catch (e: Exception) { emptyList() }
     }
 
     fun saveRules(c: Context, list: List<Rule>) {
         val arr = JSONArray()
-        list.forEach {
-            arr.put(JSONObject().put("id", it.id).put("k", it.keywords).put("r", it.reply)
-                .put("x", it.exact).put("e", it.enabled))
+        list.forEach { arr.put(it.toJson()) }
+        setS(c, "rules2", arr.toString())
+    }
+
+    // ---------- replacements ----------
+    fun replacements(c: Context): List<Replacement> {
+        return try {
+            val arr = JSONArray(getS(c, "repl", "[]"))
+            (0 until arr.length()).map {
+                val o = arr.getJSONObject(it)
+                Replacement(o.optString("f"), o.optString("t"))
+            }
+        } catch (e: Exception) { emptyList() }
+    }
+
+    fun saveReplacements(c: Context, list: List<Replacement>) {
+        val arr = JSONArray()
+        list.forEach { arr.put(JSONObject().put("f", it.from).put("t", it.to)) }
+        setS(c, "repl", arr.toString())
+    }
+
+    // ---------- history ----------
+    fun logs(c: Context): List<LogEntry> {
+        return try {
+            val arr = JSONArray(getS(c, "log2", "[]"))
+            (0 until arr.length()).map {
+                val o = arr.getJSONObject(it)
+                LogEntry(o.optLong("t"), o.optLong("s"), o.optString("n"), o.optString("i"),
+                    o.optString("r"), o.optString("u"), o.optBoolean("ok"), o.optString("e"))
+            }
+        } catch (e: Exception) { emptyList() }
+    }
+
+    fun addLog(c: Context, e: LogEntry) {
+        val cur = logs(c).toMutableList()
+        cur.add(0, e)
+        val arr = JSONArray()
+        cur.take(300).forEach {
+            arr.put(JSONObject().put("t", it.time).put("s", it.sentAt).put("n", it.sender)
+                .put("i", it.incoming).put("r", it.reply).put("u", it.rule)
+                .put("ok", it.ok).put("e", it.error))
         }
-        p(c).edit().putString("rules", arr.toString()).apply()
+        setS(c, "log2", arr.toString())
     }
 
-    fun log(c: Context): List<String> {
-        val arr = JSONArray(p(c).getString("log", "[]"))
-        return (0 until arr.length()).map { arr.getString(it) }
+    fun clearLogs(c: Context) = setS(c, "log2", "[]")
+
+    // ---------- statistics ----------
+    private fun dayKey(offset: Int): String {
+        val cal = Calendar.getInstance()
+        cal.add(Calendar.DAY_OF_YEAR, -offset)
+        return SimpleDateFormat("yyyyMMdd", Locale.US).format(cal.time)
     }
 
-    fun addLog(c: Context, line: String) {
-        val cur = log(c).toMutableList()
-        cur.add(0, line)
-        val arr = JSONArray(cur.take(50))
-        p(c).edit().putString("log", arr.toString()).apply()
+    private fun bump(c: Context, key: String) = setI(c, key, getI(c, key, 0) + 1)
+
+    fun incRecv(c: Context) { bump(c, "recv"); bump(c, "recv_" + dayKey(0)) }
+
+    fun incResult(c: Context, ok: Boolean, ruleId: String) {
+        val k = if (ok) "ok" else "fail"
+        bump(c, k)
+        bump(c, k + "_" + dayKey(0))
+        if (ok) {
+            val o = try { JSONObject(getS(c, "ruleUse", "{}")) } catch (e: Exception) { JSONObject() }
+            o.put(ruleId, o.optInt(ruleId, 0) + 1)
+            setS(c, "ruleUse", o.toString())
+        }
     }
 
-    fun clearLog(c: Context) = p(c).edit().putString("log", "[]").apply()
+    fun ruleUse(c: Context): Map<String, Int> {
+        val o = try { JSONObject(getS(c, "ruleUse", "{}")) } catch (e: Exception) { JSONObject() }
+        val m = HashMap<String, Int>()
+        o.keys().forEach { m[it] = o.optInt(it, 0) }
+        return m
+    }
+
+    fun lastDays(c: Context, prefix: String, n: Int): List<Int> =
+        (0 until n).map { getI(c, prefix + dayKey(it), 0) }
+
+    // ---------- contacts already seen (for welcome rules) ----------
+    fun seenHas(c: Context, name: String) = (p(c).getStringSet("seen", emptySet()) ?: emptySet()).contains(name)
+
+    fun seenAdd(c: Context, name: String) {
+        val s = HashSet(p(c).getStringSet("seen", emptySet()) ?: emptySet())
+        if (s.add(name)) p(c).edit().putStringSet("seen", s).apply()
+    }
+
+    fun resetAll(c: Context) = p(c).edit().clear().apply()
 }
