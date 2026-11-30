@@ -1,0 +1,130 @@
+package com.mybot.igreply
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+val LocalLang = compositionLocalOf { "ar" }
+
+@Composable
+fun tr(ar: String, en: String): String = if (LocalLang.current == "ar") ar else en
+
+val OkGreen = Color(0xFF22C55E)
+val ErrRed = Color(0xFFEF4444)
+
+@Composable
+fun AppCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Card(
+        modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+    ) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
+    }
+}
+
+@Composable
+fun Title(text: String) = Text(text, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+
+@Composable
+fun Hint(text: String) =
+    Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+@Composable
+fun SwitchRow(label: String, v: Boolean, onChange: (Boolean) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(label, Modifier.weight(1f))
+        Switch(v, onChange)
+    }
+}
+
+@Composable
+fun RadioRow(label: String, selected: Boolean, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick), verticalAlignment = Alignment.CenterVertically) {
+        RadioButton(selected, onClick)
+        Text(label)
+    }
+}
+
+@Composable
+fun NumField(label: String, value: Int, modifier: Modifier = Modifier, onChange: (Int) -> Unit) {
+    var s by remember { mutableStateOf(value.toString()) }
+    OutlinedTextField(
+        s,
+        { s = it.filter(Char::isDigit).take(6); onChange(s.toIntOrNull() ?: 0) },
+        modifier = modifier,
+        label = { Text(label) },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+    )
+}
+
+fun fmtTime(m: Int): String = "%02d:%02d".format(m / 60, m % 60)
+
+fun parseTime(s: String): Int? {
+    val p = s.trim().split(":")
+    if (p.size != 2) return null
+    val h = p[0].toIntOrNull() ?: return null
+    val m = p[1].toIntOrNull() ?: return null
+    if (h !in 0..23 || m !in 0..59) return null
+    return h * 60 + m
+}
+
+fun fmtDate(t: Long): String =
+    if (t <= 0L) "-" else SimpleDateFormat("MM/dd HH:mm:ss", Locale.getDefault()).format(Date(t))
+
+@Composable
+fun matchName(i: Int): String = when (i) {
+    0 -> tr("كل الرسائل (All)", "All messages")
+    1 -> tr("كلمات مفتاحية (Keywords)", "Contains keywords")
+    2 -> tr("تطابق تام (Exact)", "Exact match")
+    3 -> tr("تشابه (Similarity)", "Similarity match")
+    4 -> tr("نمط بعلامات * و ? (Pattern)", "Pattern match (* and ?)")
+    5 -> tr("تعبير نمطي (Regex)", "Regex (expert)")
+    else -> tr("رسالة ترحيب (Welcome)", "Welcome message")
+}
+
+@Composable
+fun matchHelp(i: Int): String = when (i) {
+    0 -> tr("القاعدة تشتغل على أي رسالة.", "The rule fires on any message.")
+    1 -> tr("تشتغل لو الرسالة فيها أي كلمة من الكلمات. مثال: العاب, games", "Fires if the message contains any keyword. Example: games, play")
+    2 -> tr("تشتغل لو الرسالة تساوي الكلمة بالظبط.", "Fires only if the whole message equals the keyword.")
+    3 -> tr("تشتغل لو الرسالة شبه الكلمة (بتتحمل أخطاء إملائية بسيطة).", "Fires if the message is close to the keyword (tolerates small typos).")
+    4 -> tr("* تعني أي نص و ? تعني حرف واحد. مثال: hello*", "* means any text, ? means one character. Example: hello*")
+    5 -> tr("تعبير نمطي. اكتب كل نمط في سطر.", "Regular expression. Put each pattern on its own line.")
+    else -> tr("تشتغل مع أول رسالة من شخص جديد التطبيق ما شافوش قبل كده.", "Fires on the first message from a contact this app has not seen before.")
+}
+
+@Composable
+fun reasonText(code: String): String = when (code) {
+    "off" -> tr("القاعدة متوقفة", "Rule is off")
+    "recipients" -> tr("نوع المحادثة (أفراد/مجموعات) مش مطابق", "Chat type (individual/group) does not match")
+    "ignored" -> tr("المرسل في قائمة المستثنين", "Sender is in the ignored list")
+    "contact" -> tr("المرسل مش من الأشخاص المحددين", "Sender is not in the specific contacts")
+    "text" -> tr("نص الرسالة مش مطابق", "Message text does not match")
+    "time" -> tr("خارج الوقت أو اليوم المحدد", "Outside the allowed time/day")
+    "screen" -> tr("الشاشة مش مقفولة", "Screen is on")
+    "charging" -> tr("الجهاز مش على الشاحن", "Device is not charging")
+    "silent" -> tr("الهاتف مش صامت", "Phone is not silent")
+    "dnd" -> tr("وضع عدم الإزعاج مش شغال", "Do Not Disturb is off")
+    "car" -> tr("وضع السيارة مش شغال", "Car mode is off")
+    "after" -> tr("ما اشتغلتش قاعدة قبلها في المدة المحددة", "No earlier rule fired in the set time")
+    "prob" -> tr("خسر في الاحتمالية", "Lost the probability roll")
+    "NO_REPLY_ACTION" -> tr("إشعار إنستجرام ما فيهوش خاصية الرد", "The Instagram notification has no reply action")
+    else -> code
+}
