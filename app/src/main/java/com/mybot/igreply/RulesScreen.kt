@@ -210,3 +210,65 @@ fun RuleEditor(r: Rule, onDismiss: () -> Unit, onSave: (Rule) -> Unit) {
                                 tr("أحد", "Sun"), tr("اثنين", "Mon"), tr("ثلاثاء", "Tue"), tr("أربعاء", "Wed"),
                                 tr("خميس", "Thu"), tr("جمعة", "Fri"), tr("سبت", "Sat")
                             )
+                            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                names.forEachIndexed { i, n ->
+                                    val day = (i + 1).toString()
+                                    val on = Engine.split(d.days).contains(day)
+                                    val toggle = {
+                                        val s = Engine.split(d.days).toMutableList()
+                                        if (on) s.remove(day) else s.add(day)
+                                        d = d.copy(days = s.joinToString(","))
+                                    }
+                                    if (on) Button(onClick = toggle) { Text(n) } else OutlinedButton(onClick = toggle) { Text(n) }
+                                }
+                            }
+                        }
+                        SwitchRow(tr("بنسبة احتمال", "With a probability"), d.useProb) { d = d.copy(useProb = it) }
+                        if (d.useProb) {
+                            Text("${d.prob}%")
+                            Slider(d.prob.toFloat(), { d = d.copy(prob = it.toInt()) }, valueRange = 0f..100f)
+                        }
+                        SwitchRow(tr("بس لو اشتغلت قاعدة قبلها خلال X ثانية", "Only if a rule fired in the last X seconds"), d.afterRule) { d = d.copy(afterRule = it) }
+                        if (d.afterRule) NumField(tr("الثواني", "Seconds"), d.afterSec) { d = d.copy(afterSec = it) }
+                        SwitchRow(tr("بس والشاشة مقفولة", "Only when the screen is off"), d.needScreenOff) { d = d.copy(needScreenOff = it) }
+                        SwitchRow(tr("بس والجهاز على الشاحن", "Only while charging"), d.needCharging) { d = d.copy(needCharging = it) }
+                        SwitchRow(tr("بس والهاتف صامت", "Only when the phone is silent"), d.needSilent) { d = d.copy(needSilent = it) }
+                        SwitchRow(tr("بس مع عدم الإزعاج", "Only with Do Not Disturb on"), d.needDnd) { d = d.copy(needDnd = it) }
+                        SwitchRow(tr("بس في وضع السيارة", "Only in car mode"), d.needCar) { d = d.copy(needCar = it) }
+                    }
+
+                    AppCard {
+                        Title(tr("إيقاف القاعدة مؤقتًا بعد الرد", "Pause rule after replying"))
+                        Hint(tr("بعد ما ترد على شخص، القاعدة تقف معاه المدة دي.", "After replying to a contact, the rule pauses for that contact."))
+                        SwitchRow(tr("تفعيل", "Enable"), d.pauseOn) { d = d.copy(pauseOn = it) }
+                        if (d.pauseOn) {
+                            NumField(tr("المدة", "Duration"), pVal) { pVal = it }
+                            listOf(tr("ثواني", "Seconds"), tr("دقائق", "Minutes"), tr("ساعات", "Hours"))
+                                .forEachIndexed { i, n -> RadioRow(n, pUnit == i) { pUnit = i } }
+                        }
+                    }
+
+                    if (err.isNotEmpty()) Text(err, color = ErrRed)
+                }
+
+                Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onDismiss, Modifier.weight(1f)) { Text(tr("إلغاء", "Cancel")) }
+                    Button({
+                        val from = parseTime(fromS)
+                        val to = parseTime(toS)
+                        if (d.matchType in 1..5 && d.keywords.isBlank()) err = msgKw
+                        else if (d.replies.none { it.isNotBlank() }) err = msgRep
+                        else if (d.useTime && (from == null || to == null)) err = msgTime
+                        else {
+                            onSave(d.copy(
+                                fromMin = from ?: d.fromMin, toMin = to ?: d.toMin,
+                                maxDelay = maxOf(d.maxDelay, d.minDelay),
+                                pauseSec = pVal * units[pUnit]
+                            ))
+                        }
+                    }, Modifier.weight(1f)) { Text(tr("حفظ", "Save")) }
+                }
+            }
+        }
+    }
+}
