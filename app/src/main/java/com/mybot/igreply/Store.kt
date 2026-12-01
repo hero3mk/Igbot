@@ -37,7 +37,8 @@ data class Rule(
     val afterRule: Boolean = false,
     val afterSec: Int = 60,
     val pauseOn: Boolean = false,
-    val pauseSec: Int = 3600
+    val pauseSec: Int = 3600,
+    val gotoRule: String = ""        // id of a rule that also runs right after this one
 )
 
 data class Replacement(val from: String, val to: String)
@@ -57,7 +58,7 @@ private fun Rule.toJson(): JSONObject = JSONObject()
     .put("needScreenOff", needScreenOff).put("needCharging", needCharging)
     .put("needSilent", needSilent).put("needDnd", needDnd).put("needCar", needCar)
     .put("afterRule", afterRule).put("afterSec", afterSec)
-    .put("pauseOn", pauseOn).put("pauseSec", pauseSec)
+    .put("pauseOn", pauseOn).put("pauseSec", pauseSec).put("gotoRule", gotoRule)
 
 private fun ruleFrom(o: JSONObject): Rule {
     val d = Rule()
@@ -79,7 +80,7 @@ private fun ruleFrom(o: JSONObject): Rule {
         needSilent = o.optBoolean("needSilent", false), needDnd = o.optBoolean("needDnd", false),
         needCar = o.optBoolean("needCar", false), afterRule = o.optBoolean("afterRule", false),
         afterSec = o.optInt("afterSec", 60), pauseOn = o.optBoolean("pauseOn", false),
-        pauseSec = o.optInt("pauseSec", 3600)
+        pauseSec = o.optInt("pauseSec", 3600), gotoRule = o.optString("gotoRule", "")
     )
 }
 
@@ -94,17 +95,76 @@ object Store {
     fun setB(c: Context, k: String, v: Boolean) = p(c).edit().putBoolean(k, v).apply()
 
     // ---------- rules ----------
+    private var cacheKey: String = ""
+    private var cacheVal: List<Rule> = emptyList()
+
     fun rules(c: Context): List<Rule> {
-        return try {
-            val arr = JSONArray(getS(c, "rules2", "[]"))
+        val s = getS(c, "rules2", "[]")
+        if (s == cacheKey) return cacheVal
+        val parsed = try {
+            val arr = JSONArray(s)
             (0 until arr.length()).map { ruleFrom(arr.getJSONObject(it)) }
         } catch (e: Exception) { emptyList() }
+        cacheKey = s
+        cacheVal = parsed
+        return parsed
     }
 
     fun saveRules(c: Context, list: List<Rule>) {
         val arr = JSONArray()
         list.forEach { arr.put(it.toJson()) }
         setS(c, "rules2", arr.toString())
+    }
+
+    // replace = true: swap everything; false: add new rules and update rules with the same id
+    fun mergeRules(c: Context, incoming: List<Rule>, replace: Boolean): Int {
+        if (replace) { saveRules(c, incoming); return incoming.size }
+        val cur = rules(c).toMutableList()
+        val idx = HashMap<String, Int>()
+        cur.forEachIndexed { i, r -> idx[r.id] = i }
+        incoming.forEach { r ->
+            val i = idx[r.id]
+            if (i != null) cur[i] = r else { idx[r.id] = cur.size; cur.add(r) }
+        }
+        saveRules(c, cur)
+        return incoming.size
+    }
+
+    // ---------- backup (JSON) ----------
+    fun exportJson(c: Context): String {
+        val o = JSONObject()
+        o.put("app", "Replix")
+        o.put("version", 1)
+        val arr = JSONArray()
+        rules(c).forEach { arr.put(it.toJson()) }
+        o.put("rules", arr)
+        val rp = JSONArray()
+        replacements(c).forEach { rp.put(JSONObject().put("f", it.from).put("t", it.to)) }
+        o.put("replacements", rp)
+        o.put("ignoredGlobal", getS(c, "ignoredGlobal", ""))
+        return o.toString(2)
+    }
+
+    // returns null if the text is not a Replix backup
+    fun parseBackup(text: String): Pair<List<Rule>, List<Replacement>>? {
+        return try {
+            val o = JSONObject(text)
+            val arr = o.optJSONArray("rules") ?: return null
+            val rules = (0 until arr.length()).map { ruleFrom(arr.getJSONObject(it)) }
+            val ra = o.optJSONArray("replacements")
+            val repl = if (ra == null) emptyList() else (0 until ra.length()).map {
+                val x = ra.getJSONObject(it)
+                Replacement(x.optString("f"), x.optString("t"))
+            }
+            Pair(rules, repl)
+        } catch (e: Exception) { null }
+    }
+
+    fun mergeReplacements(c: Context, incoming: List<Replacement>, replace: Boolean) {
+        if (replace) { saveReplacements(c, incoming); return }
+        val cur = replacements(c).toMutableList()
+        incoming.forEach { if (!cur.contains(it)) cur.add(it) }
+        saveReplacements(c, cur)
     }
 
     // ---------- replacements ----------
