@@ -217,7 +217,13 @@ object Store {
         return SimpleDateFormat("yyyyMMdd", Locale.US).format(cal.time)
     }
 
-    private fun bump(c: Context, key: String) = setI(c, key, getI(c, key, 0) + 1)
+    fun bump(c: Context, key: String) = setI(c, key, getI(c, key, 0) + 1)
+
+    // a successful reply to a contact (individual or group)
+    fun incSent(c: Context, sender: String, isGroup: Boolean) {
+        bump(c, "pc_" + sender)
+        bump(c, if (isGroup) "okGrp" else "okInd")
+    }
 
     fun incRecv(c: Context) { bump(c, "recv"); bump(c, "recv_" + dayKey(0)) }
 

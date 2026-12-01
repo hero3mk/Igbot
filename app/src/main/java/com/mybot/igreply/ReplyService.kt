@@ -1,4 +1,3 @@
-
 package com.mybot.igreply
 
 import android.app.Notification
@@ -63,6 +62,7 @@ class ReplyService : NotificationListenerService() {
 
     private fun process(sender: String, text: String, isGroup: Boolean, action: Notification.Action?) {
         Store.incRecv(this)
+        Store.bump(this, "rc_$sender")
         val isNew = !Store.seenHas(this, sender)
         Store.seenAdd(this, sender)
         if (Engine.contactMatch(Store.getS(this, "ignoredGlobal", ""), sender)) return
@@ -100,7 +100,7 @@ class ReplyService : NotificationListenerService() {
             val label = rule.name.ifBlank { rule.keywords.take(20) }
             val rs = if (rule === first) firstReplies else Engine.buildReplies(this, rule, sender, text)
             rs.forEachIndexed { i, rep ->
-                schedule(action, rep, sender, text, label, rule.id, now, t + i * 1500L)
+                schedule(action, rep, sender, text, label, rule.id, now, t + i * 1500L, isGroup)
             }
             t += rs.size * 1500L
             val next = if (rule.gotoRule.isNotEmpty()) byId[rule.gotoRule] else null
@@ -111,16 +111,16 @@ class ReplyService : NotificationListenerService() {
 
     private fun schedule(
         action: Notification.Action, reply: String, sender: String, incoming: String,
-        label: String, ruleId: String, recvAt: Long, afterMs: Long
+        label: String, ruleId: String, recvAt: Long, afterMs: Long, isGroup: Boolean
     ) {
-        val run = Runnable { send(action, reply, sender, incoming, label, ruleId, recvAt) }
+        val run = Runnable { send(action, reply, sender, incoming, label, ruleId, recvAt, isGroup) }
         pending.getOrPut(sender) { mutableListOf() }.add(run)
         handler.postDelayed(run, afterMs)
     }
 
     private fun send(
         action: Notification.Action, reply: String, sender: String, incoming: String,
-        label: String, ruleId: String, recvAt: Long
+        label: String, ruleId: String, recvAt: Long, isGroup: Boolean
     ) {
         try {
             val inputs = action.remoteInputs ?: throw IllegalStateException("NO_REPLY_ACTION")
@@ -132,6 +132,7 @@ class ReplyService : NotificationListenerService() {
             action.actionIntent.send(this, 0, intent)
             Store.addLog(this, LogEntry(recvAt, System.currentTimeMillis(), sender, incoming, reply, label, true, ""))
             Store.incResult(this, true, ruleId)
+            Store.incSent(this, sender, isGroup)
         } catch (e: Exception) {
             Store.addLog(this, LogEntry(recvAt, 0L, sender, incoming, reply, label, false, e.message ?: "ERROR"))
             Store.incResult(this, false, ruleId)

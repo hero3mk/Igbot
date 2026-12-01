@@ -1,12 +1,7 @@
 package com.mybot.igreply
 
-import android.content.Context
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -15,85 +10,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import java.util.UUID
-
-@Composable
-fun RulesScreen(c: Context) {
-    var rules by remember { mutableStateOf(Store.rules(c)) }
-    var editing by remember { mutableStateOf<Rule?>(null) }
-
-    fun save(l: List<Rule>) { rules = l; Store.saveRules(c, l) }
-    fun move(i: Int, d: Int) {
-        val j = i + d
-        if (j in rules.indices) {
-            val m = rules.toMutableList()
-            val t = m[i]; m[i] = m[j]; m[j] = t
-            save(m)
-        }
-    }
-
-    Box(Modifier.fillMaxSize()) {
-        LazyColumn(
-            Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 90.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            if (rules.isEmpty()) item {
-                Hint(tr("مفيش قواعد لسه. اضغط + لإنشاء أول قاعدة.", "No rules yet. Tap + to create your first rule."))
-            } else item {
-                Hint(tr("القواعد بتتفحص من فوق لتحت، وأول قاعدة مطابقة هي اللي بترد. استخدم ▲ ▼ للترتيب.",
-                    "Rules are checked top to bottom; the first match replies. Use ▲ ▼ to reorder."))
-            }
-            itemsIndexed(rules, key = { _, r -> r.id }) { i, r ->
-                var open by remember { mutableStateOf(false) }
-                AppCard {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            r.name.ifBlank { tr("قاعدة", "Rule") + " ${i + 1}" },
-                            Modifier.weight(1f), fontWeight = FontWeight.Bold
-                        )
-                        Switch(r.enabled, { v -> save(rules.map { if (it.id == r.id) it.copy(enabled = v) else it }) })
-                    }
-                    Hint(
-                        tr("استلام", "Receive") + ": " + matchName(r.matchType) +
-                            (if (r.matchType in 1..5) " — ${r.keywords}" else "")
-                    )
-                    Text(
-                        tr("إرسال", "Send") + ": " + r.replies.firstOrNull { it.isNotBlank() }.orEmpty(),
-                        Modifier.clickable { open = !open },
-                        maxLines = if (open) 50 else 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Row {
-                        TextButton({ move(i, -1) }) { Text("▲") }
-                        TextButton({ move(i, 1) }) { Text("▼") }
-                        TextButton({ editing = r }) { Text(tr("تعديل", "Edit")) }
-                        TextButton({ save(rules + r.copy(id = UUID.randomUUID().toString(), name = r.name + " (2)")) }) {
-                            Text(tr("نسخ", "Copy"))
-                        }
-                        TextButton({ save(rules.filter { it.id != r.id }) }) { Text(tr("حذف", "Delete")) }
-                    }
-                }
-            }
-        }
-        FloatingActionButton(
-            onClick = { editing = Rule() },
-            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
-        ) { Text("+", fontSize = 26.sp) }
-    }
-
-    editing?.let { ed ->
-        RuleEditor(ed, onDismiss = { editing = null }, onSave = { n ->
-            save(if (rules.any { x -> x.id == n.id }) rules.map { x -> if (x.id == n.id) n else x } else rules + n)
-            editing = null
-        })
-    }
-}
 
 @Composable
 fun RuleEditor(r: Rule, onDismiss: () -> Unit, onSave: (Rule) -> Unit) {
@@ -110,6 +30,7 @@ fun RuleEditor(r: Rule, onDismiss: () -> Unit, onSave: (Rule) -> Unit) {
     var pUnit by remember(r.id) { mutableStateOf(initUnit) }
     var pVal by remember(r.id) { mutableStateOf(r.pauseSec / units[initUnit]) }
     var err by remember { mutableStateOf("") }
+    var varTarget by remember { mutableStateOf(-1) }
 
     val msgKw = tr("اكتب كلمة مفتاحية واحدة على الأقل", "Enter at least one keyword")
     val msgRep = tr("اكتب ردًا واحدًا على الأقل", "Enter at least one reply")
@@ -152,13 +73,14 @@ fun RuleEditor(r: Rule, onDismiss: () -> Unit, onSave: (Rule) -> Unit) {
                                     Modifier.weight(1f),
                                     label = { Text(tr("الرد", "Reply") + " ${i + 1}") }
                                 )
+                                TextButton({ varTarget = i }) { Text("{x}") }
                                 if (d.replies.size > 1) TextButton({
                                     d = d.copy(replies = d.replies.filterIndexed { j, _ -> j != i })
                                 }) { Text("✕") }
                             }
                         }
                         TextButton({ d = d.copy(replies = d.replies + "") }) { Text("+ " + tr("إضافة رد", "Add reply")) }
-                        Hint(tr("استخدم %name% لإدراج اسم المرسل.", "Use %name% to insert the sender name."))
+                        Hint(tr("اضغط {x} لإدراج متغير زي %name% (اسم المرسل).", "Tap {x} to insert a variable such as %name% (sender name)."))
                         Title(tr("وضع الردود المتعددة", "Multiple replies"))
                         listOf(
                             tr("1: رد واحد", "1: first reply only"),
@@ -183,8 +105,12 @@ fun RuleEditor(r: Rule, onDismiss: () -> Unit, onSave: (Rule) -> Unit) {
 
                     AppCard {
                         Title(tr("المستلمون", "Recipients"))
-                        listOf(tr("أفراد", "Individuals"), tr("مجموعات", "Groups"), tr("الاتنين", "Both"))
-                            .forEachIndexed { i, n -> RadioRow(n, d.recipients == i) { d = d.copy(recipients = i) } }
+                        listOf(
+                            0 to tr("حسب الإعداد العام (أفراد/مجموعات)", "Follow the global setting"),
+                            3 to tr("أفراد فقط", "Individuals only"),
+                            1 to tr("مجموعات فقط", "Groups only"),
+                            2 to tr("الاتنين", "Both")
+                        ).forEach { (v, n) -> RadioRow(n, d.recipients == v) { d = d.copy(recipients = v) } }
                         OutlinedTextField(
                             d.specific, { d = d.copy(specific = it) }, Modifier.fillMaxWidth(),
                             label = { Text(tr("أشخاص محددين فقط (فاضي = الكل)", "Specific contacts only (empty = everyone)")) }
@@ -270,5 +196,18 @@ fun RuleEditor(r: Rule, onDismiss: () -> Unit, onSave: (Rule) -> Unit) {
                 }
             }
         }
+    }
+
+    if (varTarget >= 0) {
+        VariablePicker(
+            onPick = { token ->
+                val ti = varTarget
+                if (ti in d.replies.indices) {
+                    d = d.copy(replies = d.replies.toMutableList().also { it[ti] = it[ti] + token })
+                }
+                varTarget = -1
+            },
+            onDismiss = { varTarget = -1 }
+        )
     }
 }

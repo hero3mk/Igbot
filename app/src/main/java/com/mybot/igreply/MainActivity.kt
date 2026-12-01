@@ -4,13 +4,21 @@ import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -24,15 +32,16 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Ui.masterOn = Store.getB(this, "enabled", true)
         setContent { ReplixApp(this, tick) }
     }
 }
 
 private val darkScheme = darkColorScheme(
     primary = Color(0xFF4F8CFF), onPrimary = Color.White, secondary = Color(0xFF3B82F6),
-    background = Color(0xFF1B2430), onBackground = Color(0xFFF1F5F9),
-    surface = Color(0xFF0E1116), onSurface = Color(0xFFF1F5F9),
-    surfaceVariant = Color(0xFF0E1116), onSurfaceVariant = Color(0xFF9AA7B8),
+    background = Color(0xFF05080C), onBackground = Color(0xFFF1F5F9),
+    surface = Color(0xFF000000), onSurface = Color(0xFFF1F5F9),
+    surfaceVariant = Color(0xFF000000), onSurfaceVariant = Color(0xFF9AA7B8),
     outline = Color(0xFF3A4555), error = ErrRed,
     secondaryContainer = Color(0xFF243B63), onSecondaryContainer = Color.White
 )
@@ -46,6 +55,15 @@ private val lightScheme = lightColorScheme(
     secondaryContainer = Color(0xFFDBEAFE), onSecondaryContainer = Color(0xFF0F172A)
 )
 
+// smaller text everywhere so more fits on the screen
+private val compactType = Typography(
+    bodyLarge = TextStyle(fontSize = 14.sp, lineHeight = 19.sp),
+    bodyMedium = TextStyle(fontSize = 13.sp, lineHeight = 18.sp),
+    bodySmall = TextStyle(fontSize = 11.sp, lineHeight = 15.sp),
+    titleMedium = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Medium),
+    labelLarge = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Medium)
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReplixApp(c: Context, tick: Int) {
@@ -54,6 +72,7 @@ fun ReplixApp(c: Context, tick: Int) {
     var screen by remember { mutableStateOf(0) }
     val drawer = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
+    val dark = theme == 0
 
     val items = listOf(
         Triple("📋", "القواعد", "Rules"),
@@ -71,47 +90,64 @@ fun ReplixApp(c: Context, tick: Int) {
         LocalLang provides lang,
         LocalLayoutDirection provides (if (lang == "ar") LayoutDirection.Rtl else LayoutDirection.Ltr)
     ) {
-        MaterialTheme(colorScheme = if (theme == 0) darkScheme else lightScheme) {
+        MaterialTheme(colorScheme = if (dark) darkScheme else lightScheme, typography = compactType) {
             ModalNavigationDrawer(
                 drawerState = drawer,
                 drawerContent = {
-                    ModalDrawerSheet {
-                        Text("Replix", fontSize = 26.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(16.dp, 20.dp, 16.dp, 0.dp))
-                        Text("Smart Auto Reply Assistant • v1.0", style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp, 0.dp, 16.dp, 12.dp))
-                        items.forEachIndexed { i, it ->
-                            NavigationDrawerItem(
-                                label = { Text(if (lang == "ar") it.second else it.third) },
-                                icon = { Text(it.first) },
-                                selected = screen == i,
-                                onClick = { screen = i; scope.launch { drawer.close() } },
-                                modifier = Modifier.padding(horizontal = 8.dp)
-                            )
+                    ModalDrawerSheet(Modifier.width(250.dp)) {
+                        Column(Modifier.verticalScroll(rememberScrollState())) {
+                            Text("Replix", fontSize = 22.sp, fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(16.dp, 14.dp, 16.dp, 0.dp))
+                            Text("Smart Auto Reply Assistant • v1.0", style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(16.dp, 0.dp, 16.dp, 8.dp))
+                            items.forEachIndexed { i, it ->
+                                Row(
+                                    Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 1.dp)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(if (screen == i) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
+                                        .clickable { screen = i; scope.launch { drawer.close() } }
+                                        .padding(horizontal = 12.dp, vertical = 9.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(it.first, fontSize = 15.sp)
+                                    Spacer(Modifier.width(10.dp))
+                                    Text(if (lang == "ar") it.second else it.third, fontSize = 14.sp)
+                                }
+                            }
                         }
                     }
                 }
             ) {
-                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    Column(Modifier.fillMaxSize()) {
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                            TextButton({ scope.launch { drawer.open() } }) { Text("☰", fontSize = 22.sp) }
-                            Text(if (lang == "ar") items[screen].second else items[screen].third,
-                                fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                        }
-                        Box(Modifier.weight(1f).fillMaxWidth()) {
-                            when (screen) {
-                                0 -> RulesListScreen(c)
-                                1 -> ReplacementsScreen(c)
-                                2 -> TestScreen(c)
-                                3 -> HistoryScreen(c)
-                                4 -> StatsScreen(c)
-                                5 -> SettingsScreen(c, lang, theme,
-                                    { lang = it; Store.setS(c, "lang", it) },
-                                    { theme = it; Store.setI(c, "theme", it) })
-                                6 -> AutomationScreen(c)
-                                7 -> BackupScreen(c)
-                                else -> AboutScreen()
-                            }
+                Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                    val bar = Brush.horizontalGradient(
+                        if (dark) listOf(Color(0xFF2A3947), Color(0xFF46607A)) else listOf(Color(0xFF2F5F96), Color(0xFF5B8FC9))
+                    )
+                    Row(
+                        Modifier.fillMaxWidth().background(bar).padding(horizontal = 6.dp, vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        TextButton({ scope.launch { drawer.open() } }) { Text("☰", fontSize = 22.sp, color = Color.White) }
+                        Text(
+                            if (lang == "ar") items[screen].second else items[screen].third,
+                            Modifier.weight(1f), color = Color.White, fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold, maxLines = 1
+                        )
+                        Switch(Ui.masterOn, { Ui.masterOn = it; Store.setB(c, "enabled", it) })
+                    }
+                    Box(Modifier.weight(1f).fillMaxWidth()) {
+                        when (screen) {
+                            0 -> RulesListScreen(c, tick) { screen = 3 }
+                            1 -> ReplacementsScreen(c)
+                            2 -> TestScreen(c)
+                            3 -> HistoryScreen(c)
+                            4 -> StatsScreen(c)
+                            5 -> SettingsScreen(c, lang, theme,
+                                { lang = it; Store.setS(c, "lang", it) },
+                                { theme = it; Store.setI(c, "theme", it) })
+                            6 -> AutomationScreen(c)
+                            7 -> BackupScreen(c)
+                            else -> AboutScreen()
                         }
                     }
                 }

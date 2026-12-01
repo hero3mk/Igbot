@@ -6,22 +6,26 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.app.NotificationManagerCompat
 
-private val pad = PaddingValues(16.dp)
-private val gap = Arrangement.spacedBy(10.dp)
+private val pad = PaddingValues(12.dp)
+private val gap = Arrangement.spacedBy(8.dp)
 
 fun hasAccess(c: Context) =
     NotificationManagerCompat.getEnabledListenerPackages(c).contains(c.packageName)
@@ -109,31 +113,47 @@ fun TestScreen(c: Context) {
 fun HistoryScreen(c: Context) {
     var q by remember { mutableStateOf("") }
     var onlyFail by remember { mutableStateOf(false) }
+    var searching by remember { mutableStateOf(false) }
     var all by remember { mutableStateOf(Store.logs(c)) }
     val shown = all.filter {
         (!onlyFail || !it.ok) && (q.isBlank() || it.sender.contains(q, true) ||
             it.incoming.contains(q, true) || it.reply.contains(q, true) || it.rule.contains(q, true))
     }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = pad, verticalArrangement = gap) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(12.dp, 6.dp, 12.dp, 12.dp)) {
         item {
-            AppCard {
-                OutlinedTextField(q, { q = it }, Modifier.fillMaxWidth(), singleLine = true,
-                    label = { Text(tr("بحث", "Search")) })
-                SwitchRow(tr("الفاشلة فقط", "Failed only"), onlyFail) { onlyFail = it }
-                TextButton({ Store.clearLogs(c); all = emptyList() }) { Text(tr("حذف السجل", "Clear history")) }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Pill(tr("الكل", "All"), !onlyFail) { onlyFail = false }
+                Pill(tr("الفاشلة", "Failed"), onlyFail) { onlyFail = true }
+                Spacer(Modifier.weight(1f))
+                Text("🔍", Modifier.clickable { searching = !searching }.padding(8.dp), fontSize = 18.sp)
+                TextButton({ Store.clearLogs(c); all = emptyList() }) { Text(tr("حذف السجل", "Clear")) }
             }
+        }
+        if (searching) item {
+            OutlinedTextField(q, { q = it }, Modifier.fillMaxWidth().padding(bottom = 6.dp), singleLine = true,
+                label = { Text(tr("بحث", "Search")) })
         }
         if (shown.isEmpty()) item { Hint(tr("السجل فاضي.", "History is empty.")) }
         items(shown) { e ->
-            AppCard {
-                Text(e.sender, fontWeight = FontWeight.Bold)
-                Hint(tr("استلام", "Received") + ": " + fmtDate(e.time) + "   " + tr("إرسال", "Sent") + ": " + fmtDate(e.sentAt))
-                Text(tr("وارد", "Incoming") + ": " + e.incoming)
-                Text(tr("رد", "Reply") + ": " + e.reply)
-                Hint(tr("القاعدة", "Rule") + ": " + e.rule)
-                if (e.ok) Text(tr("✓ تم الإرسال", "✓ Sent"), color = OkGreen)
-                else Text("✗ " + tr("فشل", "Failed") + ": " + reasonText(e.error), color = ErrRed)
+            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.Top) {
+                Box(
+                    Modifier.size(42.dp).clip(CircleShape).background(MaterialTheme.colorScheme.outline),
+                    contentAlignment = Alignment.Center
+                ) { Text(e.sender.take(1).uppercase(), fontWeight = FontWeight.Bold, fontSize = 18.sp) }
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(e.sender, Modifier.weight(1f), fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(fmtClock(e.time), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Text(e.incoming, maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("🤖 " + e.reply.replace("\n", " "), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        color = if (e.ok) MaterialTheme.colorScheme.onSurface else ErrRed)
+                    Hint(e.rule)
+                    if (!e.ok) Text("✗ " + reasonText(e.error), color = ErrRed, fontSize = 11.sp)
+                }
             }
+            Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)))
         }
     }
 }
@@ -192,7 +212,8 @@ fun StatsScreen(c: Context) {
 // ============================ Settings ============================
 @Composable
 fun SettingsScreen(c: Context, lang: String, theme: Int, onLang: (String) -> Unit, onTheme: (Int) -> Unit) {
-    var enabled by remember { mutableStateOf(Store.getB(c, "enabled", true)) }
+    var ind by remember { mutableStateOf(Store.getB(c, "replyInd", true)) }
+    var grp by remember { mutableStateOf(Store.getB(c, "replyGrp", true)) }
     var ign by remember { mutableStateOf(Store.getS(c, "ignoredGlobal", "")) }
     var confirm by remember { mutableStateOf(false) }
 
@@ -214,7 +235,10 @@ fun SettingsScreen(c: Context, lang: String, theme: Int, onLang: (String) -> Uni
         item {
             AppCard {
                 Title(tr("الرد التلقائي", "Auto reply"))
-                SwitchRow(tr("تشغيل Replix", "Replix enabled"), enabled) { enabled = it; Store.setB(c, "enabled", it) }
+                SwitchRow(tr("تشغيل Replix", "Replix enabled"), Ui.masterOn) { Ui.masterOn = it; Store.setB(c, "enabled", it) }
+                SwitchRow(tr("الرد في المحادثات الفردية", "Reply in individual chats"), ind) { ind = it; Store.setB(c, "replyInd", it) }
+                SwitchRow(tr("الرد في المجموعات", "Reply in groups"), grp) { grp = it; Store.setB(c, "replyGrp", it) }
+                Hint(tr("الإعدادين دول بيتطبقوا على كل القواعد.", "These two switches apply to every rule."))
                 OutlinedTextField(ign, { ign = it; Store.setS(c, "ignoredGlobal", it) }, Modifier.fillMaxWidth(),
                     label = { Text(tr("أشخاص مستثنين من كل القواعد", "Contacts ignored by all rules")) })
                 Hint(tr("افصل الأسماء بفاصلة.", "Separate names with commas."))
@@ -253,7 +277,6 @@ fun SettingsScreen(c: Context, lang: String, theme: Int, onLang: (String) -> Uni
 // ============================ Automation ============================
 @Composable
 fun AutomationScreen(c: Context) {
-    var enabled by remember { mutableStateOf(Store.getB(c, "enabled", true)) }
     val last = Store.getS(c, "lastNotif", "0").toLongOrNull() ?: 0L
     val replyable = Store.getB(c, "replyable", false)
     val errors = Store.logs(c).filter { !it.ok }.take(5)
@@ -262,7 +285,7 @@ fun AutomationScreen(c: Context) {
         item {
             AppCard {
                 Title(tr("حالة الخدمة", "Service status"))
-                SwitchRow(tr("تشغيل الأتمتة", "Automation enabled"), enabled) { enabled = it; Store.setB(c, "enabled", it) }
+                SwitchRow(tr("تشغيل الأتمتة", "Automation enabled"), Ui.masterOn) { Ui.masterOn = it; Store.setB(c, "enabled", it) }
                 Text(if (hasAccess(c)) tr("مراقبة الإشعارات: شغالة ✓", "Notification listener: running ✓")
                 else tr("مراقبة الإشعارات: متوقفة", "Notification listener: off"),
                     color = if (hasAccess(c)) OkGreen else ErrRed)

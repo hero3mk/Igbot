@@ -1,6 +1,8 @@
 package com.mybot.igreply
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -9,6 +11,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -26,20 +29,40 @@ fun tr(ar: String, en: String): String = if (LocalLang.current == "ar") ar else 
 val OkGreen = Color(0xFF22C55E)
 val ErrRed = Color(0xFFEF4444)
 
+// state shared between the top bar and the settings screens
+object Ui {
+    var masterOn by mutableStateOf(true)
+}
+
 @Composable
-fun AppCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+fun AppCard(
+    modifier: Modifier = Modifier,
+    borderColor: Color = MaterialTheme.colorScheme.outline,
+    content: @Composable ColumnScope.() -> Unit
+) {
     Card(
         modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+        border = BorderStroke(1.dp, borderColor)
     ) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
+        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp), content = content)
     }
 }
 
 @Composable
-fun Title(text: String) = Text(text, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+fun Pill(label: String, on: Boolean, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(50)
+    val bg = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface
+    val fg = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+    Box(
+        Modifier.clip(shape).background(bg).border(1.dp, MaterialTheme.colorScheme.outline, shape)
+            .clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 6.dp)
+    ) { Text(label, color = fg, fontSize = 12.sp) }
+}
+
+@Composable
+fun Title(text: String) = Text(text, fontWeight = FontWeight.Bold, fontSize = 14.sp)
 
 @Composable
 fun Hint(text: String) =
@@ -84,6 +107,9 @@ fun parseTime(s: String): Int? {
     if (h !in 0..23 || m !in 0..59) return null
     return h * 60 + m
 }
+
+fun fmtClock(t: Long): String =
+    if (t <= 0L) "-" else SimpleDateFormat("h:mm a", Locale.getDefault()).format(Date(t))
 
 fun fmtDate(t: Long): String =
     if (t <= 0L) "-" else SimpleDateFormat("MM/dd HH:mm:ss", Locale.getDefault()).format(Date(t))

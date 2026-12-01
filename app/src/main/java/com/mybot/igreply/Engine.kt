@@ -7,10 +7,7 @@ import android.content.res.Configuration
 import android.media.AudioManager
 import android.os.BatteryManager
 import android.os.PowerManager
-import java.net.URLEncoder
-import java.text.SimpleDateFormat
 import java.util.Calendar
-import java.util.Locale
 import kotlin.random.Random
 
 object Engine {
@@ -84,8 +81,12 @@ object Engine {
         lastTrig: Map<String, Long>, test: Boolean
     ): String? {
         if (!r.enabled) return "off"
-        if (r.recipients == 0 && isGroup) return "recipients"
+        // global switches (rules screen / settings) apply to every rule
+        if (isGroup && !Store.getB(c, "replyGrp", true)) return "recipients"
+        if (!isGroup && !Store.getB(c, "replyInd", true)) return "recipients"
+        // per rule: 0 = follow global, 1 = groups only, 2 = both, 3 = individuals only
         if (r.recipients == 1 && !isGroup) return "recipients"
+        if (r.recipients == 3 && isGroup) return "recipients"
         if (contactMatch(r.ignored, sender)) return "ignored"
         if (r.specific.isNotBlank() && !contactMatch(r.specific, sender)) return "contact"
         if (!textMatches(r, msg, isNew)) return "text"
@@ -132,27 +133,22 @@ object Engine {
     ): List<Rule> = rules.filter { check(c, it, msg, sender, isGroup, isNew, lastTrig, test) == null }
 
     // ---------- replies ----------
-    private fun battery(c: Context): Int {
-        val bm = c.getSystemService(Context.BATTERY_SERVICE) as BatteryManager
-        return bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+    fun captureGroups(r: Rule, msg: String): List<String> {
+        if (r.matchType != 5) return emptyList()
+        val m = msg.trim()
+        for (k in r.keywords.split("\n").map { it.trim() }.filter { it.isNotEmpty() }) {
+            try {
+                val mr = Regex(k, if (r.ignoreCase) setOf(RegexOption.IGNORE_CASE) else emptySet()).matchEntire(m)
+                if (mr != null) return mr.groupValues
+            } catch (e: Exception) { }
+        }
+        return emptyList()
     }
 
-    fun applyVars(c: Context, s: String, name: String, msg: String = ""): String {
+    fun applyVars(c: Context, s: String, name: String, msg: String = "", groups: List<String> = emptyList()): String {
         var t = s
         if (t.contains('%')) {
-            val now = Calendar.getInstance()
-            val loc = Locale.getDefault()
-            fun f(p: String): String = SimpleDateFormat(p, loc).format(now.time)
-            fun enc(x: String): String = URLEncoder.encode(x, "UTF-8")
-            val map = linkedMapOf(
-                "%name_url_encoded%" to enc(name), "%chat_name_url_encoded%" to enc(name),
-                "%name%" to name, "%chat_name%" to name, "%message%" to msg,
-                "%hour%" to f("HH"), "%minute%" to f("mm"), "%second%" to f("ss"),
-                "%year%" to f("yyyy"), "%month_name%" to f("MMMM"), "%month_short%" to f("MMM"),
-                "%day_of_month%" to f("d"), "%day_of_week_short%" to f("EEE"),
-                "%battery%" to battery(c).toString(), "%app_name%" to "Replix"
-            )
-            map.forEach { (k, v) -> t = t.replace(k, v) }
+            t = try { Vars.apply(c, t, name, msg, groups) } catch (e: Exception) { t }
         }
         Store.replacements(c).forEach { if (it.from.isNotEmpty()) t = t.replace(it.from, it.to) }
         return t
@@ -166,11 +162,12 @@ object Engine {
             2 -> listOf(list.random())
             else -> listOf(list.first())
         }
-        return chosen.map { applyVars(c, it, name, msg) }
+        val groups = captureGroups(r, msg)
+        return chosen.map { applyVars(c, it, name, msg, groups) }
     }
 
     fun preview(c: Context, r: Rule): String {
         val s = r.replies.firstOrNull { it.isNotBlank() } ?: return ""
-        return applyVars(c, s, "Ahmed", "hi")
+        return applyVars(c, s, "Ahmed Ali", "hi")
     }
 }

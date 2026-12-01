@@ -4,16 +4,23 @@ import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -126,13 +133,17 @@ object Importer {
     }
 }
 
-// ======================= Rules list with search =======================
+// ======================= Rules list (compact, with search) =======================
 @Composable
-fun RulesListScreen(c: Context) {
+fun RulesListScreen(c: Context, tick: Int, onHistory: () -> Unit) {
     var rules by remember { mutableStateOf(Store.rules(c)) }
     var q by remember { mutableStateOf("") }
     var editing by remember { mutableStateOf<Rule?>(null) }
+    var toDelete by remember { mutableStateOf<Rule?>(null) }
+    var ind by remember { mutableStateOf(Store.getB(c, "replyInd", true)) }
+    var grp by remember { mutableStateOf(Store.getB(c, "replyGrp", true)) }
     val byId = remember(rules) { rules.associateBy { it.id } }
+    val today = remember(tick, rules) { Store.lastDays(c, "ok_", 1)[0] }
 
     fun save(l: List<Rule>) { rules = l; Store.saveRules(c, l) }
     fun move(id: String, d: Int) {
@@ -152,13 +163,22 @@ fun RulesListScreen(c: Context) {
     Box(Modifier.fillMaxSize()) {
         LazyColumn(
             Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 90.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            contentPadding = PaddingValues(12.dp, 8.dp, 12.dp, 96.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Pill(tr("👤 أفراد", "👤 Individuals"), ind) { ind = !ind; Store.setB(c, "replyInd", ind) }
+                    Pill(tr("👥 مجموعات", "👥 Groups"), grp) { grp = !grp; Store.setB(c, "replyGrp", grp) }
+                    Spacer(Modifier.weight(1f))
+                    Text("${rules.size}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
             item {
                 OutlinedTextField(
                     q, { q = it }, Modifier.fillMaxWidth(), singleLine = true,
-                    label = { Text(tr("بحث في القواعد", "Search rules") + " (${rules.size})") }
+                    textStyle = TextStyle(fontSize = 13.sp),
+                    label = { Text(tr("بحث في القواعد", "Search rules")) }
                 )
             }
             if (rules.isEmpty()) item {
@@ -166,42 +186,82 @@ fun RulesListScreen(c: Context) {
                     "No rules yet. Tap + or import a file from the Backup section."))
             }
             items(shown, key = { it.id }) { r ->
-                var open by remember { mutableStateOf(false) }
-                AppCard {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            r.name.ifBlank { tr("قاعدة", "Rule") },
-                            Modifier.weight(1f), fontWeight = FontWeight.Bold, maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Switch(r.enabled, { v -> save(rules.map { if (it.id == r.id) it.copy(enabled = v) else it }) })
-                    }
-                    Hint(
-                        tr("استلام", "Receive") + ": " + matchName(r.matchType) +
-                            (if (r.matchType in 1..5) " — ${r.keywords.replace("\n", " // ")}" else "")
-                    )
-                    Text(
-                        tr("إرسال", "Send") + ": " + r.replies.firstOrNull { it.isNotBlank() }.orEmpty(),
-                        Modifier.clickable { open = !open },
-                        maxLines = if (open) 60 else 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    if (r.afterRule) Hint(tr("بعد قاعدة سابقة خلال ${r.afterSec} ثانية", "Only within ${r.afterSec}s after an earlier rule"))
-                    val target = if (r.gotoRule.isNotEmpty()) byId[r.gotoRule] else null
-                    if (target != null) Hint(tr("بعدها بتشتغل: ", "Then runs: ") + target.name.ifBlank { target.keywords.take(30) })
-                    Row {
-                        if (q.isBlank()) {
-                            TextButton({ move(r.id, -1) }) { Text("▲") }
-                            TextButton({ move(r.id, 1) }) { Text("▼") }
+                var menu by remember { mutableStateOf(false) }
+                val border = if (r.enabled) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f) else ErrRed
+                AppCard(borderColor = border) {
+                    Row(Modifier.clickable { editing = r }, verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Row {
+                                Text(tr("استلام:", "Receive:"), modifier = Modifier.width(54.dp), fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold)
+                                Text(
+                                    if (r.matchType in 1..5) r.keywords.replace("\n", " // ") else matchName(r.matchType),
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            Box(Modifier.fillMaxWidth().padding(vertical = 3.dp).height(1.dp)
+                                .background(MaterialTheme.colorScheme.outline))
+                            Row {
+                                Text(tr("إرسال:", "Send:"), modifier = Modifier.width(54.dp), fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold)
+                                Text(
+                                    r.replies.firstOrNull { it.isNotBlank() }.orEmpty(),
+                                    maxLines = 2, overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            val target = if (r.gotoRule.isNotEmpty()) byId[r.gotoRule] else null
+                            if (r.afterRule || target != null) {
+                                Hint(
+                                    (if (r.afterRule) tr("بعد قاعدة خلال ${r.afterSec}ث", "after a rule within ${r.afterSec}s") + "  " else "") +
+                                        (if (target != null) "→ " + target.name.ifBlank { target.keywords.take(24) } else "")
+                                )
+                            }
                         }
-                        TextButton({ editing = r }) { Text(tr("تعديل", "Edit")) }
-                        TextButton({ save(rules + r.copy(id = UUID.randomUUID().toString(), name = r.name + " (2)", gotoRule = "")) }) {
-                            Text(tr("نسخ", "Copy"))
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Box(
+                                Modifier.size(24.dp).clip(CircleShape)
+                                    .background(if (r.enabled) MaterialTheme.colorScheme.onSurface else ErrRed)
+                                    .clickable { save(rules.map { if (it.id == r.id) it.copy(enabled = !r.enabled) else it }) },
+                                contentAlignment = Alignment.Center
+                            ) { if (!r.enabled) Text("−", color = Color.White, fontSize = 16.sp) }
+                            if (q.isBlank()) {
+                                Row {
+                                    Text("▲", Modifier.clickable { move(r.id, -1) }.padding(horizontal = 7.dp, vertical = 4.dp), fontSize = 12.sp)
+                                    Text("▼", Modifier.clickable { move(r.id, 1) }.padding(horizontal = 7.dp, vertical = 4.dp), fontSize = 12.sp)
+                                }
+                            }
+                            Box {
+                                Text("⋮", Modifier.clickable { menu = true }.padding(horizontal = 12.dp, vertical = 2.dp), fontSize = 16.sp)
+                                DropdownMenu(menu, { menu = false }) {
+                                    DropdownMenuItem(
+                                        text = { Text(tr("نسخ", "Copy")) },
+                                        onClick = {
+                                            menu = false
+                                            save(rules + r.copy(id = UUID.randomUUID().toString(), name = r.name + " (2)", gotoRule = ""))
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(tr("حذف", "Delete")) },
+                                        onClick = { menu = false; toDelete = r }
+                                    )
+                                }
+                            }
                         }
-                        TextButton({ save(rules.filter { it.id != r.id }) }) { Text(tr("حذف", "Delete")) }
                     }
                 }
             }
+        }
+
+        Row(
+            Modifier.align(Alignment.BottomCenter).padding(bottom = 18.dp).clip(RoundedCornerShape(50))
+                .background(MaterialTheme.colorScheme.surface)
+                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(50))
+                .clickable(onClick = onHistory).padding(horizontal = 18.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("●", color = OkGreen, fontSize = 12.sp)
+            Spacer(Modifier.width(6.dp))
+            Text("$today", fontWeight = FontWeight.Bold)
         }
         FloatingActionButton(
             onClick = { editing = Rule() },
@@ -214,6 +274,18 @@ fun RulesListScreen(c: Context) {
             save(if (rules.any { x -> x.id == n.id }) rules.map { x -> if (x.id == n.id) n else x } else rules + n)
             editing = null
         })
+    }
+
+    toDelete?.let { del ->
+        AlertDialog(
+            onDismissRequest = { toDelete = null },
+            title = { Text(tr("حذف القاعدة؟", "Delete this rule?")) },
+            text = { Text(del.name.ifBlank { del.keywords.take(40) }) },
+            confirmButton = {
+                TextButton({ save(rules.filter { it.id != del.id }); toDelete = null }) { Text(tr("حذف", "Delete")) }
+            },
+            dismissButton = { TextButton({ toDelete = null }) { Text(tr("إلغاء", "Cancel")) } }
+        )
     }
 }
 
