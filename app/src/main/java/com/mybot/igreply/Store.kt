@@ -217,6 +217,8 @@ object Store {
         return SimpleDateFormat("yyyyMMdd", Locale.US).format(cal.time)
     }
 
+    fun today(): String = dayKey(0)
+
     fun bump(c: Context, key: String) = setI(c, key, getI(c, key, 0) + 1)
 
     // a successful reply to a contact (individual or group)

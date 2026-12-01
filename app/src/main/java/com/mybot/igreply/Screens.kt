@@ -84,7 +84,11 @@ fun TestScreen(c: Context) {
             item {
                 AppCard {
                     if (fired.isEmpty()) {
-                        Text(tr("مفيش قاعدة هتشتغل — البوت مش هيرد.", "No rule will fire — the bot will not reply."), color = ErrRed)
+                        if (Store.getB(c, "aiOn", false)) {
+                            Text(tr("مفيش قاعدة مطابقة — الذكاء الاصطناعي هو اللي هيرد.", "No rule matches — the AI will reply."), color = OkGreen)
+                        } else {
+                            Text(tr("مفيش قاعدة هتشتغل — البوت مش هيرد.", "No rule will fire — the bot will not reply."), color = ErrRed)
+                        }
                     } else {
                         val first = fired.first()
                         Text(tr("القاعدة اللي هتشتغل: ", "Rule that will fire: ") +
@@ -202,7 +206,7 @@ fun StatsScreen(c: Context) {
                 if (top.isEmpty()) Hint(tr("لسه مفيش بيانات.", "No data yet."))
                 top.forEach { (id, n) ->
                     val r = rules.firstOrNull { it.id == id }
-                    Text((r?.name?.ifBlank { r.keywords } ?: "?") + ": $n")
+                    Text((r?.name?.ifBlank { r.keywords } ?: (if (id == "ai") "AI" else "?")) + ": $n")
                 }
             }
         }

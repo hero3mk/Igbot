@@ -9,6 +9,7 @@ import android.os.Handler
 import android.os.Looper
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import java.util.concurrent.Executors
 import kotlin.random.Random
 
 class ReplyService : NotificationListenerService() {
@@ -19,6 +20,8 @@ class ReplyService : NotificationListenerService() {
     private val pending = HashMap<String, MutableList<Runnable>>()
     private val pausedUntil = HashMap<String, Long>()
     private val recentSent = HashMap<String, Long>()
+    private val aiLast = HashMap<String, Long>()
+    private val aiExec = Executors.newSingleThreadExecutor()
 
     override fun onListenerDisconnected() {
         try {
@@ -72,7 +75,8 @@ class ReplyService : NotificationListenerService() {
 
         val rules = Store.rules(this)
         val first = Engine.candidates(this, rules, text, sender, isGroup, isNew, lastTrig, false)
-            .firstOrNull { (pausedUntil["$sender|${it.id}"] ?: 0L) <= now } ?: return
+            .firstOrNull { (pausedUntil["$sender|${it.id}"] ?: 0L) <= now }
+            ?: run { aiFallback(sender, text, isGroup, action, now); return }
         val firstReplies = Engine.buildReplies(this, first, sender, text)
         if (firstReplies.isEmpty()) return
 
@@ -106,6 +110,42 @@ class ReplyService : NotificationListenerService() {
             val next = if (rule.gotoRule.isNotEmpty()) byId[rule.gotoRule] else null
             cur = if (next != null && next.enabled) next else null
             if (cur != null) t += delayOf(cur) * 1000L
+        }
+    }
+
+    // no rule matched: let the AI answer (if enabled)
+    private fun aiFallback(sender: String, text: String, isGroup: Boolean, action: Notification.Action?, now: Long) {
+        if (!Store.getB(this, "aiOn", false)) return
+        if (isGroup && !Store.getB(this, "replyGrp", true)) return
+        if (!isGroup && !Store.getB(this, "replyInd", true)) return
+        if (action == null) {
+            Store.addLog(this, LogEntry(now, 0L, sender, text, "", "AI", false, "NO_REPLY_ACTION"))
+            Store.incResult(this, false, "ai")
+            return
+        }
+        if (!Ai.hasKey(this)) {
+            Store.addLog(this, LogEntry(now, 0L, sender, text, "", "AI", false, "AI_NO_KEY"))
+            return
+        }
+        if (!Ai.underLimit(this)) {
+            Store.addLog(this, LogEntry(now, 0L, sender, text, "", "AI", false, "AI_LIMIT"))
+            return
+        }
+        val prev = aiLast[sender] ?: 0L
+        if (now - prev < 3000L) return
+        aiLast[sender] = now
+        Ai.bumpDaily(this)
+        aiExec.execute {
+            val res = Ai.chat(this, sender, text)
+            handler.post {
+                if (res.ok) {
+                    val delayMs = Store.getI(this, "aiDelay", 2).coerceIn(0, 120) * 1000L
+                    schedule(action, res.text, sender, text, "AI", "ai", now, delayMs, isGroup)
+                } else {
+                    Store.addLog(this, LogEntry(now, 0L, sender, text, "", "AI", false, res.error))
+                    Store.incResult(this, false, "ai")
+                }
+            }
         }
     }
 

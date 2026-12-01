@@ -151,6 +151,9 @@ fun reasonText(code: String): String = when (code) {
     "car" -> tr("وضع السيارة مش شغال", "Car mode is off")
     "after" -> tr("ما اشتغلتش قاعدة قبلها في المدة المحددة", "No earlier rule fired in the set time")
     "prob" -> tr("خسر في الاحتمالية", "Lost the probability roll")
+    "AI_NO_KEY" -> tr("مفتاح الذكاء الاصطناعي مش مكتوب", "AI API key is missing")
+    "AI_LIMIT" -> tr("وصلت للحد اليومي للردود الذكية", "Daily AI reply limit reached")
+    "AI_EMPTY" -> tr("الذكاء الاصطناعي رجّع رد فاضي", "The AI returned an empty reply")
     "NO_REPLY_ACTION" -> tr("إشعار إنستجرام ما فيهوش خاصية الرد", "The Instagram notification has no reply action")
     else -> code
 }

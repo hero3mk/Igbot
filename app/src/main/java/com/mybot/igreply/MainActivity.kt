@@ -82,6 +82,7 @@ fun ReplixApp(c: Context, tick: Int) {
         Triple("📊", "الإحصائيات", "Statistics"),
         Triple("⚙️", "الإعدادات", "Settings"),
         Triple("🤖", "الأتمتة", "Automation"),
+        Triple("🧠", "الذكاء الاصطناعي", "AI Integrations"),
         Triple("💾", "النسخ الاحتياطي والاستيراد", "Backup & Import"),
         Triple("ℹ️", "عن التطبيق", "About")
     )
@@ -146,7 +147,8 @@ fun ReplixApp(c: Context, tick: Int) {
                                 { lang = it; Store.setS(c, "lang", it) },
                                 { theme = it; Store.setI(c, "theme", it) })
                             6 -> AutomationScreen(c)
-                            7 -> BackupScreen(c)
+                            7 -> AiScreen(c)
+                            8 -> BackupScreen(c)
                             else -> AboutScreen()
                         }
                     }
