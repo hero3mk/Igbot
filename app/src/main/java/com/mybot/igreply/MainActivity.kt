@@ -63,6 +63,7 @@ fun ReplixApp(c: Context, tick: Int) {
         Triple("📊", "الإحصائيات", "Statistics"),
         Triple("⚙️", "الإعدادات", "Settings"),
         Triple("🤖", "الأتمتة", "Automation"),
+        Triple("💾", "النسخ الاحتياطي والاستيراد", "Backup & Import"),
         Triple("ℹ️", "عن التطبيق", "About")
     )
 
@@ -99,7 +100,7 @@ fun ReplixApp(c: Context, tick: Int) {
                         }
                         Box(Modifier.weight(1f).fillMaxWidth()) {
                             when (screen) {
-                                0 -> RulesScreen(c)
+                                0 -> RulesListScreen(c)
                                 1 -> ReplacementsScreen(c)
                                 2 -> TestScreen(c)
                                 3 -> HistoryScreen(c)
@@ -108,6 +109,7 @@ fun ReplixApp(c: Context, tick: Int) {
                                     { lang = it; Store.setS(c, "lang", it) },
                                     { theme = it; Store.setI(c, "theme", it) })
                                 6 -> AutomationScreen(c)
+                                7 -> BackupScreen(c)
                                 else -> AboutScreen()
                             }
                         }
