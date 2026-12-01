@@ -7,13 +7,16 @@ import android.content.res.Configuration
 import android.media.AudioManager
 import android.os.BatteryManager
 import android.os.PowerManager
+import java.net.URLEncoder
+import java.text.SimpleDateFormat
 import java.util.Calendar
+import java.util.Locale
 import kotlin.random.Random
 
 object Engine {
 
     fun split(s: String): List<String> =
-        s.split(",", "،", "\n").map { it.trim() }.filter { it.isNotEmpty() }
+        s.split(",", "،", "\n", "//").map { it.trim() }.filter { it.isNotEmpty() }
 
     fun contactMatch(list: String, sender: String): Boolean =
         split(list).any { it.equals(sender, true) || sender.contains(it, true) }
@@ -38,7 +41,7 @@ object Engine {
             3 -> similarity(a, b) >= 0.75 || a.split(" ").any { w -> similarity(w, b) >= 0.8 }
             4 -> wildcard(b).matches(a)
             5 -> try {
-                Regex(k, if (r.ignoreCase) setOf(RegexOption.IGNORE_CASE) else emptySet()).containsMatchIn(m)
+                Regex(k, if (r.ignoreCase) setOf(RegexOption.IGNORE_CASE) else emptySet()).matches(m)
             } catch (e: Exception) { false }
             else -> false
         }
@@ -129,13 +132,33 @@ object Engine {
     ): List<Rule> = rules.filter { check(c, it, msg, sender, isGroup, isNew, lastTrig, test) == null }
 
     // ---------- replies ----------
-    fun applyVars(c: Context, s: String, name: String): String {
-        var t = s.replace("%name%", name)
+    private fun battery(c: Context): Int {
+        val bm = c.getSystemService(Context.BATTERY_SERVICE) as BatteryManager
+        return bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+    }
+
+    fun applyVars(c: Context, s: String, name: String, msg: String = ""): String {
+        var t = s
+        if (t.contains('%')) {
+            val now = Calendar.getInstance()
+            val loc = Locale.getDefault()
+            fun f(p: String): String = SimpleDateFormat(p, loc).format(now.time)
+            fun enc(x: String): String = URLEncoder.encode(x, "UTF-8")
+            val map = linkedMapOf(
+                "%name_url_encoded%" to enc(name), "%chat_name_url_encoded%" to enc(name),
+                "%name%" to name, "%chat_name%" to name, "%message%" to msg,
+                "%hour%" to f("HH"), "%minute%" to f("mm"), "%second%" to f("ss"),
+                "%year%" to f("yyyy"), "%month_name%" to f("MMMM"), "%month_short%" to f("MMM"),
+                "%day_of_month%" to f("d"), "%day_of_week_short%" to f("EEE"),
+                "%battery%" to battery(c).toString(), "%app_name%" to "Replix"
+            )
+            map.forEach { (k, v) -> t = t.replace(k, v) }
+        }
         Store.replacements(c).forEach { if (it.from.isNotEmpty()) t = t.replace(it.from, it.to) }
         return t
     }
 
-    fun buildReplies(c: Context, r: Rule, name: String): List<String> {
+    fun buildReplies(c: Context, r: Rule, name: String, msg: String = ""): List<String> {
         val list = r.replies.map { it.trim() }.filter { it.isNotEmpty() }
         if (list.isEmpty()) return emptyList()
         val chosen = when (r.replyMode) {
@@ -143,11 +166,11 @@ object Engine {
             2 -> listOf(list.random())
             else -> listOf(list.first())
         }
-        return chosen.map { applyVars(c, it, name) }
+        return chosen.map { applyVars(c, it, name, msg) }
     }
 
     fun preview(c: Context, r: Rule): String {
         val s = r.replies.firstOrNull { it.isNotBlank() } ?: return ""
-        return applyVars(c, s, "Ahmed")
+        return applyVars(c, s, "Ahmed", "hi")
     }
 }
