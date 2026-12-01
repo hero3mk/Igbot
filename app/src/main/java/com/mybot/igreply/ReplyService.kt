@@ -1,3 +1,4 @@
+
 package com.mybot.igreply
 
 import android.app.Notification
@@ -18,6 +19,7 @@ class ReplyService : NotificationListenerService() {
     private val lastTrig = HashMap<String, Long>()
     private val pending = HashMap<String, MutableList<Runnable>>()
     private val pausedUntil = HashMap<String, Long>()
+    private val recentSent = HashMap<String, Long>()
 
     override fun onListenerDisconnected() {
         try {
@@ -43,11 +45,21 @@ class ReplyService : NotificationListenerService() {
         Store.setB(this, "replyable", action != null)
 
         if (!Store.getB(this, "enabled", true)) return
-        if (lastHandled[sbn.key] == text) return
-        lastHandled[sbn.key] = text
+
+        // the same message may be posted several times; a new message has a new timestamp
+        val stamp = text + "|" + n.`when`
+        if (lastHandled[sbn.key] == stamp) return
+        lastHandled[sbn.key] = stamp
+
+        // never answer our own replies
+        val sentAt = recentSent["$sender|$text"]
+        if (sentAt != null && System.currentTimeMillis() - sentAt < 120_000L) return
 
         process(sender, text, ex.getBoolean(Notification.EXTRA_IS_GROUP_CONVERSATION, false), action)
     }
+
+    private fun delayOf(r: Rule): Int =
+        if (r.maxDelay > r.minDelay) Random.nextInt(r.minDelay, r.maxDelay + 1) else r.minDelay
 
     private fun process(sender: String, text: String, isGroup: Boolean, action: Notification.Action?) {
         Store.incRecv(this)
@@ -56,31 +68,54 @@ class ReplyService : NotificationListenerService() {
         if (Engine.contactMatch(Store.getS(this, "ignoredGlobal", ""), sender)) return
 
         val now = System.currentTimeMillis()
-        val rule = Engine.candidates(this, Store.rules(this), text, sender, isGroup, isNew, lastTrig, false)
+        recentSent.entries.removeAll { now - it.value > 300_000L }
+
+        val rules = Store.rules(this)
+        val first = Engine.candidates(this, rules, text, sender, isGroup, isNew, lastTrig, false)
             .firstOrNull { (pausedUntil["$sender|${it.id}"] ?: 0L) <= now } ?: return
-        val label = rule.name.ifBlank { rule.keywords.take(20) }
-        val replies = Engine.buildReplies(this, rule, sender)
-        if (replies.isEmpty()) return
+        val firstReplies = Engine.buildReplies(this, first, sender, text)
+        if (firstReplies.isEmpty()) return
 
         if (action == null) {
-            Store.addLog(this, LogEntry(now, 0L, sender, text, replies.first(), label, false, "NO_REPLY_ACTION"))
-            Store.incResult(this, false, rule.id)
+            val label = first.name.ifBlank { first.keywords.take(20) }
+            Store.addLog(this, LogEntry(now, 0L, sender, text, firstReplies.first(), label, false, "NO_REPLY_ACTION"))
+            Store.incResult(this, false, first.id)
             return
         }
 
-        if (rule.cancelOthers) {
+        if (first.cancelOthers) {
             pending[sender]?.forEach { handler.removeCallbacks(it) }
             pending[sender]?.clear()
         }
         lastTrig[sender] = now
-        if (rule.pauseOn) pausedUntil["$sender|${rule.id}"] = now + rule.pauseSec * 1000L
+        if (first.pauseOn) pausedUntil["$sender|${first.id}"] = now + first.pauseSec * 1000L
 
-        val d = if (rule.maxDelay > rule.minDelay) Random.nextInt(rule.minDelay, rule.maxDelay + 1) else rule.minDelay
-        replies.forEachIndexed { i, rep ->
-            val run = Runnable { send(action, rep, sender, text, label, rule.id, now) }
-            pending.getOrPut(sender) { mutableListOf() }.add(run)
-            handler.postDelayed(run, d * 1000L + i * 1500L)
+        // run the rule, then follow "go to rule" links (max 8 rules, no loops)
+        val byId = rules.associateBy { it.id }
+        val visited = HashSet<String>()
+        var cur: Rule? = first
+        var t = delayOf(first) * 1000L
+        while (cur != null && visited.size < 8 && visited.add(cur.id)) {
+            val rule: Rule = cur
+            val label = rule.name.ifBlank { rule.keywords.take(20) }
+            val rs = if (rule === first) firstReplies else Engine.buildReplies(this, rule, sender, text)
+            rs.forEachIndexed { i, rep ->
+                schedule(action, rep, sender, text, label, rule.id, now, t + i * 1500L)
+            }
+            t += rs.size * 1500L
+            val next = if (rule.gotoRule.isNotEmpty()) byId[rule.gotoRule] else null
+            cur = if (next != null && next.enabled) next else null
+            if (cur != null) t += delayOf(cur) * 1000L
         }
+    }
+
+    private fun schedule(
+        action: Notification.Action, reply: String, sender: String, incoming: String,
+        label: String, ruleId: String, recvAt: Long, afterMs: Long
+    ) {
+        val run = Runnable { send(action, reply, sender, incoming, label, ruleId, recvAt) }
+        pending.getOrPut(sender) { mutableListOf() }.add(run)
+        handler.postDelayed(run, afterMs)
     }
 
     private fun send(
@@ -93,6 +128,7 @@ class ReplyService : NotificationListenerService() {
             val bundle = Bundle()
             inputs.forEach { bundle.putCharSequence(it.resultKey, reply) }
             RemoteInput.addResultsToIntent(inputs, intent, bundle)
+            recentSent["$sender|$reply"] = System.currentTimeMillis()
             action.actionIntent.send(this, 0, intent)
             Store.addLog(this, LogEntry(recvAt, System.currentTimeMillis(), sender, incoming, reply, label, true, ""))
             Store.incResult(this, true, ruleId)
