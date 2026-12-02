@@ -365,7 +365,16 @@ fun GamesScreen(c: Context) {
         "➗ Quick Math" to "!math — مسألة حساب سريعة",
         "✅ True or False" to "!truefalse — صح أو غلط",
         "🔗 Word Chain" to "!wordchain — سلسلة كلمات",
-        "⭕ Tic Tac Toe" to "!xo — العب XO ضد البوت"
+        "⭕ Tic Tac Toe" to "!xo — العب XO ضد البوت",
+        "🪢 Hangman" to "!hangman — المشنقة",
+        "🧩 Riddles" to "!riddle — ألغاز",
+        "🔢 Higher or Lower" to "!hilo — أعلى أو أقل",
+        "📈 Sequence" to "!seq — كمّل المتتالية",
+        "🌍 Capitals" to "!capital — عواصم الدول",
+        "🕵️ Mafia (group)" to "!mafia — مافيا جماعية، !mafia help للشرح",
+        "🏁 Party Quiz (group)" to "!party — مسابقة جماعية، !party help للشرح",
+        "🫣 Truth / Dare / WYR" to "!truth • !dare • !wyr • !pick أ,ب,ج • !8ball • !joke • !fact",
+        "🏆 Points" to "!score • !profile • !top • !daily — مستويات ومكافأة يومية • !howto لعبة — شرح"
     )
     LazyColumn(Modifier.fillMaxSize(), contentPadding = pad, verticalArrangement = gap) {
         item {
@@ -380,7 +389,7 @@ fun GamesScreen(c: Context) {
         item {
             AppCard {
                 Title(tr("أوامر عامة", "General commands"))
-                Text("!games  •  !game stop  •  !score")
+                Text("!games  •  !howto  •  !game stop  •  !score  •  !top  •  !daily")
                 Hint(tr("الألعاب الجماعية بين حسابات مختلفة أو عبر أجهزة متعددة غير مدعومة في هذا الإصدار؛ تحتاج خادمًا مشتركًا.", "Cross-account multiplayer across devices is not supported in this version; it requires a shared backend."))
             }
         }
