@@ -31,6 +31,7 @@ object GameEngine {
     private fun state(c:Context,s:String)=states(c).optJSONObject(s)
     private fun putState(c:Context,s:String,o:JSONObject?) { val all=states(c); if(o==null) all.remove(s) else all.put(s,o); save(c,all) }
     private fun addPoint(c:Context,s:String,n:Int=1){val a=scores(c);a.put(s,a.optInt(s,0)+n);Store.setS(c,SCORE_KEY,a.toString())}
+    fun addScore(c:Context,s:String,n:Int)=addPoint(c,s,n)
     fun totalScore(c:Context)=scores(c).optInt("__total",0)
     fun score(c:Context,sender:String)=scores(c).optInt(sender,0)
     fun enabled(c:Context)=Store.getB(c,"gamesOn",true)
@@ -38,6 +39,7 @@ object GameEngine {
     fun handle(c:Context,sender:String,message:String):String? {
         if(!enabled(c)) return null
         val t=message.trim(); val l=t.lowercase()
+        MafiaEngine.handle(c,sender,message)?.let { return it }
         if(l=="!games"||l=="!game"||l=="/games") return help(c)
         if(l=="!score") return "🏆 نقاطك الحالية: ${score(c,sender)}"
         if(l=="!game stop"||l=="!game quit"||l=="!guess stop") { val existed=state(c,sender)!=null;putState(c,sender,null);return if(existed) "تم إنهاء اللعبة. ابعت !games لاختيار لعبة تانية." else "مفيش لعبة شغالة حاليًا. ابعت !games." }
@@ -64,7 +66,7 @@ object GameEngine {
         if(normalized==expected || (type=="tf"&&((normalized=="صح"&&expected=="صح")||(normalized=="غلط"&&expected=="غلط")))) {putState(c,sender,null);addPoint(c,sender);return "✅ إجابة صحيحة! +1 نقطة\nابعت !games للعب لعبة تانية."}
         putState(c,sender,null);return "❌ مش دي الإجابة. الإجابة الصحيحة: $answer\nابعت !games للعب من جديد."
     }
-    private fun help(c:Context)="🎮 ألعاب Replix\n!guess — خمن الرقم\n!rps — حجر ورقة مقص\n!trivia — معلومات عامة\n!emoji — فك الإيموجي\n!scramble — رتب الحروف\n!coin — رمي عملة\n!dice — رمي نرد\n!math — تحدي حساب\n!truefalse — صح أو غلط\n!wordchain — سلسلة كلمات\n!xo — XO ضد البوت\n!score — نقاطك\n!game stop — إنهاء اللعبة\n\nكل لاعب له جلسة منفصلة على الجهاز ده."
+    private fun help(c:Context)="🎮 ألعاب Replix\n!guess — خمن الرقم\n!rps — حجر ورقة مقص\n!trivia — معلومات عامة\n!emoji — فك الإيموجي\n!scramble — رتب الحروف\n!coin — رمي عملة\n!dice — رمي نرد\n!math — تحدي حساب\n!truefalse — صح أو غلط\n!wordchain — سلسلة كلمات\n!xo — XO ضد البوت\n!mafia — مافيا جماعية (اكتب !mafia help للشرح)\n!score — نقاطك\n!game stop — إنهاء اللعبة\n\nكل لاعب له جلسة منفصلة على الجهاز ده."
     private fun board(b:String)="1️⃣ ${b[0]} | 2️⃣ ${b[1]} | 3️⃣ ${b[2]}\n4️⃣ ${b[3]} | 5️⃣ ${b[4]} | 6️⃣ ${b[5]}\n7️⃣ ${b[6]} | 8️⃣ ${b[7]} | 9️⃣ ${b[8]}"
     private val lines=listOf(listOf(0,1,2),listOf(3,4,5),listOf(6,7,8),listOf(0,3,6),listOf(1,4,7),listOf(2,5,8),listOf(0,4,8),listOf(2,4,6))
     private fun winner(b:CharArray,p:Char)=lines.any{b[it[0]]==p&&b[it[1]]==p&&b[it[2]]==p}
