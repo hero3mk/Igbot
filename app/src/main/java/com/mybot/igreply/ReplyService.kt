@@ -73,6 +73,18 @@ class ReplyService : NotificationListenerService() {
         val now = System.currentTimeMillis()
         recentSent.entries.removeAll { now - it.value > 300_000L }
 
+        // Explicit mini-game commands are handled before ordinary auto-reply rules.
+        val gameReply = GameEngine.handle(this, sender, text)
+        if (gameReply != null) {
+            if (action == null) {
+                Store.addLog(this, LogEntry(now, 0L, sender, text, gameReply, "Games", false, "NO_REPLY_ACTION"))
+                Store.incResult(this, false, "games")
+            } else {
+                schedule(action, gameReply, sender, text, "Games", "games", now, 700L, isGroup)
+            }
+            return
+        }
+
         val rules = Store.rules(this)
         val first = Engine.candidates(this, rules, text, sender, isGroup, isNew, lastTrig, false)
             .firstOrNull { (pausedUntil["$sender|${it.id}"] ?: 0L) <= now }

@@ -32,6 +32,7 @@ Implementation notes:
 - Replies still depend on Instagram exposing a RemoteInput direct-reply action.
 
 Build:
+- Source now lives at the repo root (no more update.zip or replix_work folder). Firebase was removed: everything is stored on the phone.
 - Open this folder in Android Studio and let Gradle sync.
 - This source package does not include Gradle Wrapper files.
 - APK build and runtime behavior have not been verified in this environment.
