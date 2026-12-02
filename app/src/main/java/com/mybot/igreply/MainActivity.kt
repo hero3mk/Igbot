@@ -76,6 +76,7 @@ fun ReplixApp(c: Context, tick: Int) {
 
     val items = listOf(
         Triple("📋", "القواعد", "Rules"),
+        Triple("🎮", "الألعاب", "Games"),
         Triple("🔁", "استبدال الردود", "Answer Replacements"),
         Triple("🧪", "اختبار القواعد", "Test Your Rules"),
         Triple("🕘", "سجل الردود", "Reply History"),
@@ -138,17 +139,18 @@ fun ReplixApp(c: Context, tick: Int) {
                     }
                     Box(Modifier.weight(1f).fillMaxWidth()) {
                         when (screen) {
-                            0 -> RulesListScreen(c, tick) { screen = 3 }
-                            1 -> ReplacementsScreen(c)
-                            2 -> TestScreen(c)
-                            3 -> HistoryScreen(c)
-                            4 -> StatsScreen(c)
-                            5 -> SettingsScreen(c, lang, theme,
+                            0 -> RulesListScreen(c, tick) { screen = 4 }
+                            1 -> GamesScreen(c)
+                            2 -> ReplacementsScreen(c)
+                            3 -> TestScreen(c)
+                            4 -> HistoryScreen(c)
+                            5 -> StatsScreen(c)
+                            6 -> SettingsScreen(c, lang, theme,
                                 { lang = it; Store.setS(c, "lang", it) },
                                 { theme = it; Store.setI(c, "theme", it) })
-                            6 -> AutomationScreen(c)
-                            7 -> AiScreen(c)
-                            8 -> BackupScreen(c)
+                            7 -> AutomationScreen(c)
+                            8 -> AiScreen(c)
+                            9 -> BackupScreen(c)
                             else -> AboutScreen()
                         }
                     }

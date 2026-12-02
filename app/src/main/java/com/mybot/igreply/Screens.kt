@@ -348,3 +348,41 @@ fun AboutScreen() {
         }
     }
 }
+
+
+// ============================ Games ============================
+@Composable
+fun GamesScreen(c: Context) {
+    var on by remember { mutableStateOf(GameEngine.enabled(c)) }
+    val games = listOf(
+        "🎯 Guess The Number" to "!guess — خمن رقم من 1 إلى 100",
+        "✊ Rock Paper Scissors" to "!rps — حجر ورقة مقص ضد البوت",
+        "🧠 Trivia" to "!trivia — سؤال معلومات عامة",
+        "😎 Emoji Quiz" to "!emoji — خمن المعنى من الإيموجي",
+        "🔤 Word Scramble" to "!scramble — رتب الحروف",
+        "🪙 Coin Flip" to "!coin — رمي عملة عشوائي",
+        "🎲 Dice" to "!dice — رمي نرد",
+        "➗ Quick Math" to "!math — مسألة حساب سريعة",
+        "✅ True or False" to "!truefalse — صح أو غلط",
+        "🔗 Word Chain" to "!wordchain — سلسلة كلمات",
+        "⭕ Tic Tac Toe" to "!xo — العب XO ضد البوت"
+    )
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = pad, verticalArrangement = gap) {
+        item {
+            AppCard {
+                Title(tr("مركز الألعاب", "Games Hub"))
+                Text(tr("الألعاب بتشتغل من رسائل إنستجرام. ابعت !games للبوت عشان تظهر لك قائمة الأوامر.", "Games run through Instagram DMs. Send !games to the bot to see commands."))
+                SwitchRow(tr("تشغيل الألعاب", "Enable games"), on) { on = it; Store.setB(c, "gamesOn", it) }
+            }
+        }
+        item { AppCard { Title(tr("الألعاب المتاحة", "Available games")); Hint(tr("كل لاعب له حالة لعبة ونقاط منفصلة محفوظة محليًا على نفس الهاتف.", "Each sender has separate game state and points stored locally on this phone.")) } }
+        items(games) { item -> AppCard { Text(item.first, fontWeight = FontWeight.SemiBold); Hint(item.second) } }
+        item {
+            AppCard {
+                Title(tr("أوامر عامة", "General commands"))
+                Text("!games  •  !game stop  •  !score")
+                Hint(tr("الألعاب الجماعية بين حسابات مختلفة أو عبر أجهزة متعددة غير مدعومة في هذا الإصدار؛ تحتاج خادمًا مشتركًا.", "Cross-account multiplayer across devices is not supported in this version; it requires a shared backend."))
+            }
+        }
+    }
+}
