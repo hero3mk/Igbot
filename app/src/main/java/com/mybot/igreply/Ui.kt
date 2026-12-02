@@ -1,5 +1,7 @@
 package com.mybot.igreply
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -41,20 +43,20 @@ fun AppCard(
     content: @Composable ColumnScope.() -> Unit
 ) {
     Card(
-        modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
+        modifier.fillMaxWidth().animateContentSize(),
+        shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, borderColor)
     ) {
-        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp), content = content)
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp), content = content)
     }
 }
 
 @Composable
 fun Pill(label: String, on: Boolean, onClick: () -> Unit) {
     val shape = RoundedCornerShape(50)
-    val bg = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface
-    val fg = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+    val bg by animateColorAsState(if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface, label = "pillBg")
+    val fg by animateColorAsState(if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface, label = "pillFg")
     Box(
         Modifier.clip(shape).background(bg).border(1.dp, MaterialTheme.colorScheme.outline, shape)
             .clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 6.dp)

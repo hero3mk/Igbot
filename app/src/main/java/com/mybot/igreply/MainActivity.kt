@@ -4,6 +4,8 @@ import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -138,20 +140,22 @@ fun ReplixApp(c: Context, tick: Int) {
                         Switch(Ui.masterOn, { Ui.masterOn = it; Store.setB(c, "enabled", it) })
                     }
                     Box(Modifier.weight(1f).fillMaxWidth()) {
-                        when (screen) {
-                            0 -> RulesListScreen(c, tick) { screen = 4 }
-                            1 -> GamesScreen(c)
-                            2 -> ReplacementsScreen(c)
-                            3 -> TestScreen(c)
-                            4 -> HistoryScreen(c)
-                            5 -> StatsScreen(c)
-                            6 -> SettingsScreen(c, lang, theme,
-                                { lang = it; Store.setS(c, "lang", it) },
-                                { theme = it; Store.setI(c, "theme", it) })
-                            7 -> AutomationScreen(c)
-                            8 -> AiScreen(c)
-                            9 -> BackupScreen(c)
-                            else -> AboutScreen()
+                        Crossfade(targetState = screen, animationSpec = tween(250), label = "screen") { current ->
+                            when (current) {
+                                0 -> RulesListScreen(c, tick) { screen = 4 }
+                                1 -> GamesScreen(c)
+                                2 -> ReplacementsScreen(c)
+                                3 -> TestScreen(c)
+                                4 -> HistoryScreen(c)
+                                5 -> StatsScreen(c)
+                                6 -> SettingsScreen(c, lang, theme,
+                                    { lang = it; Store.setS(c, "lang", it) },
+                                    { theme = it; Store.setI(c, "theme", it) })
+                                7 -> AutomationScreen(c)
+                                8 -> AiScreen(c)
+                                9 -> BackupScreen(c)
+                                else -> AboutScreen()
+                            }
                         }
                     }
                 }
