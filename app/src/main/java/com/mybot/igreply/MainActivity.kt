@@ -35,6 +35,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Ui.masterOn = Store.getB(this, "enabled", true)
+        Ui.winter = Store.getB(this, "winter", true)
         setContent { ReplixApp(this, tick) }
     }
 }
@@ -100,7 +101,7 @@ fun ReplixApp(c: Context, tick: Int) {
                 drawerContent = {
                     ModalDrawerSheet(Modifier.width(250.dp)) {
                         Column(Modifier.verticalScroll(rememberScrollState())) {
-                            Text("Replix", fontSize = 22.sp, fontWeight = FontWeight.Bold,
+                            Text(if (Ui.winter) "Replix ❄️" else "Replix", fontSize = 22.sp, fontWeight = FontWeight.Bold,
                                 modifier = Modifier.padding(16.dp, 14.dp, 16.dp, 0.dp))
                             Text("Smart Auto Reply Assistant • v1.0", style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -123,9 +124,15 @@ fun ReplixApp(c: Context, tick: Int) {
                     }
                 }
             ) {
-                Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                val winterBg = Brush.verticalGradient(
+                    if (dark) listOf(Color(0xFF05080C), Color(0xFF0B2236)) else listOf(Color(0xFFF1F5F9), Color(0xFFD7E8F8))
+                )
+                Column(Modifier.fillMaxSize().then(
+                    if (Ui.winter) Modifier.background(winterBg) else Modifier.background(MaterialTheme.colorScheme.background)
+                )) {
                     val bar = Brush.horizontalGradient(
-                        if (dark) listOf(Color(0xFF2A3947), Color(0xFF46607A)) else listOf(Color(0xFF2F5F96), Color(0xFF5B8FC9))
+                        if (Ui.winter) listOf(Color(0xFF8B1E2D), Color(0xFF1F6B45))
+                        else if (dark) listOf(Color(0xFF2A3947), Color(0xFF46607A)) else listOf(Color(0xFF2F5F96), Color(0xFF5B8FC9))
                     )
                     Row(
                         Modifier.fillMaxWidth().background(bar).padding(horizontal = 6.dp, vertical = 2.dp),
@@ -133,7 +140,7 @@ fun ReplixApp(c: Context, tick: Int) {
                     ) {
                         TextButton({ scope.launch { drawer.open() } }) { Text("☰", fontSize = 22.sp, color = Color.White) }
                         Text(
-                            if (lang == "ar") items[screen].second else items[screen].third,
+                            (if (Ui.winter) "🎄 " else "") + (if (lang == "ar") items[screen].second else items[screen].third),
                             Modifier.weight(1f), color = Color.White, fontSize = 18.sp,
                             fontWeight = FontWeight.Bold, maxLines = 1
                         )
@@ -157,6 +164,7 @@ fun ReplixApp(c: Context, tick: Int) {
                                 else -> AboutScreen()
                             }
                         }
+                        if (Ui.winter) SnowOverlay()
                     }
                 }
             }

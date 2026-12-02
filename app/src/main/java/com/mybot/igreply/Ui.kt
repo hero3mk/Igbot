@@ -34,6 +34,7 @@ val ErrRed = Color(0xFFEF4444)
 // state shared between the top bar and the settings screens
 object Ui {
     var masterOn by mutableStateOf(true)
+    var winter by mutableStateOf(true)
 }
 
 @Composable

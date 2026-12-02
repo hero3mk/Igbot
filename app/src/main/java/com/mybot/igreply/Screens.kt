@@ -234,6 +234,7 @@ fun SettingsScreen(c: Context, lang: String, theme: Int, onLang: (String) -> Uni
                 Title(tr("المظهر", "Appearance"))
                 RadioRow(tr("داكن", "Dark"), theme == 0) { onTheme(0) }
                 RadioRow(tr("فاتح", "Light"), theme == 1) { onTheme(1) }
+                SwitchRow(tr("أجواء الشتاء والكريسماس ❄️🎄", "Winter and Christmas mood ❄️🎄"), Ui.winter) { Ui.winter = it; Store.setB(c, "winter", it) }
             }
         }
         item {
