@@ -35,7 +35,9 @@ object GameEngine {
         if(v==0){ if(a.has(fk)) a.remove(fk); Store.setS(c,SCORE_KEY,a.toString()); return 0 }
         a.put(tk,a.optInt(tk,0)+v);a.remove(fk);Store.setS(c,SCORE_KEY,a.toString());return v
     }
-    fun addScore(c:Context,s:String,n:Int)=addPoint(c,s,n)
+    fun addScore(c:Context,s:String,n:Int){ addPoint(c,s,n); if(n>0) Economy.recordWin(c,s) }
+    /** Points without counting a win (quest rewards, shop spending, challenge transfers). */
+    fun award(c:Context,s:String,n:Int)=addPoint(c,s,n)
     fun totalScore(c:Context)=scores(c).optInt("__total",0)
     fun score(c:Context,sender:String)=scores(c).optInt(Users.key(c,sender),0)
     fun enabled(c:Context)=Store.getB(c,"gamesOn",true)
@@ -43,12 +45,14 @@ object GameEngine {
     private val starters=mapOf("!guess" to "guess","!rps" to "rps","!trivia" to "trivia","!emoji" to "emoji","!scramble" to "scramble","!math" to "math","!truefalse" to "tf","!tf" to "tf","!wordchain" to "wordchain","!xo" to "xo")
     fun handle(c:Context,sender:String,message:String,conv:String=sender):String? {
         if(!enabled(c)) return null
+        Economy.handle(c,sender,conv,message)?.let { return it }
         GameExtras.handle(c,sender,message)?.let { return it }
         GamePack.handle(c,sender,conv,message)?.let { return it }
         Tools.handle(c,sender,message)?.let { return it }
         val reply=handleCore(c,sender,message) ?: return null
         val l=message.trim().lowercase().removeSuffix(" start").removeSuffix(" new")
         val key=starters[l]
+        if(key!=null) Economy.recordPlay(c,sender,key)
         val intro=if(key!=null) GameExtras.intro(c,key) else null
         return if(intro!=null) intro+"\n\n"+reply else reply
     }

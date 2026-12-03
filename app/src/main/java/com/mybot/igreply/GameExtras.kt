@@ -62,7 +62,7 @@ object GameExtras {
         if (l.isEmpty()) return t(c, "لسه مفيش نقاط. ابعت !games وابدأ.", "No points yet. Send !games to start.")
         val medals = listOf("🥇", "🥈", "🥉")
         return t(c, "🏆 المتصدرين\n", "🏆 Leaderboard\n") + l.mapIndexed { i, e ->
-            "${medals.getOrElse(i) { "${i + 1}." }} ${at(c, e.key)} — ${e.value} (Lv ${level(e.value)})"
+            "${medals.getOrElse(i) { "${i + 1}." }} ${Economy.decor(c, e.key).let { d -> if (d.isBlank()) "" else "$d " }}${at(c, e.key)} — ${e.value} (Lv ${level(e.value)})"
         }.joinToString("\n")
     }
 
@@ -135,7 +135,8 @@ object GameExtras {
                 "!truth" to t(c, "سؤال صراحة", "truth question"),
                 "!dare" to t(c, "تحدي جرأة", "dare"),
                 "!wyr" to t(c, "تفضل إيه", "would you rather"),
-                "!pick" to t(c, "اختار من اختيارات", "pick one option"))
+                "!pick" to t(c, "اختار من اختيارات", "pick one option"),
+                "!challenge" to t(c, "تحدي لاعب على 5 نقاط", "challenge a player for 5 points"))
             )
             "quick", "3" -> cmdPage(t(c, "🎲 أوامر سريعة", "🎲 Quick commands"), listOf(
                 "!coin" to t(c, "رمي عملة", "flip a coin"),
@@ -149,6 +150,10 @@ object GameExtras {
                 "!profile" to t(c, "مستواك وترتيبك", "your level and rank"),
                 "!top" to t(c, "أفضل 10 لاعبين", "top 10 players"),
                 "!daily" to t(c, "مكافأة كل يوم", "daily bonus"),
+                "!quest" to t(c, "تحدي النهارده (+3 نقاط)", "today's challenge (+3 points)"),
+                "!shop" to t(c, "متجر الألقاب بالنقاط", "title shop, pay with points"),
+                "!mystats" to t(c, "إحصائياتك وأكتر لعبة بتحبها", "your stats and favourite game"),
+                "!badges" to t(c, "الشارات اللي فتحتها", "badges you unlocked"),
                 "!me" to t(c, "سجّل يوزرك للمنشن", "register your username"),
                 "!game stop" to t(c, "إيقاف اللعبة الحالية", "stop the running game"))
             )
@@ -160,8 +165,9 @@ object GameExtras {
                     cmd("!games quick") + "  أوامر سريعة\n" +
                     cmd("!games tools") + "  أدوات\n" +
                     cmd("!games points") + "  نقاطي\n\n" +
-                    "📖 شرح أي لعبة:\n" +
-                    cmd("!howto hangman"),
+                    "📖 لشرح أي لعبة:\n" +
+                    "اكتب " + cmd("!howto") + " وبعدها اسم اللعبة\n" +
+                    "مثال: " + cmd("!howto المشنقة"),
                 "🎮 Games\n\n" +
                     "Pick a section:\n\n" +
                     cmd("!games solo") + "  solo games\n" +
@@ -170,7 +176,8 @@ object GameExtras {
                     cmd("!games tools") + "  tools\n" +
                     cmd("!games points") + "  my points\n\n" +
                     "📖 How to play a game:\n" +
-                    cmd("!howto hangman"))
+                    "Send " + cmd("!howto") + " then the game name\n" +
+                    "Example: " + cmd("!howto hangman"))
         }
     }
 
@@ -230,15 +237,65 @@ object GameExtras {
     }
 
     private val introAlias = mapOf("truefalse" to "tf", "mafia" to "", "party" to "")
+    /** Arabic and shorthand names, so "!howto المشنقة" works like "!howto hangman". */
+    private val arAlias = mapOf(
+        "المشنقة" to "hangman", "مشنقة" to "hangman",
+        "تخمين" to "guess", "الرقم" to "guess", "خمن" to "guess",
+        "حجر" to "rps", "ورقة" to "rps",
+        "معلومات" to "trivia", "عامة" to "trivia",
+        "ايموجي" to "emoji", "إيموجي" to "emoji",
+        "حروف" to "scramble", "بعثرة" to "scramble",
+        "حساب" to "math", "رياضة" to "math",
+        "صح" to "tf", "صح-غلط" to "tf",
+        "سلسلة" to "wordchain", "كلمات" to "wordchain",
+        "اكس" to "xo", "إكس" to "xo",
+        "لغز" to "riddle", "الغاز" to "riddle",
+        "اعلى" to "hilo", "أعلى" to "hilo",
+        "متتالية" to "seq",
+        "عواصم" to "capital",
+        "اسئلة" to "quiz", "أسئلة" to "quiz",
+        "عود" to "sticks", "اعواد" to "sticks",
+        "مبارزة" to "duel",
+        "اعلام" to "flags", "أعلام" to "flags",
+        "مختلف" to "odd",
+        "ناقص" to "missing",
+        "ذاكرة" to "memory",
+        "عدد" to "count",
+        "بلاك" to "bj", "جاك" to "bj",
+        "اكتب" to "typing", "كتابة" to "typing",
+        "اقلب" to "reverse", "عكس" to "reverse",
+        "رتب" to "sort", "ترتيب" to "sort",
+        "ساعة" to "clock",
+        "مافيا" to "mafia",
+        "مسابقة" to "party",
+        "تصويت" to "poll",
+        "قنبلة" to "bomb",
+        "صراحة" to "truth",
+        "جرأة" to "dare",
+        "تفضل" to "wyr",
+        "اختار" to "pick",
+        "يوزر" to "me", "حسابي" to "me",
+        "متجر" to "shop", "نقاط" to "score", "نقطتي" to "score",
+        "المطور" to "dev", "مطور" to "dev"
+    )
 
-    private fun howto(c: Context, arg: String): String {
-        val k = introAlias[arg] ?: arg
-        if (arg == "mafia") return MafiaEngine.help(c)
-        if (arg == "party") return partyHelp(c)
-        if (arg == "me") return Users.help(c)
-        return intro(c, k) ?: GamePack.howto(c, k)
+    private fun howto(c: Context, raw: String): String {
+        val arg = raw.trim().removePrefix("!").trim()
+        val key0 = arAlias[arg] ?: arg
+        val k = introAlias[key0] ?: key0
+        if (k == "mafia") return MafiaEngine.help(c)
+        if (k == "party") return partyHelp(c)
+        if (k == "me") return Users.help(c)
+        if (k == "shop") return Economy.handle(c, "", "", "!shop") ?: ""
+        if (k == "dev") return Economy.devCard(c)
+        return intro(c, k) ?: GamePack.howto(c, k) ?: Tools.howto(c, k)
             ?: t(c, "مفيش لعبة بالاسم ده. ابعت !games للقائمة.", "No such game. Send !games for the list.")
     }
+
+    /** One line telling people the exact shape of the how-to command, with a real example. */
+    fun howtoLine(c: Context): String = t(c,
+        "📖 لشرح أي لعبة: اكتب " + cmd("!howto") + " وبعدها اسم اللعبة\nمثال: " + cmd("!howto المشنقة"),
+        "📖 How to play a game: send " + cmd("!howto") + " then the game name\nExample: " + cmd("!howto hangman"))
 
     // ---------------------------------------------------------------- banks
     private data class Riddle(val qAr: String, val qEn: String, val a: List<String>)
@@ -336,7 +393,7 @@ object GameExtras {
             "!a" -> partyAnswer(c, sender, rest)?.let { return it }
         }
 
-        if (cmd.startsWith("!") && cmd !in cmds && !GamePack.isCmd(cmd) && !Tools.isCmd(cmd) && st != null) putState(c, sender, null)
+        if (cmd.startsWith("!") && cmd !in cmds && !GamePack.isCmd(cmd) && !Tools.isCmd(cmd) && !Economy.isCmd(cmd) && st != null) putState(c, sender, null)
 
         when (cmd) {
             "!truth" -> return "🫣 " + pick(c, truths)
