@@ -1,27 +1,33 @@
 package com.mybot.igreply
 
 import android.app.Notification
+import android.app.Person
 import android.app.RemoteInput
 import android.content.ComponentName
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import kotlin.random.Random
 
 class ReplyService : NotificationListenerService() {
 
     private val handler = Handler(Looper.getMainLooper())
-    private val lastHandled = HashMap<String, String>()
-    private val lastTrig = HashMap<String, Long>()
-    private val pending = HashMap<String, MutableList<Runnable>>()
-    private val pausedUntil = HashMap<String, Long>()
-    private val recentSent = HashMap<String, Long>()
-    private val aiLast = HashMap<String, Long>()
+    /** All the thinking (rules, games, storage) runs here so a burst of notifications never blocks the listener. */
+    private val work = Executors.newSingleThreadExecutor()
     private val aiExec = Executors.newSingleThreadExecutor()
+
+    private val lastTrig = ConcurrentHashMap<String, Long>()
+    private val pending = ConcurrentHashMap<String, MutableList<Runnable>>()
+    private val pausedUntil = ConcurrentHashMap<String, Long>()
+    private val recentSent = ConcurrentHashMap<String, Long>()
+    private val aiLast = ConcurrentHashMap<String, Long>()
+    private val seenStamps = HashMap<String, LinkedHashSet<String>>()   // work thread only
 
     override fun onListenerDisconnected() {
         try {
@@ -29,49 +35,94 @@ class ReplyService : NotificationListenerService() {
         } catch (e: Exception) { }
     }
 
+    private data class Msg(val sender: String, val text: String, val stamp: Long)
+
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         if (sbn.packageName != "com.instagram.android") return
         val n = sbn.notification
         if (n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
         val ex = n.extras
-        val sender = ex.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: return
-        var text = ex.getCharSequence(Notification.EXTRA_TEXT)?.toString()
-        if (text.isNullOrBlank()) {
-            val last = ex.getParcelableArray(Notification.EXTRA_MESSAGES)?.lastOrNull() as? Bundle
-            text = last?.getCharSequence("text")?.toString()
-        }
-        if (text.isNullOrBlank()) return
-
+        val title = ex.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim().orEmpty()
+        val isGroup = ex.getBoolean(Notification.EXTRA_IS_GROUP_CONVERSATION, false) ||
+            !ex.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE).isNullOrBlank()
+        val msgs = readMessages(ex, title, n.`when`)
+        if (msgs.isEmpty()) return
         val action = n.actions?.firstOrNull { it.remoteInputs?.isNotEmpty() == true }
-        Store.setS(this, "lastNotif", System.currentTimeMillis().toString())
-        Store.setB(this, "replyable", action != null)
-
+        Store.noteNotification(this, action != null, isGroup, title)
         if (!Store.getB(this, "enabled", true)) return
+        // the listener callback must return fast: hand everything to the worker
+        work.execute { handle(sbn.key, title, msgs, isGroup, action) }
+    }
 
-        // the same message may be posted several times; a new message has a new timestamp
-        val stamp = text + "|" + n.`when`
-        if (lastHandled[sbn.key] == stamp) return
-        lastHandled[sbn.key] = stamp
+    /** Instagram can bundle several messages of a busy chat into one notification. Read every one of them. */
+    private fun readMessages(ex: Bundle, title: String, whenMs: Long): List<Msg> {
+        val out = ArrayList<Msg>()
+        val arr = ex.getParcelableArray(Notification.EXTRA_MESSAGES)
+        if (arr != null) {
+            for (p in arr) {
+                val b = p as? Bundle ?: continue
+                val txt = b.getCharSequence("text")?.toString()?.trim().orEmpty()
+                if (txt.isEmpty()) continue
+                out.add(Msg(senderName(b) ?: title, txt, b.getLong("time", whenMs)))
+            }
+        }
+        if (out.isEmpty()) {
+            val txt = ex.getCharSequence(Notification.EXTRA_TEXT)?.toString()?.trim().orEmpty()
+            if (txt.isNotEmpty()) out.add(Msg(title, txt, whenMs))
+        }
+        return out
+    }
 
-        // never answer our own replies
-        val sentAt = recentSent["$sender|$text"]
-        if (sentAt != null && System.currentTimeMillis() - sentAt < 120_000L) return
+    private fun senderName(b: Bundle): String? {
+        b.getCharSequence("sender")?.toString()?.trim()?.let { if (it.isNotEmpty()) return it }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            try {
+                val person = b.getParcelable("sender_person") as? Person
+                person?.name?.toString()?.trim()?.let { if (it.isNotEmpty()) return it }
+            } catch (e: Exception) { }
+        }
+        return null
+    }
 
-        process(sender, text, ex.getBoolean(Notification.EXTRA_IS_GROUP_CONVERSATION, false), action)
+    private fun handle(key: String, title: String, msgs: List<Msg>, isGroup: Boolean, action: Notification.Action?) {
+        val set = seenStamps.getOrPut(key) { LinkedHashSet() }
+        val fresh = msgs.filter { set.add(it.stamp.toString() + "|" + it.text.hashCode()) }
+        while (set.size > 120) set.remove(set.first())
+        if (fresh.isEmpty()) return
+        if (action == null) Store.bumpMany(this, "notifNoAction", "notifNoAction_" + Store.today())
+        // a flood in a big group can carry a long bundle; answer the newest few and drop the stale ones
+        fresh.takeLast(3).forEach { m ->
+            val (who, what) = if (isGroup) splitGroup(m.sender, m.text, title) else (m.sender to m.text)
+            process(who.ifBlank { "Unknown" }, what, isGroup, action)
+        }
+    }
+
+    /** In a group Instagram often writes "Name: message" into the text; recover the real sender from it. */
+    private fun splitGroup(sender: String, text: String, title: String): Pair<String, String> {
+        if (sender != title) return sender to text
+        val i = text.indexOf(": ")
+        if (i in 1..40) {
+            val name = text.substring(0, i).trim()
+            if (name.isNotEmpty() && name.count { it == ' ' } <= 3) return name to text.substring(i + 2).trim()
+        }
+        return sender to text
     }
 
     private fun delayOf(r: Rule): Int =
         if (r.maxDelay > r.minDelay) Random.nextInt(r.minDelay, r.maxDelay + 1) else r.minDelay
 
     private fun process(sender: String, text: String, isGroup: Boolean, action: Notification.Action?) {
-        Store.incRecv(this)
-        Store.bump(this, "rc_$sender")
+        Store.noteIncoming(this, sender)
         val isNew = !Store.seenHas(this, sender)
         Store.seenAdd(this, sender)
         if (Engine.contactMatch(Store.getS(this, "ignoredGlobal", ""), sender)) return
 
         val now = System.currentTimeMillis()
         recentSent.entries.removeAll { now - it.value > 300_000L }
+
+        // never answer our own replies
+        val sentAt = recentSent["$sender|$text"]
+        if (sentAt != null && now - sentAt < 120_000L) return
 
         // Explicit mini-game commands are handled before ordinary auto-reply rules.
         val gameReply = GameEngine.handle(this, sender, text)
@@ -80,11 +131,10 @@ class ReplyService : NotificationListenerService() {
                 Store.addLog(this, LogEntry(now, 0L, sender, text, gameReply, "Games", false, "NO_REPLY_ACTION"))
                 Store.incResult(this, false, "games")
             } else {
-                schedule(action, gameReply, sender, text, "Games", "games", now, 700L, isGroup)
+                schedule(action, gameReply, sender, text, "Games", "games", now, 200L, isGroup)
             }
             return
         }
-
         val rules = Store.rules(this)
         val first = Engine.candidates(this, rules, text, sender, isGroup, isNew, lastTrig, false)
             .firstOrNull { (pausedUntil["$sender|${it.id}"] ?: 0L) <= now }
@@ -100,8 +150,8 @@ class ReplyService : NotificationListenerService() {
         }
 
         if (first.cancelOthers) {
-            pending[sender]?.forEach { handler.removeCallbacks(it) }
-            pending[sender]?.clear()
+            val list = pending[sender]
+            if (list != null) synchronized(list) { list.forEach { handler.removeCallbacks(it) }; list.clear() }
         }
         lastTrig[sender] = now
         if (first.pauseOn) pausedUntil["$sender|${first.id}"] = now + first.pauseSec * 1000L
@@ -116,9 +166,9 @@ class ReplyService : NotificationListenerService() {
             val label = rule.name.ifBlank { rule.keywords.take(20) }
             val rs = if (rule === first) firstReplies else Engine.buildReplies(this, rule, sender, text)
             rs.forEachIndexed { i, rep ->
-                schedule(action, rep, sender, text, label, rule.id, now, t + i * 1500L, isGroup)
+                schedule(action, rep, sender, text, label, rule.id, now, t + i * 900L, isGroup)
             }
-            t += rs.size * 1500L
+            t += rs.size * 900L
             val next = if (rule.gotoRule.isNotEmpty()) byId[rule.gotoRule] else null
             cur = if (next != null && next.enabled) next else null
             if (cur != null) t += delayOf(cur) * 1000L
@@ -149,14 +199,12 @@ class ReplyService : NotificationListenerService() {
         Ai.bumpDaily(this)
         aiExec.execute {
             val res = Ai.chat(this, sender, text)
-            handler.post {
-                if (res.ok) {
-                    val delayMs = Store.getI(this, "aiDelay", 2).coerceIn(0, 120) * 1000L
-                    schedule(action, res.text, sender, text, "AI", "ai", now, delayMs, isGroup)
-                } else {
-                    Store.addLog(this, LogEntry(now, 0L, sender, text, "", "AI", false, res.error))
-                    Store.incResult(this, false, "ai")
-                }
+            if (res.ok) {
+                val delayMs = Store.getI(this, "aiDelay", 2).coerceIn(0, 120) * 1000L
+                schedule(action, res.text, sender, text, "AI", "ai", now, delayMs, isGroup)
+            } else {
+                Store.addLog(this, LogEntry(now, 0L, sender, text, "", "AI", false, res.error))
+                Store.incResult(this, false, "ai")
             }
         }
     }
@@ -166,8 +214,8 @@ class ReplyService : NotificationListenerService() {
         label: String, ruleId: String, recvAt: Long, afterMs: Long, isGroup: Boolean
     ) {
         val run = Runnable { send(action, reply, sender, incoming, label, ruleId, recvAt, isGroup) }
-        pending.getOrPut(sender) { mutableListOf() }.add(run)
-        handler.postDelayed(run, afterMs)
+        pending.getOrPut(sender) { mutableListOf() }.let { list -> synchronized(list) { list.add(run) } }
+        handler.postDelayed({ work.execute(run) }, afterMs)
     }
 
     private fun send(
@@ -192,6 +240,6 @@ class ReplyService : NotificationListenerService() {
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification) {
-        lastHandled.remove(sbn.key)
+        work.execute { seenStamps.remove(sbn.key) }
     }
 }

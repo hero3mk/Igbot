@@ -185,22 +185,34 @@ object Store {
     }
 
     // ---------- history ----------
-    fun logs(c: Context): List<LogEntry> {
-        return try {
+    // The log used to be re-read and re-written from disk on every single message, which is what made
+    // the bot feel slow. It now lives in memory and only the (already trimmed) list is written back.
+    private val logLock = Any()
+    private var logCache: MutableList<LogEntry>? = null
+
+    private fun loadLogs(c: Context): MutableList<LogEntry> {
+        val parsed = try {
             val arr = JSONArray(getS(c, "log2", "[]"))
             (0 until arr.length()).map {
                 val o = arr.getJSONObject(it)
                 LogEntry(o.optLong("t"), o.optLong("s"), o.optString("n"), o.optString("i"),
                     o.optString("r"), o.optString("u"), o.optBoolean("ok"), o.optString("e"))
-            }
-        } catch (e: Exception) { emptyList() }
+            }.toMutableList()
+        } catch (e: Exception) { mutableListOf() }
+        return parsed
     }
 
-    fun addLog(c: Context, e: LogEntry) {
-        val cur = logs(c).toMutableList()
+    fun logs(c: Context): List<LogEntry> = synchronized(logLock) {
+        val cur = logCache ?: loadLogs(c).also { logCache = it }
+        ArrayList(cur)
+    }
+
+    fun addLog(c: Context, e: LogEntry) = synchronized(logLock) {
+        val cur = logCache ?: loadLogs(c).also { logCache = it }
         cur.add(0, e)
+        while (cur.size > 300) cur.removeAt(cur.size - 1)
         val arr = JSONArray()
-        cur.take(300).forEach {
+        cur.forEach {
             arr.put(JSONObject().put("t", it.time).put("s", it.sentAt).put("n", it.sender)
                 .put("i", it.incoming).put("r", it.reply).put("u", it.rule)
                 .put("ok", it.ok).put("e", it.error))
@@ -208,7 +220,10 @@ object Store {
         setS(c, "log2", arr.toString())
     }
 
-    fun clearLogs(c: Context) = setS(c, "log2", "[]")
+    fun clearLogs(c: Context) = synchronized(logLock) {
+        logCache = mutableListOf()
+        setS(c, "log2", "[]")
+    }
 
     // ---------- statistics ----------
     private fun dayKey(offset: Int): String {
@@ -219,25 +234,49 @@ object Store {
 
     fun today(): String = dayKey(0)
 
-    fun bump(c: Context, key: String) = setI(c, key, getI(c, key, 0) + 1)
+    fun bump(c: Context, key: String) = bumpMany(c, key)
 
-    // a successful reply to a contact (individual or group)
-    fun incSent(c: Context, sender: String, isGroup: Boolean) {
-        bump(c, "pc_" + sender)
-        bump(c, if (isGroup) "okGrp" else "okInd")
+    /** One preferences write for several counters instead of one write each. */
+    fun bumpMany(c: Context, vararg keys: String) {
+        val prefs = p(c)
+        val e = prefs.edit()
+        keys.forEach { k -> e.putInt(k, prefs.getInt(k, 0) + 1) }
+        e.apply()
     }
 
-    fun incRecv(c: Context) { bump(c, "recv"); bump(c, "recv_" + dayKey(0)) }
+    // a successful reply to a contact (individual or group)
+    fun incSent(c: Context, sender: String, isGroup: Boolean) =
+        bumpMany(c, "pc_" + sender, if (isGroup) "okGrp" else "okInd")
+
+    fun incRecv(c: Context) = bumpMany(c, "recv", "recv_" + dayKey(0))
+
+    /** One message arrived: all the receive counters in a single write. */
+    fun noteIncoming(c: Context, sender: String) =
+        bumpMany(c, "recv", "recv_" + dayKey(0), "rc_" + sender)
+
+    /** Diagnostics: what the last notification looked like, so the app can show why a reply did or did not happen. */
+    fun noteNotification(c: Context, replyable: Boolean, group: Boolean, title: String) {
+        p(c).edit()
+            .putString("lastNotif", System.currentTimeMillis().toString())
+            .putBoolean("replyable", replyable)
+            .putBoolean("lastGroup", group)
+            .putString("lastTitle", title.take(80))
+            .apply()
+    }
 
     fun incResult(c: Context, ok: Boolean, ruleId: String) {
         val k = if (ok) "ok" else "fail"
-        bump(c, k)
-        bump(c, k + "_" + dayKey(0))
+        val prefs = p(c)
+        val e = prefs.edit()
+        e.putInt(k, prefs.getInt(k, 0) + 1)
+        val dk = k + "_" + dayKey(0)
+        e.putInt(dk, prefs.getInt(dk, 0) + 1)
         if (ok) {
-            val o = try { JSONObject(getS(c, "ruleUse", "{}")) } catch (e: Exception) { JSONObject() }
+            val o = try { JSONObject(getS(c, "ruleUse", "{}")) } catch (ex: Exception) { JSONObject() }
             o.put(ruleId, o.optInt(ruleId, 0) + 1)
-            setS(c, "ruleUse", o.toString())
+            e.putString("ruleUse", o.toString())
         }
+        e.apply()
     }
 
     fun ruleUse(c: Context): Map<String, Int> {
@@ -251,12 +290,22 @@ object Store {
         (0 until n).map { getI(c, prefix + dayKey(it), 0) }
 
     // ---------- contacts already seen (for welcome rules) ----------
-    fun seenHas(c: Context, name: String) = (p(c).getStringSet("seen", emptySet()) ?: emptySet()).contains(name)
+    private val seenLock = Any()
+    private var seenCache: MutableSet<String>? = null
 
-    fun seenAdd(c: Context, name: String) {
-        val s = HashSet(p(c).getStringSet("seen", emptySet()) ?: emptySet())
-        if (s.add(name)) p(c).edit().putStringSet("seen", s).apply()
+    private fun seen(c: Context): MutableSet<String> =
+        seenCache ?: HashSet(p(c).getStringSet("seen", emptySet()) ?: emptySet()).also { seenCache = it }
+
+    fun seenHas(c: Context, name: String): Boolean = synchronized(seenLock) { seen(c).contains(name) }
+
+    fun seenAdd(c: Context, name: String) = synchronized(seenLock) {
+        val s = seen(c)
+        if (s.add(name)) p(c).edit().putStringSet("seen", HashSet(s)).apply()
     }
 
-    fun resetAll(c: Context) = p(c).edit().clear().apply()
+    fun resetAll(c: Context) {
+        synchronized(logLock) { logCache = null }
+        synchronized(seenLock) { seenCache = null }
+        p(c).edit().clear().apply()
+    }
 }

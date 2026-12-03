@@ -78,11 +78,6 @@ object GameBanks {
         "تفضل بلا موبايل شهر ولا بلا أكل مفضل شهر؟|No phone for a month or no favorite food for a month?",
         "تفضل هدية كبيرة مرة ولا هدايا صغيرة كل يوم؟|One big gift or small gifts every day?",
         "تفضل تعيش في الفضاء ولا تحت البحر؟|Live in space or under the sea?")
-    val jokes = listOf(
-        "ليه الثلج ما بيروحش المدرسة؟ عشان بيدوب من الامتحانات ❄️|Why did the snowman go to school? To get a little frosty smarter ❄️",
-        "قال له: إنت ذكي أوي. قاله: لأ، دي بس إضاءة الأوضة 💡|He said: you are so smart. He said: no, it is just the room lighting 💡",
-        "المبرمج بيحب الطبيعة عشان فيها كتير من الـ bugs 🐛|A programmer loves nature because it has lots of bugs 🐛",
-        "ليه الكتاب زعلان؟ عشان عنده مشاكل كتير 📖|Why was the math book sad? It had too many problems 📖")
     val facts = listOf(
         "قلب الجمبري في راسه 🦐|A shrimp's heart is in its head 🦐",
         "القمر بيبعد عن الأرض حوالي 3.8 سم كل سنة 🌙|The Moon moves away from Earth about 3.8 cm every year 🌙",
