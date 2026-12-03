@@ -167,7 +167,7 @@ object GameExtras {
                     cmd("!games points") + "  نقاطي\n\n" +
                     "📖 لشرح أي لعبة:\n" +
                     "اكتب " + cmd("!howto") + " وبعدها اسم اللعبة\n" +
-                    "مثال: " + cmd("!howto المشنقة"),
+                    "مثال: " + cmd("!howto") + " المشنقة",
                 "🎮 Games\n\n" +
                     "Pick a section:\n\n" +
                     cmd("!games solo") + "  solo games\n" +
@@ -294,7 +294,7 @@ object GameExtras {
 
     /** One line telling people the exact shape of the how-to command, with a real example. */
     fun howtoLine(c: Context): String = t(c,
-        "📖 لشرح أي لعبة: اكتب " + cmd("!howto") + " وبعدها اسم اللعبة\nمثال: " + cmd("!howto المشنقة"),
+        "📖 لشرح أي لعبة: اكتب " + cmd("!howto") + " وبعدها اسم اللعبة\nمثال: " + cmd("!howto") + " المشنقة",
         "📖 How to play a game: send " + cmd("!howto") + " then the game name\nExample: " + cmd("!howto hangman"))
 
     // ---------------------------------------------------------------- banks
