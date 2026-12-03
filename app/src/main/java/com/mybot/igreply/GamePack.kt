@@ -283,7 +283,7 @@ object GamePack {
             if (n in counts.indices) { counts[n]++; names.getOrPut(n) { mutableListOf() }.add(who) }
         }
         val rows = (0 until opts.length()).map { i ->
-            val who = names[i]?.joinToString(", ") { if (it.startsWith("@")) it else "@$it" } ?: ""
+            val who = names[i]?.joinToString(", ") { Users.at(c, it) } ?: ""
             "${i + 1}) ${opts.optString(i)} — ${counts[i]}" + (if (who.isEmpty()) "" else "\n│   $who")
         }
         return card(t(c, "📊 نتيجة التصويت", "📊 Poll result"), "❓ $q", *rows.toTypedArray())

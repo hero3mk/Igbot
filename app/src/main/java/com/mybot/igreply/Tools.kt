@@ -19,7 +19,7 @@ object Tools {
 
     val commands = setOf(
         "!tools", "!calc", "!random", "!time", "!date", "!age", "!bmi", "!zodiac", "!uuid",
-        "!flip", "!upper", "!lower", "!len", "!wc", "!rate", "!ship", "!lucky", "!quote", "!tip", "!stats", "!ping"
+        "!flip", "!upper", "!lower", "!len", "!wc", "!rate", "!ship", "!lucky", "!quote", "!tip", "!stats", "!ping", "!me"
     )
     fun isCmd(cmd: String) = cmd in commands
 
@@ -91,6 +91,16 @@ object Tools {
         val rest = t0.substringAfter(" ", "").trim()
         when (cmd) {
             "!tools" -> return menu(c)
+            "!me" -> {
+                val u = Users.usernameOf(c, sender)
+                when {
+                    rest.isBlank() && u == null -> return Users.help(c)
+                    rest.isBlank() -> return card(t(c, "👤 يوزرك", "👤 Your username"), "@$u",
+                        t(c, "لتغييره: !me اليوزر الجديد · لمسحه: !me reset", "To change it: !me new.username · To remove: !me reset"))
+                    rest.lowercase() == "reset" || rest == "مسح" -> return Users.reset(c, sender)
+                    else -> return Users.register(c, sender, rest)
+                }
+            }
             "!ping" -> return t(c, "🏓 بونج! Replix شغال ومستعد.", "🏓 Pong! Replix is up and ready.")
             "!calc" -> {
                 if (rest.isBlank()) return t(c, "اكتب مسألة. مثال: !calc 12*(3+4)", "Send a sum. Example: !calc 12*(3+4)")
@@ -256,5 +266,6 @@ object Tools {
         "🎂 !age 2000-08-12", "⚖️ !bmi 80 180", "🔮 !zodiac 8 12",
         "🔄 !flip · 🔠 !upper · 🔡 !lower", "📏 !len · 📝 !wc",
         "📊 !rate · 💘 !ship", "🍀 !lucky · 💬 !quote · 💡 !tip",
-        "📈 !stats · 🏓 !ping")
+        "📈 !stats · 🏓 !ping",
+        "👤 !me your.username — " + t(c, "سجّل يوزرك", "register your username"))
 }

@@ -1,0 +1,61 @@
+package com.mybot.igreply
+
+import android.content.Context
+import org.json.JSONObject
+
+/**
+ * Instagram only puts the display name in a notification, never the username.
+ * A player registers once with !me USERNAME and from then on the bot shows and
+ * mentions the real username. Everything is stored on this phone.
+ */
+object Users {
+    private const val KEY = "replix_users_v1"
+
+    private fun lang(c: Context) = Store.getS(c, "lang", "ar")
+    private fun t(c: Context, ar: String, en: String) = if (lang(c) == "ar") ar else en
+
+    private fun all(c: Context) = try { JSONObject(Store.getS(c, KEY, "{}")) } catch (e: Exception) { JSONObject() }
+    private fun key(name: String) = name.trim().lowercase()
+
+    fun usernameOf(c: Context, name: String): String? {
+        val u = all(c).optString(key(name), "")
+        return if (u.isBlank()) null else u
+    }
+
+    /** "@username" when the player registered, otherwise "@DisplayName" exactly as Instagram sent it. */
+    fun at(c: Context, name: String): String {
+        val n = name.trim()
+        if (n.isBlank()) return n
+        val u = usernameOf(c, n) ?: return if (n.startsWith("@")) n else "@$n"
+        return "@$u"
+    }
+
+    fun register(c: Context, name: String, raw: String): String {
+        val u = raw.trim().removePrefix("@").trim()
+        if (u.isEmpty()) return help(c)
+        if (!u.matches(Regex("^[A-Za-z0-9._]{1,30}$"))) return t(c,
+            "اليوزر بيتكون من حروف إنجليزي وأرقام و . و _ بس، من غير مسافات.\nمثال: !me youssef.emad",
+            "A username is letters, numbers, . and _ only, no spaces.\nExample: !me youssef.emad")
+        val o = all(c)
+        o.put(key(name), u)
+        Store.setS(c, KEY, o.toString())
+        return "✅ " + t(c, "تمام، حفظت يوزرك: @$u\nهيظهر في الترتيب والبروفايل، وهيتعمله منشن في الجروبات.",
+            "Saved: @$u\nIt will show in the leaderboard and your profile, and get a mention in groups.")
+    }
+
+    fun reset(c: Context, name: String): String {
+        val o = all(c)
+        if (!o.has(key(name))) return t(c, "انت مش مسجّل يوزر أصلًا.", "You have no username saved.")
+        o.remove(key(name))
+        Store.setS(c, KEY, o.toString())
+        return t(c, "تم المسح. هترجع تظهر باسمك المعروض.", "Cleared. Your display name will show again.")
+    }
+
+    fun help(c: Context): String = "╭─ 👤 " + t(c, "تسجيل اليوزر", "Register your username") + "\n" +
+        "│ " + t(c, "إنستجرام بيبعت الاسم المعروض بس في الإشعار،", "Instagram only sends the display name in a notification,") + "\n" +
+        "│ " + t(c, "مش اليوزر. سجّل يوزرك مرة واحدة وهفضل أفتكره.", "not the username. Register once and I will remember it.") + "\n" +
+        "│ " + t(c, "⌨️ !me your.username", "⌨️ !me your.username") + "\n" +
+        "│ " + t(c, "👤 تشوف المسجّل: !me", "👤 See what is saved: !me") + "\n" +
+        "│ " + t(c, "🗑 تمسحه: !me reset", "🗑 Remove it: !me reset") + "\n" +
+        "╰──────────────"
+}

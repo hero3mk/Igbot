@@ -30,8 +30,8 @@ object GameExtras {
 
     fun level(points: Int) = 1 + sqrt(points / 2.0).toInt()
 
-    /** The leaderboard shows a handle so Instagram can turn it into a mention. */
-    private fun at(name: String) = if (name.startsWith("@") || name.isBlank()) name else "@" + name.trim()
+    /** The leaderboard shows the registered @username, or the display name when nobody registered it. */
+    private fun at(c: Context, name: String) = Users.at(c, name)
 
     fun title(c: Context, lvl: Int) = when {
         lvl >= 12 -> t(c, "أسطورة 👑", "Legend 👑")
@@ -49,8 +49,8 @@ object GameExtras {
         val rank = all.values.count { it > p } + 1
         val streak = daily(c).optJSONObject(sender)?.optInt("streak", 0) ?: 0
         return t(c,
-            "👤 ${at(sender)}\n🏆 النقاط: $p\n📈 المستوى: $lvl (${title(c, lvl)})\n⬆️ باقي $needed نقطة للمستوى الجاي\n🥇 ترتيبك: $rank من ${maxOf(all.size, 1)}\n🔥 أيام متتالية: $streak",
-            "👤 ${at(sender)}\n🏆 Points: $p\n📈 Level: $lvl (${title(c, lvl)})\n⬆️ $needed points to the next level\n🥇 Rank: $rank of ${maxOf(all.size, 1)}\n🔥 Daily streak: $streak")
+            "👤 ${at(c, sender)}\n🏆 النقاط: $p\n📈 المستوى: $lvl (${title(c, lvl)})\n⬆️ باقي $needed نقطة للمستوى الجاي\n🥇 ترتيبك: $rank من ${maxOf(all.size, 1)}\n🔥 أيام متتالية: $streak",
+            "👤 ${at(c, sender)}\n🏆 Points: $p\n📈 Level: $lvl (${title(c, lvl)})\n⬆️ $needed points to the next level\n🥇 Rank: $rank of ${maxOf(all.size, 1)}\n🔥 Daily streak: $streak")
     }
 
     private fun top(c: Context): String {
@@ -58,7 +58,7 @@ object GameExtras {
         if (l.isEmpty()) return t(c, "لسه مفيش نقاط. ابعت !games وابدأ.", "No points yet. Send !games to start.")
         val medals = listOf("🥇", "🥈", "🥉")
         return t(c, "🏆 المتصدرين\n", "🏆 Leaderboard\n") + l.mapIndexed { i, e ->
-            "${medals.getOrElse(i) { "${i + 1}." }} ${at(e.key)} — ${e.value} (Lv ${level(e.value)})"
+            "${medals.getOrElse(i) { "${i + 1}." }} ${at(c, e.key)} — ${e.value} (Lv ${level(e.value)})"
         }.joinToString("\n")
     }
 
@@ -104,7 +104,8 @@ object GameExtras {
             "🧰 أدوات\n" +
             "!tools !calc !random !time !date !age !bmi !zodiac !quote !tip !stats\n\n" +
             "🏆 نقاطك\n" +
-            "!score !profile !top !daily\n\n" +
+            "!score !profile !top !daily\n" +
+            "👤 سجّل يوزرك مرة واحدة: !me your.username\n\n" +
             "📖 شرح أي لعبة: !howto + اسمها\n" +
             "مثال: !howto hangman\n" +
             "⛔ إيقاف اللعبة: !game stop",
@@ -121,7 +122,8 @@ object GameExtras {
             "🧰 Tools\n" +
             "!tools !calc !random !time !date !age !bmi !zodiac !quote !tip !stats\n\n" +
             "🏆 Your points\n" +
-            "!score !profile !top !daily\n\n" +
+            "!score !profile !top !daily\n" +
+            "👤 Register your username once: !me your.username\n\n" +
             "📖 How to play: !howto + game name\n" +
             "Example: !howto hangman\n" +
             "⛔ Stop a game: !game stop")
@@ -187,6 +189,7 @@ object GameExtras {
         val k = introAlias[arg] ?: arg
         if (arg == "mafia") return MafiaEngine.help(c)
         if (arg == "party") return partyHelp(c)
+        if (arg == "me") return Users.help(c)
         return intro(c, k) ?: GamePack.howto(c, k)
             ?: t(c, "مفيش لعبة بالاسم ده. ابعت !games للقائمة.", "No such game. Send !games for the list.")
     }
@@ -531,7 +534,7 @@ object GameExtras {
             p.put("phase", "over")
             val rank = lst(p.optJSONArray("players")).sortedByDescending { pts.optInt(it, 0) }
             rank.forEach { GameEngine.addScore(c, it, pts.optInt(it, 0)) }
-            msg += "\n🏆 " + t(c, "النتيجة النهائية (النقاط اتضافت لرصيدكم)\n", "Final scores (added to your points)\n") + rank.joinToString("\n") { "${at(it)} — ${pts.optInt(it, 0)}" }
+            msg += "\n🏆 " + t(c, "النتيجة النهائية (النقاط اتضافت لرصيدكم)\n", "Final scores (added to your points)\n") + rank.joinToString("\n") { "${at(c, it)} — ${pts.optInt(it, 0)}" }
         } else {
             p.put("round", round + 1); newQuestion(c, p)
             msg += "\n" + t(c, "السؤال ${round + 1}/5:\n", "Question ${round + 1}/5:\n") + p.getString("q")
@@ -544,7 +547,7 @@ object GameExtras {
         val all = parties(c)
         val k = if (all.has(code)) code else partyOf(all, sender) ?: return t(c, "ابعت !pstatus والكود.", "Send !pstatus with the code.")
         val p = all.getJSONObject(k); val pts = p.getJSONObject("pts")
-        val board = lst(p.optJSONArray("players")).sortedByDescending { pts.optInt(it, 0) }.joinToString("\n") { "${at(it)} — ${pts.optInt(it, 0)}" }
+        val board = lst(p.optJSONArray("players")).sortedByDescending { pts.optInt(it, 0) }.joinToString("\n") { "${at(c, it)} — ${pts.optInt(it, 0)}" }
         return when (p.optString("phase")) {
             "lobby" -> "🏁 $k\n" + t(c, "في انتظار اللاعبين:\n", "Waiting for players:\n") + board
             "over" -> "🏁 $k\n" + p.optString("ann")

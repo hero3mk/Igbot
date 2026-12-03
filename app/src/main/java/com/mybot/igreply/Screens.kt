@@ -333,7 +333,7 @@ fun AboutScreen() {
         item {
             AppCard {
                 Text("Replix", fontSize = 26.sp, fontWeight = FontWeight.Bold)
-                Hint("Smart Auto Reply Assistant — v2.1")
+                Hint("Smart Auto Reply Assistant — v2.2")
                 Text(tr("تطبيق مجاني بالكامل، من غير إعلانات أو اشتراكات.", "Completely free, no ads and no subscriptions."))
             }
         }
@@ -448,7 +448,8 @@ fun GamesScreen(c: Context) {
         GameRow("📊", "نقاطي", "My points", "!score"),
         GameRow("👤", "ملفي ومستواي", "Profile and level", "!profile"),
         GameRow("🥇", "المتصدرين", "Leaderboard", "!top"),
-        GameRow("🎁", "مكافأة اليوم", "Daily bonus", "!daily")
+        GameRow("🎁", "مكافأة اليوم", "Daily bonus", "!daily"),
+        GameRow("👤", "سجّل يوزرك للمنشن", "Register your username", "!me your.username")
     )
     LazyColumn(Modifier.fillMaxSize(), contentPadding = pad, verticalArrangement = gap) {
         item {
