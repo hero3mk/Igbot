@@ -101,6 +101,8 @@ object GameExtras {
             "!poll تصويت · !bomb قنبلة حروف\n\n" +
             "🎲 سريع · أي وقت\n" +
             "!coin !dice !8ball !fact\n\n" +
+            "🧰 أدوات\n" +
+            "!tools !calc !random !time !date !age !bmi !zodiac !quote !tip !stats\n\n" +
             "🏆 نقاطك\n" +
             "!score !profile !top !daily\n\n" +
             "📖 شرح أي لعبة: !howto + اسمها\n" +
@@ -116,6 +118,8 @@ object GameExtras {
             "!poll vote · !bomb letter bomb\n\n" +
             "🎲 Quick · any time\n" +
             "!coin !dice !8ball !fact\n\n" +
+            "🧰 Tools\n" +
+            "!tools !calc !random !time !date !age !bmi !zodiac !quote !tip !stats\n\n" +
             "🏆 Your points\n" +
             "!score !profile !top !daily\n\n" +
             "📖 How to play: !howto + game name\n" +
@@ -283,7 +287,7 @@ object GameExtras {
             "!a" -> partyAnswer(c, sender, rest)?.let { return it }
         }
 
-        if (cmd.startsWith("!") && cmd !in cmds && !GamePack.isCmd(cmd) && st != null) putState(c, sender, null)
+        if (cmd.startsWith("!") && cmd !in cmds && !GamePack.isCmd(cmd) && !Tools.isCmd(cmd) && st != null) putState(c, sender, null)
 
         when (cmd) {
             "!truth" -> return "🫣 " + pick(c, truths)

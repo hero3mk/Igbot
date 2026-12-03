@@ -430,6 +430,18 @@ fun GamesScreen(c: Context) {
         GameRow("🔮", "كرة الحظ", "8 ball", "!8ball"),
         GameRow("💡", "معلومة", "Fact", "!fact")
     )
+    val tools = listOf(
+        GameRow("🧰", "كل الأدوات", "All tools", "!tools"),
+        GameRow("🧮", "آلة حاسبة", "Calculator", "!calc 12*(3+4)"),
+        GameRow("🎲", "رقم عشوائي", "Random number", "!random 1 100"),
+        GameRow("🕐", "الوقت والتاريخ", "Time and date", "!time"),
+        GameRow("🎂", "احسب عمرك", "Your age", "!age 2000-08-12"),
+        GameRow("⚖️", "مؤشر الكتلة", "BMI", "!bmi 80 180"),
+        GameRow("🔮", "برجك", "Your sign", "!zodiac 8 12"),
+        GameRow("💘", "التوافق", "Match", "!ship"),
+        GameRow("🍀", "رقم حظك", "Lucky number", "!lucky"),
+        GameRow("📈", "إحصائيات", "Stats", "!stats")
+    )
     val points = listOf(
         GameRow("📊", "نقاطي", "My points", "!score"),
         GameRow("👤", "ملفي ومستواي", "Profile and level", "!profile"),
@@ -448,6 +460,7 @@ fun GamesScreen(c: Context) {
         item { GameSection(c, tr("👤 فردي · العب لوحدك", "👤 Solo · play alone"), solo) }
         item { GameSection(c, tr("👥 جماعي · مع الجروب", "👥 Group · with the chat"), group) }
         item { GameSection(c, tr("🎲 سريع · أي وقت", "🎲 Quick · any time"), quick) }
+        item { GameSection(c, tr("🧰 أدوات", "🧰 Tools"), tools) }
         item { GameSection(c, tr("🏆 نقاطك", "🏆 Your points"), points) }
         item {
             AppCard {
