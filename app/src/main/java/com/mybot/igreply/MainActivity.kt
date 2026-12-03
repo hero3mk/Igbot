@@ -36,46 +36,19 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         Ui.masterOn = Store.getB(this, "enabled", true)
         Ui.winter = Store.getB(this, "winter", true)
+        Look.load(this)
         setContent { ReplixApp(this, tick) }
     }
 }
-
-private val darkScheme = darkColorScheme(
-    primary = Color(0xFF4F8CFF), onPrimary = Color.White, secondary = Color(0xFF3B82F6),
-    background = Color(0xFF05080C), onBackground = Color(0xFFF1F5F9),
-    surface = Color(0xFF000000), onSurface = Color(0xFFF1F5F9),
-    surfaceVariant = Color(0xFF000000), onSurfaceVariant = Color(0xFF9AA7B8),
-    outline = Color(0xFF3A4555), error = ErrRed,
-    secondaryContainer = Color(0xFF243B63), onSecondaryContainer = Color.White
-)
-
-private val lightScheme = lightColorScheme(
-    primary = Color(0xFF2563EB), onPrimary = Color.White, secondary = Color(0xFF3B82F6),
-    background = Color(0xFFF1F5F9), onBackground = Color(0xFF0F172A),
-    surface = Color.White, onSurface = Color(0xFF0F172A),
-    surfaceVariant = Color.White, onSurfaceVariant = Color(0xFF64748B),
-    outline = Color(0xFFCBD5E1), error = ErrRed,
-    secondaryContainer = Color(0xFFDBEAFE), onSecondaryContainer = Color(0xFF0F172A)
-)
-
-// smaller text everywhere so more fits on the screen
-private val compactType = Typography(
-    bodyLarge = TextStyle(fontSize = 14.sp, lineHeight = 19.sp),
-    bodyMedium = TextStyle(fontSize = 13.sp, lineHeight = 18.sp),
-    bodySmall = TextStyle(fontSize = 11.sp, lineHeight = 15.sp),
-    titleMedium = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Medium),
-    labelLarge = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Medium)
-)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReplixApp(c: Context, tick: Int) {
     var lang by remember { mutableStateOf(Store.getS(c, "lang", "ar")) }
-    var theme by remember { mutableStateOf(Store.getI(c, "theme", 0)) }
     var screen by remember { mutableStateOf(12) }
     val drawer = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
-    val dark = theme == 0
+    val dark = when (Look.mode) { 0 -> true; 1 -> false; else -> androidx.compose.foundation.isSystemInDarkTheme() }
 
     val items = listOf(
         Triple("📋", "القواعد", "Rules"),
@@ -91,14 +64,15 @@ fun ReplixApp(c: Context, tick: Int) {
         Triple("💬", "تجربة الألعاب", "Play-test"),
         Triple("🏆", "المتصدرين", "Leaderboard"),
         Triple("🏠", "الرئيسية", "Home"),
-        Triple("ℹ️", "عن التطبيق", "About")
+        Triple("ℹ️", "عن التطبيق", "About"),
+        Triple("🎨", "المظهر والثيمات", "Appearance & themes")
     )
 
     CompositionLocalProvider(
         LocalLang provides lang,
         LocalLayoutDirection provides (if (lang == "ar") LayoutDirection.Rtl else LayoutDirection.Ltr)
     ) {
-        MaterialTheme(colorScheme = if (dark) darkScheme else lightScheme, typography = compactType) {
+        ReplixTheme {
             ModalNavigationDrawer(
                 drawerState = drawer,
                 drawerContent = {
@@ -158,15 +132,15 @@ fun ReplixApp(c: Context, tick: Int) {
                                 3 -> TestScreen(c)
                                 4 -> HistoryScreen(c)
                                 5 -> StatsScreen(c)
-                                6 -> SettingsScreen(c, lang, theme,
-                                    { lang = it; Store.setS(c, "lang", it) },
-                                    { theme = it; Store.setI(c, "theme", it) })
+                                6 -> SettingsScreen(c, lang,
+                                    { lang = it; Store.setS(c, "lang", it) }) { screen = it }
                                 7 -> AutomationScreen(c)
                                 8 -> AiScreen(c)
                                 9 -> BackupScreen(c)
                                 10 -> PlayTestScreen(c)
                                 11 -> LeaderboardScreen(c)
                                 12 -> HomeScreen(c, tick) { screen = it }
+                                14 -> AppearanceScreen(c)
                                 else -> AboutScreen()
                             }
                         }
