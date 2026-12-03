@@ -83,7 +83,17 @@ fun ReplixApp(c: Context, tick: Int) {
                             Text("Smart Auto Reply Assistant • v2.0", style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(16.dp, 0.dp, 16.dp, 8.dp))
+                            val heads = mapOf(
+                                0 to tr("الردود", "Replies"),
+                                6 to tr("الإعدادات", "Settings"),
+                                10 to tr("الألعاب والترتيب", "Games and ranking"),
+                                13 to tr("معلومات", "Info")
+                            )
                             items.forEachIndexed { i, it ->
+                                heads[i]?.let { h ->
+                                    Text(h, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(18.dp, 10.dp, 18.dp, 2.dp))
+                                }
                                 Row(
                                     Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 1.dp)
                                         .clip(RoundedCornerShape(10.dp))

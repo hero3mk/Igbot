@@ -258,6 +258,49 @@ fun SettingsScreen(c: Context, lang: String, onLang: (String) -> Unit, go: (Int)
         }
         item {
             AppCard {
+                Title(tr("السكون والهدوء", "Quiet and snooze"))
+                var qOn by remember { mutableStateOf(Store.getB(c, "quietOn", false)) }
+                var qFrom by remember { mutableStateOf(fmtTime(Store.getI(c, "quietFrom", 23 * 60))) }
+                var qTo by remember { mutableStateOf(fmtTime(Store.getI(c, "quietTo", 7 * 60))) }
+                SwitchRow(tr("ساعات هدوء (مش بيرد فيها)", "Quiet hours (no replies)"), qOn) {
+                    qOn = it; Store.setB(c, "quietOn", it)
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(qFrom, {
+                        qFrom = it
+                        parseTime(it)?.let { m -> Store.setI(c, "quietFrom", m) }
+                    }, Modifier.weight(1f), label = { Text(tr("من", "From")) }, singleLine = true)
+                    OutlinedTextField(qTo, {
+                        qTo = it
+                        parseTime(it)?.let { m -> Store.setI(c, "quietTo", m) }
+                    }, Modifier.weight(1f), label = { Text(tr("لـ", "To")) }, singleLine = true)
+                }
+                Hint(tr("اكتب الوقت كده 23:00. لو من > لـ يبقى عبر نص الليل.", "Write the time like 23:00. From later than to means it crosses midnight."))
+            }
+        }
+        item {
+            AppCard {
+                Title(tr("سرعة الرد", "Reply speed"))
+                val names = listOf(tr("سريع", "Fast") to 0, tr("عادي", "Normal") to 1, tr("هادي", "Relaxed") to 2)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    names.forEach { (label, id) ->
+                        Pill(label, Store.getI(c, "speed", 1) == id) { Store.setI(c, "speed", id) }
+                    }
+                }
+                Hint(tr("سريع بيقصر مدة الانتظار اللي في القواعد للنص، وهادي بيضاعفها.", "Fast halves the delay set in your rules, relaxed doubles it."))
+            }
+        }
+        item {
+            AppCard {
+                Title(tr("محادثات مكتومة", "Muted chats"))
+                var mute by remember { mutableStateOf(Store.getS(c, "muteChats", "")) }
+                OutlinedTextField(mute, { mute = it; Store.setS(c, "muteChats", it) }, Modifier.fillMaxWidth(),
+                    label = { Text(tr("أسماء مش بيرد عليها خالص", "Names never answered")) })
+                Hint(tr("افصل بينهم بفاصلة. يشتغل على اسم الشخص أو اسم الجروب.", "Separate with commas. Works on a person name or a group name."))
+            }
+        }
+        item {
+            AppCard {
                 Title(tr("الصلاحيات", "Permissions"))
                 Text(if (hasAccess(c)) tr("الوصول للإشعارات: مفعّل ✓", "Notification access: granted ✓")
                 else tr("الوصول للإشعارات: غير مفعّل", "Notification access: not granted"),
