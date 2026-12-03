@@ -3,6 +3,11 @@ package com.mybot.igreply
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.*
@@ -42,6 +47,7 @@ fun HomeScreen(c: Context, tick: Int, go: (Int) -> Unit) {
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
+            FadeIn(0) {
             AppCard(borderColor = if (access && Ui.masterOn) OkGreen else ErrRed) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -61,8 +67,10 @@ fun HomeScreen(c: Context, tick: Int, go: (Int) -> Unit) {
                     }) { Text(tr("فتح إعدادات الإشعارات", "Open notification settings")) }
                 }
             }
+            }
         }
         item {
+            FadeIn(90) {
             AppCard {
                 Title(tr("النهارده", "Today"))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
@@ -71,8 +79,10 @@ fun HomeScreen(c: Context, tick: Int, go: (Int) -> Unit) {
                     Stat("$activeRules/${rules.size}", tr("قواعد شغالة", "Active rules"))
                 }
             }
+            }
         }
         item {
+            FadeIn(180) {
             AppCard {
                 Title(tr("ابدأ من هنا", "Quick start"))
                 Check(access, tr("إعطاء صلاحية الإشعارات", "Grant notification access"))
@@ -85,13 +95,16 @@ fun HomeScreen(c: Context, tick: Int, go: (Int) -> Unit) {
                     OutlinedButton({ go(10) }) { Text(tr("تجربة", "Play-test")) }
                 }
             }
+            }
         }
         item {
+            FadeIn(270) {
             AppCard {
                 Title(tr("المتصدرين 🏆", "Leaderboard 🏆"))
                 if (players.isEmpty()) Hint(tr("لسه مفيش نقاط. ابعت !games.", "No points yet. Send !games."))
                 players.take(3).forEachIndexed { i, e -> Text(listOf("🥇", "🥈", "🥉")[i] + " ${e.key}: ${e.value}") }
                 OutlinedButton({ go(11) }) { Text(tr("كل الترتيب", "Full ranking")) }
+            }
             }
         }
         item { AppCard { Title(tr("💡 نصيحة", "💡 Tip")); Text(tip) } }
@@ -109,4 +122,11 @@ private fun Stat(value: String, label: String) {
 @Composable
 private fun Check(done: Boolean, label: String) {
     Text((if (done) "✅ " else "⬜ ") + label)
+}
+
+@Composable
+private fun FadeIn(delayMs: Int, content: @Composable () -> Unit) {
+    var shown by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { delay(delayMs.toLong()); shown = true }
+    AnimatedVisibility(shown, enter = fadeIn(tween(350)) + slideInVertically(tween(350)) { it / 6 }) { content() }
 }

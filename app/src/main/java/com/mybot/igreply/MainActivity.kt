@@ -106,7 +106,7 @@ fun ReplixApp(c: Context, tick: Int) {
                         Column(Modifier.verticalScroll(rememberScrollState())) {
                             Text(if (Ui.winter) "Replix ❄️" else "Replix", fontSize = 22.sp, fontWeight = FontWeight.Bold,
                                 modifier = Modifier.padding(16.dp, 14.dp, 16.dp, 0.dp))
-                            Text("Smart Auto Reply Assistant • v1.0", style = MaterialTheme.typography.bodySmall,
+                            Text("Smart Auto Reply Assistant • v2.0", style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(16.dp, 0.dp, 16.dp, 8.dp))
                             items.forEachIndexed { i, it ->
