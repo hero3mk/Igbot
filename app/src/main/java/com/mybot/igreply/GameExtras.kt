@@ -24,7 +24,11 @@ object GameExtras {
         val o = try { JSONObject(Store.getS(c, "replix_game_scores_v2", "{}")) } catch (e: Exception) { JSONObject() }
         val m = HashMap<String, Int>()
         val it = o.keys()
-        while (it.hasNext()) { val k = it.next(); if (!k.startsWith("__")) m[k] = o.optInt(k, 0) }
+        while (it.hasNext()) {
+            val k = it.next()
+            // never list a chat name as a player
+            if (!k.startsWith("__") && !Users.isGroupTitle(c, k)) m[k] = o.optInt(k, 0)
+        }
         return m
     }
 
@@ -533,7 +537,7 @@ object GameExtras {
         if (round >= 5) {
             p.put("phase", "over")
             val rank = lst(p.optJSONArray("players")).sortedByDescending { pts.optInt(it, 0) }
-            rank.forEach { GameEngine.addScore(c, it, pts.optInt(it, 0)) }
+            rank.filter { !Users.isGroupTitle(c, it) }.forEach { GameEngine.addScore(c, it, pts.optInt(it, 0)) }
             msg += "\n🏆 " + t(c, "النتيجة النهائية (النقاط اتضافت لرصيدكم)\n", "Final scores (added to your points)\n") + rank.joinToString("\n") { "${at(c, it)} — ${pts.optInt(it, 0)}" }
         } else {
             p.put("round", round + 1); newQuestion(c, p)

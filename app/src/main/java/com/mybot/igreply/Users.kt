@@ -1,6 +1,7 @@
 package com.mybot.igreply
 
 import android.content.Context
+import org.json.JSONArray
 import org.json.JSONObject
 
 /**
@@ -14,8 +15,34 @@ object Users {
     private fun lang(c: Context) = Store.getS(c, "lang", "ar")
     private fun t(c: Context, ar: String, en: String) = if (lang(c) == "ar") ar else en
 
+    private const val GROUPS = "replix_groups_v1"
+
     private fun all(c: Context) = try { JSONObject(Store.getS(c, KEY, "{}")) } catch (e: Exception) { JSONObject() }
     private fun key(name: String) = name.trim().lowercase()
+
+    /** Chat titles seen in group notifications. A chat name must never be treated as a player. */
+    fun noteGroup(c: Context, title: String) {
+        val n = title.trim()
+        if (n.isEmpty()) return
+        val set = groups(c)
+        if (set.add(n)) Store.setS(c, GROUPS, JSONArray(set).toString())
+    }
+
+    private var groupCache: MutableSet<String>? = null
+
+    private fun groups(c: Context): MutableSet<String> = groupCache ?: try {
+        val arr = JSONArray(Store.getS(c, GROUPS, "[]"))
+        (0 until arr.length()).map { arr.getString(it) }.toMutableSet().also { groupCache = it }
+    } catch (e: Exception) { mutableSetOf<String>().also { groupCache = it } }
+
+    fun isGroupTitle(c: Context, name: String): Boolean {
+        val n = name.trim()
+        if (n.isEmpty()) return false
+        return groups(c).any { it.equals(n, ignoreCase = true) }
+    }
+
+    /** The key points and games are stored under: the registered username, otherwise the display name. */
+    fun key(c: Context, name: String): String = usernameOf(c, name) ?: name.trim()
 
     fun usernameOf(c: Context, name: String): String? {
         val u = all(c).optString(key(name), "")
@@ -37,10 +64,15 @@ object Users {
             "اليوزر بيتكون من حروف إنجليزي وأرقام و . و _ بس، من غير مسافات.\nمثال: !me youssef.emad",
             "A username is letters, numbers, . and _ only, no spaces.\nExample: !me youssef.emad")
         val o = all(c)
+        val before = o.optString(key(name), "")
         o.put(key(name), u)
         Store.setS(c, KEY, o.toString())
+        // points earned before registering were stored under the display name or nickname: move them over
+        val moved = GameEngine.mergeScore(c, name, u)
         return "✅ " + t(c, "تمام، حفظت يوزرك: @$u\nهيظهر في الترتيب والبروفايل، وهيتعمله منشن في الجروبات.",
-            "Saved: @$u\nIt will show in the leaderboard and your profile, and get a mention in groups.")
+            "Saved: @$u\nIt will show in the leaderboard and your profile, and get a mention in groups.") +
+            (if (moved > 0) "\n" + t(c, "نقلت لك $moved نقطة كانت متسجلة باسمك القديم.", "Moved $moved points that were saved under your old name.") else "") +
+            (if (before.isNotBlank() && before != u) "\n" + t(c, "اليوزر القديم كان @$before.", "The old username was @$before.") else "")
     }
 
     fun reset(c: Context, name: String): String {
@@ -52,8 +84,9 @@ object Users {
     }
 
     fun help(c: Context): String = "╭─ 👤 " + t(c, "تسجيل اليوزر", "Register your username") + "\n" +
-        "│ " + t(c, "إنستجرام بيبعت الاسم المعروض بس في الإشعار،", "Instagram only sends the display name in a notification,") + "\n" +
-        "│ " + t(c, "مش اليوزر. سجّل يوزرك مرة واحدة وهفضل أفتكره.", "not the username. Register once and I will remember it.") + "\n" +
+        "│ " + t(c, "الحقيقة: إنستجرام بيبعت في الإشعار الاسم الظاهر بس،", "The honest part: a notification only carries the name shown in the chat,") + "\n" +
+        "│ " + t(c, "ومش اليوزر. وفي الجروبات ده ساعات النيك نيم بتاع الجروب.", "never the username. In groups that is often the group nickname.") + "\n" +
+        "│ " + t(c, "سجّل يوزرك مرة واحدة وهفضل أفتكره وأعملك منشن بيه.", "Register once and I keep it and mention you with it.") + "\n" +
         "│ " + t(c, "⌨️ !me your.username", "⌨️ !me your.username") + "\n" +
         "│ " + t(c, "👤 تشوف المسجّل: !me", "👤 See what is saved: !me") + "\n" +
         "│ " + t(c, "🗑 تمسحه: !me reset", "🗑 Remove it: !me reset") + "\n" +
