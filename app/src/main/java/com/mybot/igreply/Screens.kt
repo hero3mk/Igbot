@@ -383,7 +383,7 @@ fun AboutScreen() {
         item {
             AppCard {
                 Text("Replix", fontSize = 26.sp, fontWeight = FontWeight.Bold)
-                Hint("Smart Auto Reply Assistant — v2.3")
+                Hint("Smart Auto Reply Assistant — v2.4")
                 Text(tr("تطبيق مجاني بالكامل، من غير إعلانات أو اشتراكات.", "Completely free, no ads and no subscriptions."))
             }
         }
