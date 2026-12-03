@@ -72,7 +72,7 @@ private val compactType = Typography(
 fun ReplixApp(c: Context, tick: Int) {
     var lang by remember { mutableStateOf(Store.getS(c, "lang", "ar")) }
     var theme by remember { mutableStateOf(Store.getI(c, "theme", 0)) }
-    var screen by remember { mutableStateOf(0) }
+    var screen by remember { mutableStateOf(12) }
     val drawer = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     val dark = theme == 0
@@ -90,6 +90,7 @@ fun ReplixApp(c: Context, tick: Int) {
         Triple("💾", "النسخ الاحتياطي والاستيراد", "Backup & Import"),
         Triple("💬", "تجربة الألعاب", "Play-test"),
         Triple("🏆", "المتصدرين", "Leaderboard"),
+        Triple("🏠", "الرئيسية", "Home"),
         Triple("ℹ️", "عن التطبيق", "About")
     )
 
@@ -165,10 +166,21 @@ fun ReplixApp(c: Context, tick: Int) {
                                 9 -> BackupScreen(c)
                                 10 -> PlayTestScreen(c)
                                 11 -> LeaderboardScreen(c)
+                                12 -> HomeScreen(c, tick) { screen = it }
                                 else -> AboutScreen()
                             }
                         }
                         if (Ui.winter) SnowOverlay()
+                    }
+                    NavigationBar {
+                        val tabs = listOf(Triple(12, "🏠", tr("الرئيسية", "Home")), Triple(0, "📋", tr("القواعد", "Rules")),
+                            Triple(1, "🎮", tr("الألعاب", "Games")), Triple(4, "🕘", tr("السجل", "History")))
+                        tabs.forEach { tab ->
+                            NavigationBarItem(selected = screen == tab.first, onClick = { screen = tab.first },
+                                icon = { Text(tab.second, fontSize = 18.sp) }, label = { Text(tab.third, fontSize = 11.sp) })
+                        }
+                        NavigationBarItem(selected = false, onClick = { scope.launch { drawer.open() } },
+                            icon = { Text("☰", fontSize = 18.sp) }, label = { Text(tr("المزيد", "More"), fontSize = 11.sp) })
                     }
                 }
             }

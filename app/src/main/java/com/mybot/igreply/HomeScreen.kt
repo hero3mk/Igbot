@@ -1,0 +1,112 @@
+package com.mybot.igreply
+
+import android.content.Context
+import android.content.Intent
+import android.provider.Settings
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import java.util.Calendar
+
+/** Start screen: status, today's numbers, setup checklist and a tip. [go] switches to another screen by index. */
+@Composable
+fun HomeScreen(c: Context, tick: Int, go: (Int) -> Unit) {
+    val access = remember(tick) { hasAccess(c) }
+    val rules = remember(tick) { Store.rules(c) }
+    val activeRules = rules.count { it.enabled }
+    val recvToday = Store.getI(c, "recv_" + Store.today(), 0)
+    val okToday = Store.lastDays(c, "ok_", 7).firstOrNull() ?: 0
+    val players = GameExtras.allScores(c).entries.sortedByDescending { it.value }
+    val tipsAr = listOf(
+        "جرّب شاشة تجربة الألعاب عشان تلعب من غير إنستجرام.",
+        "اكتب !howto اسم_اللعبة في الدايركت عشان تشرحها للاعبين.",
+        "حط تأخير عشوائي بين الردود عشان الرد يبان طبيعي.",
+        "!daily كل يوم بتزود المكافأة مع الأيام المتتالية.",
+        "اعمل نسخة احتياطية من قواعدك من شاشة النسخ الاحتياطي."
+    )
+    val tipsEn = listOf(
+        "Try the Play-test screen to play games without Instagram.",
+        "Send !howto GAME in a DM to explain a game to players.",
+        "Use a random delay between replies so they look natural.",
+        "!daily grows the bonus with each day in a row.",
+        "Back up your rules from the Backup screen."
+    )
+    val dayIdx = Calendar.getInstance().get(Calendar.DAY_OF_YEAR)
+    val tip = tr(tipsAr[dayIdx % tipsAr.size], tipsEn[dayIdx % tipsEn.size])
+
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item {
+            AppCard(borderColor = if (access && Ui.masterOn) OkGreen else ErrRed) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(if (access && Ui.masterOn) tr("البوت شغال ✅", "Bot is running ✅")
+                        else tr("البوت مش شغال ⚠️", "Bot is not running ⚠️"), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Hint(when {
+                            !access -> tr("لازم تدّي Replix صلاحية قراءة الإشعارات.", "Replix needs notification access.")
+                            !Ui.masterOn -> tr("الزرار الرئيسي مقفول.", "The master switch is off.")
+                            else -> tr("بيرد على إشعارات إنستجرام.", "Replying to Instagram notifications.")
+                        })
+                    }
+                    Switch(Ui.masterOn, { Ui.masterOn = it; Store.setB(c, "enabled", it) })
+                }
+                if (!access) {
+                    Button({
+                        c.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    }) { Text(tr("فتح إعدادات الإشعارات", "Open notification settings")) }
+                }
+            }
+        }
+        item {
+            AppCard {
+                Title(tr("النهارده", "Today"))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    Stat(recvToday.toString(), tr("رسائل", "Messages"))
+                    Stat(okToday.toString(), tr("ردود", "Replies"))
+                    Stat("$activeRules/${rules.size}", tr("قواعد شغالة", "Active rules"))
+                }
+            }
+        }
+        item {
+            AppCard {
+                Title(tr("ابدأ من هنا", "Quick start"))
+                Check(access, tr("إعطاء صلاحية الإشعارات", "Grant notification access"))
+                Check(rules.isNotEmpty(), tr("إضافة قاعدة رد واحدة على الأقل", "Add at least one reply rule"))
+                Check(Ui.masterOn, tr("تشغيل الزرار الرئيسي", "Turn the master switch on"))
+                Check(players.isNotEmpty(), tr("جرّب لعبة (من تجربة الألعاب)", "Try a game (from Play-test)"))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton({ go(0) }) { Text(tr("القواعد", "Rules")) }
+                    OutlinedButton({ go(1) }) { Text(tr("الألعاب", "Games")) }
+                    OutlinedButton({ go(10) }) { Text(tr("تجربة", "Play-test")) }
+                }
+            }
+        }
+        item {
+            AppCard {
+                Title(tr("المتصدرين 🏆", "Leaderboard 🏆"))
+                if (players.isEmpty()) Hint(tr("لسه مفيش نقاط. ابعت !games.", "No points yet. Send !games."))
+                players.take(3).forEachIndexed { i, e -> Text(listOf("🥇", "🥈", "🥉")[i] + " ${e.key}: ${e.value}") }
+                OutlinedButton({ go(11) }) { Text(tr("كل الترتيب", "Full ranking")) }
+            }
+        }
+        item { AppCard { Title(tr("💡 نصيحة", "💡 Tip")); Text(tip) } }
+    }
+}
+
+@Composable
+private fun Stat(value: String, label: String) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(value, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Hint(label)
+    }
+}
+
+@Composable
+private fun Check(done: Boolean, label: String) {
+    Text((if (done) "✅ " else "⬜ ") + label)
+}
