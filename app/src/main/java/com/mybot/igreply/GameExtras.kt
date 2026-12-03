@@ -94,9 +94,11 @@ object GameExtras {
         "╭─ 🎮 Replix Games ─╮\n\n" +
             "👤 فردي · العب لوحدك\n" +
             "!guess !rps !trivia !emoji !scramble !math !xo !hangman\n" +
-            "!riddle !hilo !seq !capital !quiz !sticks !duel\n\n" +
+            "!riddle !hilo !seq !capital !quiz !sticks !duel\n" +
+            "!flags !odd !missing !memory !count !bj !typing !reverse !sort !clock\n\n" +
             "👥 جماعي · مع الجروب\n" +
-            "!mafia !party !truth !dare !wyr !pick\n\n" +
+            "!mafia !party !truth !dare !wyr !pick\n" +
+            "!poll تصويت · !bomb قنبلة حروف\n\n" +
             "🎲 سريع · أي وقت\n" +
             "!coin !dice !8ball !fact\n\n" +
             "🏆 نقاطك\n" +
@@ -107,9 +109,11 @@ object GameExtras {
         "╭─ 🎮 Replix Games ─╮\n\n" +
             "👤 Solo · play alone\n" +
             "!guess !rps !trivia !emoji !scramble !math !xo !hangman\n" +
-            "!riddle !hilo !seq !capital !quiz !sticks !duel\n\n" +
+            "!riddle !hilo !seq !capital !quiz !sticks !duel\n" +
+            "!flags !odd !missing !memory !count !bj !typing !reverse !sort !clock\n\n" +
             "👥 Group · with the chat\n" +
-            "!mafia !party !truth !dare !wyr !pick\n\n" +
+            "!mafia !party !truth !dare !wyr !pick\n" +
+            "!poll vote · !bomb letter bomb\n\n" +
             "🎲 Quick · any time\n" +
             "!coin !dice !8ball !fact\n\n" +
             "🏆 Your points\n" +
@@ -179,7 +183,8 @@ object GameExtras {
         val k = introAlias[arg] ?: arg
         if (arg == "mafia") return MafiaEngine.help(c)
         if (arg == "party") return partyHelp(c)
-        return intro(c, k) ?: t(c, "مفيش لعبة بالاسم ده. ابعت !games للقائمة.", "No such game. Send !games for the list.")
+        return intro(c, k) ?: GamePack.howto(c, k)
+            ?: t(c, "مفيش لعبة بالاسم ده. ابعت !games للقائمة.", "No such game. Send !games for the list.")
     }
 
     // ---------------------------------------------------------------- banks
@@ -278,7 +283,7 @@ object GameExtras {
             "!a" -> partyAnswer(c, sender, rest)?.let { return it }
         }
 
-        if (cmd.startsWith("!") && cmd !in cmds && st != null) putState(c, sender, null)
+        if (cmd.startsWith("!") && cmd !in cmds && !GamePack.isCmd(cmd) && st != null) putState(c, sender, null)
 
         when (cmd) {
             "!truth" -> return "🫣 " + pick(c, truths)

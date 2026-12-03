@@ -402,7 +402,17 @@ fun GamesScreen(c: Context) {
         GameRow("🌍", "العواصم", "Capitals", "!capital"),
         GameRow("🧠", "أسئلة ورا بعض", "Quiz streak", "!quiz"),
         GameRow("🪵", "21 عود", "21 sticks", "!sticks"),
-        GameRow("⚔️", "مبارزة أرقام", "Number duel", "!duel")
+        GameRow("⚔️", "مبارزة أرقام", "Number duel", "!duel"),
+        GameRow("🇪🇬", "الأعلام", "Flags", "!flags"),
+        GameRow("🧩", "المختلف", "Odd one out", "!odd"),
+        GameRow("🔠", "الحرف الناقص", "Missing letter", "!missing"),
+        GameRow("🧠", "الذاكرة", "Memory", "!memory"),
+        GameRow("🔢", "عدد الحروف", "Letter count", "!count"),
+        GameRow("🃏", "21", "Blackjack", "!bj"),
+        GameRow("⌨️", "اكتب الجملة", "Type it", "!typing"),
+        GameRow("🔄", "اقلب الكلمة", "Reverse it", "!reverse"),
+        GameRow("🔀", "رتّب الأرقام", "Sort the numbers", "!sort"),
+        GameRow("🕐", "الساعة", "Clock", "!clock")
     )
     val group = listOf(
         GameRow("🕵️", "مافيا", "Mafia", "!mafia"),
@@ -410,7 +420,9 @@ fun GamesScreen(c: Context) {
         GameRow("🫣", "صراحة", "Truth", "!truth"),
         GameRow("😈", "جرأة", "Dare", "!dare"),
         GameRow("🤔", "تفضل إيه", "Would you rather", "!wyr"),
-        GameRow("🎯", "اختار واحد", "Pick one", "!pick")
+        GameRow("🎯", "اختار واحد", "Pick one", "!pick"),
+        GameRow("📊", "تصويت الجروب", "Group poll", "!poll"),
+        GameRow("💣", "قنبلة الحروف", "Letter bomb", "!bomb")
     )
     val quick = listOf(
         GameRow("🪙", "رمي عملة", "Coin flip", "!coin"),

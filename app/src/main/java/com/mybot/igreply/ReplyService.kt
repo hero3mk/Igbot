@@ -93,7 +93,7 @@ class ReplyService : NotificationListenerService() {
         // a flood in a big group can carry a long bundle; answer the newest few and drop the stale ones
         fresh.takeLast(3).forEach { m ->
             val (who, what) = if (isGroup) splitGroup(m.sender, m.text, title) else (m.sender to m.text)
-            process(who.ifBlank { "Unknown" }, what, isGroup, action)
+            process(who.ifBlank { "Unknown" }, what, isGroup, action, if (isGroup) title.ifBlank { who } else who)
         }
     }
 
@@ -111,7 +111,7 @@ class ReplyService : NotificationListenerService() {
     private fun delayOf(r: Rule): Int =
         if (r.maxDelay > r.minDelay) Random.nextInt(r.minDelay, r.maxDelay + 1) else r.minDelay
 
-    private fun process(sender: String, text: String, isGroup: Boolean, action: Notification.Action?) {
+    private fun process(sender: String, text: String, isGroup: Boolean, action: Notification.Action?, conv: String) {
         Store.noteIncoming(this, sender)
         val isNew = !Store.seenHas(this, sender)
         Store.seenAdd(this, sender)
@@ -125,7 +125,7 @@ class ReplyService : NotificationListenerService() {
         if (sentAt != null && now - sentAt < 120_000L) return
 
         // Explicit mini-game commands are handled before ordinary auto-reply rules.
-        val gameReply = GameEngine.handle(this, sender, text)
+        val gameReply = GameEngine.handle(this, sender, text, conv)
         if (gameReply != null) {
             if (action == null) {
                 Store.addLog(this, LogEntry(now, 0L, sender, text, gameReply, "Games", false, "NO_REPLY_ACTION"))

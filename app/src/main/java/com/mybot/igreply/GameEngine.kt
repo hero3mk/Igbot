@@ -28,9 +28,10 @@ object GameEngine {
     fun enabled(c:Context)=Store.getB(c,"gamesOn",true)
 
     private val starters=mapOf("!guess" to "guess","!rps" to "rps","!trivia" to "trivia","!emoji" to "emoji","!scramble" to "scramble","!math" to "math","!truefalse" to "tf","!tf" to "tf","!wordchain" to "wordchain","!xo" to "xo")
-    fun handle(c:Context,sender:String,message:String):String? {
+    fun handle(c:Context,sender:String,message:String,conv:String=sender):String? {
         if(!enabled(c)) return null
         GameExtras.handle(c,sender,message)?.let { return it }
+        GamePack.handle(c,sender,conv,message)?.let { return it }
         val reply=handleCore(c,sender,message) ?: return null
         val l=message.trim().lowercase().removeSuffix(" start").removeSuffix(" new")
         val key=starters[l]
