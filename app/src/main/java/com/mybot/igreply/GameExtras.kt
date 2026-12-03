@@ -86,7 +86,7 @@ object GameExtras {
     fun menu(c: Context): String = t(c,
         "🎮 ألعاب Replix\n\n" +
             "👤 فردي:\n!guess خمن الرقم • !rps حجر ورقة مقص • !trivia معلومات • !emoji إيموجي • !scramble حروف مبعثرة • !math حساب • !truefalse صح/غلط • !wordchain سلسلة كلمات • !xo ضد البوت\n" +
-            "!hangman المشنقة • !riddle ألغاز • !hilo أعلى أو أقل • !seq كمّل المتتالية • !capital عواصم\n\n" +
+            "!hangman المشنقة • !riddle ألغاز • !hilo أعلى أو أقل • !seq كمّل المتتالية • !capital عواصم • !quiz أسئلة ورا بعض • !sticks 21 عود • !duel مبارزة أرقام\n\n" +
             "👥 جماعي:\n!mafia مافيا (!mafia help للشرح)\n!party مسابقة جماعية (!party help)\n!truth صراحة • !dare جرأة • !wyr تفضل إيه • !pick أ,ب,ج\n\n" +
             "🎲 سريع: !coin !dice !8ball سؤال !joke !fact\n\n" +
             "🏆 النقاط: !score !profile !top !daily\n" +
@@ -94,7 +94,7 @@ object GameExtras {
             "⛔ إنهاء اللعبة: !game stop",
         "🎮 Replix Games\n\n" +
             "👤 Solo:\n!guess number • !rps • !trivia • !emoji • !scramble • !math • !truefalse • !wordchain • !xo\n" +
-            "!hangman • !riddle • !hilo higher/lower • !seq next number • !capital\n\n" +
+            "!hangman • !riddle • !hilo higher/lower • !seq next number • !capital • !quiz streak • !sticks 21 sticks • !duel number duel\n\n" +
             "👥 Group:\n!mafia (!mafia help)\n!party quiz battle (!party help)\n!truth • !dare • !wyr • !pick a,b,c\n\n" +
             "🎲 Quick: !coin !dice !8ball question !joke !fact\n\n" +
             "🏆 Points: !score !profile !top !daily\n" +
@@ -116,6 +116,9 @@ object GameExtras {
         "hilo" -> t(c, "كيف تلعب: هديك رقم من 1 لـ 100. قول الرقم الجاي أعلى ولا أقل (ابعت: أعلى أو أقل). كل تخمين صح = نقطة. غلطة واحدة وتخسر.", "How to play: I show a number 1 to 100. Say if the next is higher or lower (send: higher or lower). Each correct guess = 1 point. One mistake ends it.")
         "seq" -> t(c, "كيف تلعب: هديك أرقام متتالية، ابعت الرقم اللي بعدها. صح = نقطتين.", "How to play: I show a number sequence, send the next number. Correct = 2 points.")
         "capital" -> t(c, "كيف تلعب: هقولك اسم بلد، ابعت عاصمتها. صح = نقطة.", "How to play: I name a country, send its capital. Correct = 1 point.")
+        "sticks" -> t(c, "كيف تلعب: فيه 21 عود. كل دور تاخد 1 أو 2 أو 3. اللي ياخد آخر عود يخسر. لو كسبت = 2 نقطة.", "How to play: 21 sticks. Take 1, 2 or 3 each turn. Whoever takes the last stick loses. Win = 2 points.")
+        "duel" -> t(c, "كيف تلعب: ابعت رقم من 1 لـ 10. البوت هيختار رقم. الأعلى يكسب والتعادل يخسّر الاتنين. كسب = نقطة.", "How to play: send a number 1 to 10. The bot picks too. Higher wins, a tie loses for both. Win = 1 point.")
+        "quiz" -> t(c, "كيف تلعب: أسئلة ورا بعض. جاوب بالنص أو برقم الاختيار (1 لـ 4). غلطة واحدة وتخلص. كل إجابة صح = نقطة.", "How to play: questions back to back. Answer with text or choice number (1 to 4). One mistake ends it. Each correct = 1 point.")
         else -> null
     }
 
@@ -130,7 +133,7 @@ object GameExtras {
 
     // ---------------------------------------------------------------- banks
     private data class Riddle(val qAr: String, val qEn: String, val a: List<String>)
-    private val riddles = listOf(
+    private val riddles0 = listOf(
         Riddle("حاجة كل ما تاخد منها تكبر. إيه هي؟", "The more you take from it, the bigger it gets. What is it?", listOf("حفرة", "hole")),
         Riddle("ليها مفاتيح وملهاش أقفال، وليها مساحة وملهاش غرفة. إيه هي؟", "It has keys but no locks, space but no room. What is it?", listOf("كيبورد", "لوحة المفاتيح", "keyboard")),
         Riddle("بتمشي من غير رجلين وبتبكي من غير عينين. إيه هي؟", "It flies without wings and cries without eyes. What is it?", listOf("سحابة", "سحاب", "cloud")),
@@ -140,9 +143,9 @@ object GameExtras {
         Riddle("ليها أسنان ومبتعضش. إيه هي؟", "It has teeth but cannot bite. What is it?", listOf("مشط", "comb")),
         Riddle("شهر فيه 28 يوم، كام شهر فيهم 28 يوم؟", "How many months have 28 days?", listOf("12", "اتناشر", "اثنا عشر", "twelve"))
     )
-    private val words = listOf("مدرسة", "كمبيوتر", "سيارة", "طيارة", "شجرة", "مفتاح", "قمر", "حديقة", "كتاب", "موبايل", "pizza", "winter", "snow", "guitar", "planet")
+    private val words0 = listOf("مدرسة", "كمبيوتر", "سيارة", "طيارة", "شجرة", "مفتاح", "قمر", "حديقة", "كتاب", "موبايل", "pizza", "winter", "snow", "guitar", "planet")
     private data class Cap(val ar: String, val en: String, val capAr: String, val capEn: String)
-    private val caps = listOf(
+    private val caps0 = listOf(
         Cap("مصر", "Egypt", "القاهرة", "Cairo"), Cap("السعودية", "Saudi Arabia", "الرياض", "Riyadh"),
         Cap("فرنسا", "France", "باريس", "Paris"), Cap("اليابان", "Japan", "طوكيو", "Tokyo"),
         Cap("ألمانيا", "Germany", "برلين", "Berlin"), Cap("إيطاليا", "Italy", "روما", "Rome"),
@@ -150,32 +153,41 @@ object GameExtras {
         Cap("المغرب", "Morocco", "الرباط", "Rabat"), Cap("الإمارات", "UAE", "أبو ظبي", "Abu Dhabi"),
         Cap("كندا", "Canada", "أوتاوا", "Ottawa"), Cap("البرازيل", "Brazil", "برازيليا", "Brasilia")
     )
-    private val truths = listOf(
+    private val truths0 = listOf(
         "إيه أكتر حاجة بتخاف منها؟|What is your biggest fear?",
         "آخر كذبة قلتها كانت إيه؟|What was your last lie?",
         "مين آخر شخص بحثت عنه في إنستجرام؟|Who did you last look up on Instagram?",
         "إيه أغرب أكلة جربتها؟|What is the weirdest food you tried?",
         "إيه أكتر موقف محرج حصلك؟|What is your most embarrassing moment?")
-    private val dares = listOf(
+    private val dares0 = listOf(
         "ابعت ستيكر أو إيموجي مضحك للجروب.|Send a funny emoji to the group.",
         "اتكلم بلهجة تانية في 3 رسايل.|Write 3 messages in a different accent.",
         "غيّر صورتك لحاجة مضحكة ساعة.|Change your picture to something silly for an hour.",
         "قول نكتة دلوقتي.|Tell a joke right now.",
         "ابعت أغنية بتحبها وقول ليه.|Send a song you love and say why.")
-    private val wyrs = listOf(
+    private val wyrs0 = listOf(
         "تفضل تعيش في الشتا طول السنة ولا الصيف طول السنة؟|Live in winter all year or summer all year?",
         "تفضل تطير ولا تبقى مش مرئي؟|Be able to fly or be invisible?",
         "تفضل تسافر للماضي ولا للمستقبل؟|Travel to the past or the future?",
         "تفضل بيتزا طول عمرك ولا برجر طول عمرك؟|Eat pizza forever or burgers forever?")
-    private val jokes = listOf(
+    private val jokes0 = listOf(
         "ليه الكمبيوتر راح للدكتور؟ عشان عنده فيروس 🤒|Why did the computer go to the doctor? It had a virus 🤒",
         "واحد سأل صاحبه: إيه أكتر حاجة بتخاف منها؟ قاله: الفاتورة 😅|A man was asked his biggest fear. He said: the bill 😅",
         "ليه الدجاجة عدّت الشارع؟ عشان توصل للناحية التانية 🐔|Why did the chicken cross the road? To get to the other side 🐔")
-    private val facts = listOf(
+    private val facts0 = listOf(
         "العسل مبيبوظش أبدًا 🍯|Honey never spoils 🍯",
         "الأخطبوط له 3 قلوب 🐙|An octopus has 3 hearts 🐙",
         "الموز نبات توتي وليس فاكهة عادية 🍌|Bananas are berries 🍌",
         "رقاقة الثلج كل واحدة مختلفة ❄️|Every snowflake is different ❄️")
+
+    private val riddles get() = riddles0 + GameBanks.riddles.map { Riddle(it[0], it[1], listOf(it[2], it[3])) }
+    private val words get() = words0 + GameBanks.words
+    private val caps get() = caps0 + GameBanks.caps.map { Cap(it[0], it[1], it[2], it[3]) }
+    private val truths get() = truths0 + GameBanks.truths
+    private val dares get() = dares0 + GameBanks.dares
+    private val wyrs get() = wyrs0 + GameBanks.wyrs
+    private val jokes get() = jokes0 + GameBanks.jokes
+    private val facts get() = facts0 + GameBanks.facts
     private val balls = listOf("أكيد ✅|Definitely ✅", "مش متأكد 🤔|Not sure 🤔", "لأ ❌|No ❌", "ممكن 😏|Maybe 😏", "اسأل تاني بعدين 🔮|Ask again later 🔮")
 
     private fun pick(c: Context, l: List<String>): String {
@@ -191,7 +203,7 @@ object GameExtras {
 
     private fun norm(s: String) = s.trim().lowercase().replace("أ", "ا").replace("إ", "ا").replace("آ", "ا").replace("ة", "ه").replace("ى", "ي")
 
-    private val cmds = setOf("!hangman", "!riddle", "!hilo", "!seq", "!capital", "!truth", "!dare", "!wyr", "!pick", "!8ball", "!joke", "!fact",
+    private val cmds = setOf("!hangman", "!sticks", "!duel", "!quiz", "!riddle", "!hilo", "!seq", "!capital", "!truth", "!dare", "!wyr", "!pick", "!8ball", "!joke", "!fact",
         "!profile", "!top", "!daily", "!score", "!howto", "!games", "!game", "!party", "!pjoin", "!pstart", "!pstatus", "!a", "!mafia", "!join", "!start", "!role",
         "!kill", "!save", "!check", "!vote", "!status", "!coin", "!dice")
 
@@ -248,6 +260,19 @@ object GameExtras {
                 return intro(c, "hilo") + "\n\n🔢 $n"
             }
             "!seq" -> return startSeq(c, sender)
+            "!sticks" -> {
+                putState(c, sender, JSONObject().put("type", "sticks").put("n", 21))
+                return intro(c, "sticks") + "\n\n🪵 21"
+            }
+            "!duel" -> {
+                putState(c, sender, JSONObject().put("type", "duel"))
+                return intro(c, "duel") + "\n\n⚔️ " + t(c, "ابعت رقم من 1 لـ 10", "Send a number from 1 to 10")
+            }
+            "!quiz" -> {
+                val i = Random.nextInt(GameBanks.trivia.size)
+                putState(c, sender, JSONObject().put("type", "quiz").put("i", i).put("s", 0))
+                return intro(c, "quiz") + "\n\n" + quizQ(c, i)
+            }
             "!capital" -> {
                 val i = Random.nextInt(caps.size)
                 putState(c, sender, JSONObject().put("type", "capital").put("i", i))
@@ -256,6 +281,12 @@ object GameExtras {
         }
         if (st == null || cmd.startsWith("!")) return null
         return playState(c, sender, st, t0)
+    }
+
+    private fun quizQ(c: Context, i: Int): String {
+        val row = GameBanks.trivia[i]
+        val ch = t(c, row[2], row[5]).split("|").map { it.trim() }
+        return "🧠 " + t(c, row[0], row[3]) + "\n" + ch.mapIndexed { k, x -> "${k + 1}) $x" }.joinToString("\n")
     }
 
     private fun startSeq(c: Context, sender: String): String {
@@ -309,6 +340,39 @@ object GameExtras {
                 val a = st.optInt("a")
                 return if (text.trim().toIntOrNull() == a) { GameEngine.addScore(c, sender, 2); "✅ " + t(c, "صح! +2 نقطة", "Correct! +2 points") }
                 else "❌ " + t(c, "الرقم كان $a", "The number was $a")
+            }
+            "sticks" -> {
+                val take = text.trim().toIntOrNull()
+                if (take == null || take !in 1..3) return t(c, "خد 1 أو 2 أو 3 أعواد.", "Take 1, 2 or 3 sticks.")
+                var n = st.optInt("n") - take
+                if (n <= 0) { putState(c, sender, null); return "💥 " + t(c, "خدت آخر عود. خسرت!", "You took the last stick. You lose!") }
+                var bot = (n - 1) % 4
+                if (bot == 0 || Random.nextInt(100) < 25) bot = Random.nextInt(1, 4)
+                bot = minOf(bot, n)
+                n -= bot
+                if (n <= 0) { putState(c, sender, null); GameEngine.addScore(c, sender, 2); return "🎉 " + t(c, "البوت خد آخر عود. كسبت! +2 نقطة", "The bot took the last stick. You win! +2 points") }
+                st.put("n", n); putState(c, sender, st)
+                return t(c, "البوت خد $bot. فاضل 🪵 $n", "Bot took $bot. Left: 🪵 $n")
+            }
+            "duel" -> {
+                val me = text.trim().toIntOrNull()
+                if (me == null || me !in 1..10) return t(c, "ابعت رقم من 1 لـ 10.", "Send a number from 1 to 10.")
+                val bot = Random.nextInt(1, 11); putState(c, sender, null)
+                return when {
+                    me == bot -> "🤝 " + t(c, "تعادل ($me)، محدش كسب.", "Tie ($me), nobody wins.")
+                    me > bot -> { GameEngine.addScore(c, sender, 1); "🏆 " + t(c, "إنت $me والبوت $bot. كسبت! +1", "You $me, bot $bot. You win! +1") }
+                    else -> "😅 " + t(c, "إنت $me والبوت $bot. البوت كسب.", "You $me, bot $bot. Bot wins.")
+                }
+            }
+            "quiz" -> {
+                val i = st.optInt("i"); val row = GameBanks.trivia[i]
+                val ans = t(c, row[1], row[4]); val choices = t(c, row[2], row[5]).split("|").map { it.trim() }
+                val given = text.trim().toIntOrNull()?.let { choices.getOrNull(it - 1) } ?: text.trim()
+                if (norm(given) != norm(ans)) { val s = st.optInt("s"); putState(c, sender, null); return "❌ " + t(c, "الإجابة: $ans. نتيجتك: $s", "Answer: $ans. Your score: $s") }
+                GameEngine.addScore(c, sender, 1)
+                val ni = Random.nextInt(GameBanks.trivia.size)
+                st.put("i", ni).put("s", st.optInt("s") + 1); putState(c, sender, st)
+                return "✅ +1\n\n" + quizQ(c, ni)
             }
             "capital" -> {
                 val cp = caps[st.optInt("i")]; putState(c, sender, null)
