@@ -95,7 +95,7 @@ object GameExtras {
         "╭─ $head\n" + rows.joinToString("\n") { "│ $it" } + "\n╰──────────────"
 
     fun menu(c: Context): String = t(c,
-        "╭─ 🎮 Replix Games ─╮\n\n" +
+        "╭─ 🎮 الألعاب ─╮\n\n" +
             "👤 فردي · العب لوحدك\n" +
             "!guess !rps !trivia !emoji !scramble !math !xo !hangman\n" +
             "!riddle !hilo !seq !capital !quiz !sticks !duel\n" +
@@ -113,7 +113,7 @@ object GameExtras {
             "📖 شرح أي لعبة: !howto + اسمها\n" +
             "مثال: !howto hangman\n" +
             "⛔ إيقاف اللعبة: !game stop",
-        "╭─ 🎮 Replix Games ─╮\n\n" +
+        "╭─ 🎮 Games ─╮\n\n" +
             "👤 Solo · play alone\n" +
             "!guess !rps !trivia !emoji !scramble !math !xo !hangman\n" +
             "!riddle !hilo !seq !capital !quiz !sticks !duel\n" +

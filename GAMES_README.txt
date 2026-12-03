@@ -1,4 +1,4 @@
-Replix 2.1 — games, group games and tools
+Replix 2.3 — games, group games and tools
 =========================================
 
 Everything runs on the phone. No server, no accounts, no cost.
