@@ -175,6 +175,20 @@ fun RulesListScreen(c: Context, tick: Int, onHistory: () -> Unit) {
                 }
             }
             item {
+                val tplWelcome = Rule(name = tr("ترحيب", "Welcome"), matchType = 6, replies = listOf(tr("أهلاً! 👋 شكرًا على رسالتك، هرد عليك في أقرب وقت.", "Hi! 👋 Thanks for your message, I will reply soon.")))
+                val tplGames = Rule(name = tr("الألعاب", "Games"), matchType = 1, keywords = "games, العاب, ألعاب, لعبة", replies = listOf(tr("ابعت !games عشان تشوف قايمة الألعاب 🎮", "Send !games to see the list of games 🎮")))
+                val tplThanks = Rule(name = tr("شكرًا", "Thanks"), matchType = 1, keywords = "thanks, thank you, شكرا, شكراً", replies = listOf(tr("العفو! 😊", "You are welcome! 😊"), tr("تحت أمرك 🙌", "Anytime 🙌")), replyMode = 2)
+                AppCard {
+                    Title(tr("قوالب جاهزة", "Starter templates"))
+                    Hint(tr("اضغط لإضافة قاعدة جاهزة تقدر تعدلها بعد كده.", "Tap to add a ready rule you can edit later."))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Pill("👋 " + tplWelcome.name, false) { save(rules + tplWelcome.copy(id = java.util.UUID.randomUUID().toString())) }
+                        Pill("🎮 " + tplGames.name, false) { save(rules + tplGames.copy(id = java.util.UUID.randomUUID().toString())) }
+                        Pill("🙏 " + tplThanks.name, false) { save(rules + tplThanks.copy(id = java.util.UUID.randomUUID().toString())) }
+                    }
+                }
+            }
+            item {
                 OutlinedTextField(
                     q, { q = it }, Modifier.fillMaxWidth(), singleLine = true,
                     textStyle = TextStyle(fontSize = 13.sp),
