@@ -281,5 +281,5 @@ object Tools {
         "!tip" to t(c, "نصيحة", "a tip"),
         "!stats" to t(c, "إحصائيات البوت", "bot statistics"),
         "!ping" to t(c, "هل البوت شغال", "is the bot alive"),
-        "!me" to t(c, "سجّل يوزرك للمنشن", "register your username"))
+        "!me" to t(c, "سجّل يوزرك للمنشن", "register your username")))
 }
