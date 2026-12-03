@@ -424,7 +424,7 @@ private fun GameSection(c: Context, title: String, rows: List<GameRow>) {
                 Text(r.icon, fontSize = 18.sp)
                 Column(Modifier.weight(1f).padding(start = 8.dp)) {
                     Text(tr(r.ar, r.en), fontSize = 15.sp)
-                    Hint(r.cmd)
+                    Hint(cmd(r.cmd))
                 }
                 OutlinedButton({ copyCmd(c, r.cmd) }, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)) {
                     Text(tr("نسخ", "Copy"), fontSize = 12.sp)

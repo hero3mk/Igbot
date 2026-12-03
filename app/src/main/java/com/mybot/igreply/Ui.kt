@@ -25,6 +25,30 @@ import java.util.Locale
 
 val LocalLang = compositionLocalOf { "ar" }
 
+/**
+ * A command is Latin text inside Arabic sentences, and "!" is a neutral character,
+ * so in a right-to-left paragraph it jumps to the end of the word ("hilo!").
+ * Wrapping it in a left-to-right isolate keeps the "!" in front everywhere.
+ */
+fun cmd(s: String): String = "\u2066" + s + "\u2069"
+
+private val cmdToken = Regex("!(?:[A-Za-z][A-Za-z0-9_]*|[0-9]+[a-z]+)")
+
+/** Wrap every command token in a reply so Arabic text cannot flip it. */
+fun bidiFix(text: String): String = cmdToken.replace(text) { m -> cmd(m.value) }
+
+/** A titled block with one short fact per line. No box drawing: it breaks in Arabic. */
+fun block(title: String, vararg rows: String): String =
+    title + "\n\n" + rows.joinToString("\n") { "• $it" }
+
+/** One command per line with its explanation. */
+fun cmdLines(rows: List<Pair<String, String>>): String =
+    rows.joinToString("\n") { (c, label) -> cmd(c) + "  " + label }
+
+/** A titled page of commands: title, blank line, then one command per line. */
+fun cmdPage(title: String, rows: List<Pair<String, String>>): String =
+    title + "\n\n" + cmdLines(rows)
+
 @Composable
 fun tr(ar: String, en: String): String = if (LocalLang.current == "ar") ar else en
 

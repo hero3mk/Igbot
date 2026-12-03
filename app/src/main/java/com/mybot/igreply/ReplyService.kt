@@ -151,7 +151,7 @@ class ReplyService : NotificationListenerService() {
                 Store.addLog(this, LogEntry(now, 0L, sender, text, gameReply, "Games", false, "NO_REPLY_ACTION"))
                 Store.incResult(this, false, "games")
             } else {
-                schedule(action, gameReply, sender, text, "Games", "games", now, 200L, isGroup)
+                schedule(action, bidiFix(gameReply), sender, text, "Games", "games", now, 200L, isGroup)
             }
             return
         }

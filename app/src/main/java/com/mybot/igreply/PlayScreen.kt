@@ -27,7 +27,7 @@ fun PlayTestScreen(c: Context) {
     var input by remember { mutableStateOf("") }
     val msgs = remember { mutableStateListOf<Msg>() }
     val listState = rememberLazyListState()
-    val quick = listOf("!games", "!howto hangman", "!hangman", "!riddle", "!hilo", "!seq", "!capital", "!party help", "!mafia help", "!profile", "!top", "!daily", "!truth", "!fact")
+    val quick = listOf("!games", "!games solo", "!games tools", "!howto hangman", "!hangman", "!riddle", "!hilo", "!seq", "!capital", "!party help", "!mafia help", "!profile", "!top", "!daily", "!truth", "!fact")
 
     val noReply = tr("(مفيش رد: ده مش أمر لعبة ومفيش لعبة شغالة)", "(no reply: not a game command and no game is running)")
     fun send(text: String) {
@@ -35,7 +35,7 @@ fun PlayTestScreen(c: Context) {
         if (t.isEmpty()) return
         msgs.add(Msg(true, t))
         val reply = try { GameEngine.handle(c, player.trim().ifEmpty { "Me" }, t) } catch (e: Exception) { "⚠️ " + (e.message ?: "error") }
-        msgs.add(Msg(false, reply ?: noReply))
+        msgs.add(Msg(false, if (reply != null) bidiFix(reply) else noReply))
     }
 
     LaunchedEffect(msgs.size) { if (msgs.isNotEmpty()) listState.animateScrollToItem(msgs.size - 1) }
@@ -49,7 +49,7 @@ fun PlayTestScreen(c: Context) {
                 label = { Text(tr("اسم اللاعب", "Player name")) })
         }
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            quick.forEach { q -> Pill(q, false) { send(q) } }
+            quick.forEach { q -> Pill(cmd(q), false) { send(q) } }
         }
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = listState, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             itemsIndexed(msgs) { _, m ->

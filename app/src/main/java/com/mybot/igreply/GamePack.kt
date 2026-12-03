@@ -31,8 +31,7 @@ object GamePack {
         Store.setS(c, KEY, a.toString())
     }
 
-    private fun card(head: String, vararg rows: String) =
-        "╭─ $head\n" + rows.joinToString("\n") { "│ $it" } + "\n╰──────────────"
+    private fun card(head: String, vararg rows: String) = block(head, *rows)
 
     private fun gkey(conv: String) = "g:" + conv
 
@@ -83,7 +82,9 @@ object GamePack {
         "count" -> card(t(c, "🔢 عدد الحروف", "🔢 Letter count"), t(c, "🎯 الهدف: تعد حروف الكلمة", "🎯 Goal: count the letters"),
             t(c, "⌨️ ابعت الرقم", "⌨️ Send the number"), t(c, "🏆 المكسب: نقطة", "🏆 Reward: 1 point"), "▶ !count")
         "bj" -> card(t(c, "🃏 21", "🃏 Blackjack"), t(c, "🎯 الهدف: تقرب من 21 من غير ما تعديها", "🎯 Goal: get close to 21 without going over"),
-            t(c, "⌨️ !hit بطاقة كمان · !stand وقف", "⌨️ !hit for a card · !stand to stop"), t(c, "🏆 المكسب: نقطتين", "🏆 Reward: 2 points"), "▶ !bj")
+            t(c, "⌨️ !hit معناها بطاقة كمان", "⌨️ !hit draws another card"),
+            t(c, "⌨️ !stand معناها وقف وقارن", "⌨️ !stand stops and compares"),
+            t(c, "🏆 المكسب: نقطتين", "🏆 Reward: 2 points"), "▶ ابدأ: !bj")
         "typing" -> card(t(c, "⌨️ اكتب الجملة", "⌨️ Type it"), t(c, "🎯 الهدف: تكتب الجملة بالظبط", "🎯 Goal: type the sentence exactly"),
             t(c, "⌨️ ابعت الجملة زي ما هي", "⌨️ Send it as it is"), t(c, "🏆 المكسب: نقطة", "🏆 Reward: 1 point"), "▶ !typing")
         "reverse" -> card(t(c, "🔄 اقلب الكلمة", "🔄 Reverse it"), t(c, "🎯 الهدف: تكتب الكلمة بالعكس", "🎯 Goal: write the word backwards"),

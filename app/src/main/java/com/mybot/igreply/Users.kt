@@ -83,12 +83,11 @@ object Users {
         return t(c, "تم المسح. هترجع تظهر باسمك المعروض.", "Cleared. Your display name will show again.")
     }
 
-    fun help(c: Context): String = "╭─ 👤 " + t(c, "تسجيل اليوزر", "Register your username") + "\n" +
-        "│ " + t(c, "الحقيقة: إنستجرام بيبعت في الإشعار الاسم الظاهر بس،", "The honest part: a notification only carries the name shown in the chat,") + "\n" +
-        "│ " + t(c, "ومش اليوزر. وفي الجروبات ده ساعات النيك نيم بتاع الجروب.", "never the username. In groups that is often the group nickname.") + "\n" +
-        "│ " + t(c, "سجّل يوزرك مرة واحدة وهفضل أفتكره وأعملك منشن بيه.", "Register once and I keep it and mention you with it.") + "\n" +
-        "│ " + t(c, "⌨️ !me your.username", "⌨️ !me your.username") + "\n" +
-        "│ " + t(c, "👤 تشوف المسجّل: !me", "👤 See what is saved: !me") + "\n" +
-        "│ " + t(c, "🗑 تمسحه: !me reset", "🗑 Remove it: !me reset") + "\n" +
-        "╰──────────────"
+    fun help(c: Context): String = block(t(c, "👤 تسجيل اليوزر", "👤 Register your username"),
+        t(c, "إنستجرام بيبعت في الإشعار الاسم الظاهر بس، مش اليوزر", "A notification only carries the name shown in the chat, not the username"),
+        t(c, "وفي الجروبات ده ساعات النيك نيم بتاع الجروب", "In groups that is often the group nickname"),
+        t(c, "سجّل يوزرك مرة واحدة وهفضل أفتكره وأعملك منشن بيه", "Register once and I keep it and mention you with it"),
+        t(c, "تكتب: ", "Type: ") + cmd("!me your.username"),
+        t(c, "تشوف المسجّل: ", "See what is saved: ") + cmd("!me"),
+        t(c, "تمسحه: ", "Remove it: ") + cmd("!me reset"))
 }
