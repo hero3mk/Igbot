@@ -285,9 +285,6 @@ object Tools {
         "!ping" to t(c, "هل البوت شغال", "is the bot alive"),
         "!me" to t(c, "سجّل يوزرك للمنشن", "register your username"),
         "!dev" to t(c, "حسابات المطور", "the developer's handles")))
-}
-
-// ------------------------------------------------------------------ how-to for tools
     fun howto(c: Context, k: String): String? {
         val rows = when (k) {
             "calc" -> t(c, "🧮 اكتب المسألة بعد الأمر. مثال: ", "🧮 Send the sum after the command. Example: ") + cmd("!calc 12*(3+4)")

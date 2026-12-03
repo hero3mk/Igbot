@@ -394,6 +394,7 @@ fun AutomationScreen(c: Context) {
 // ============================ About ============================
 @Composable
 fun AboutScreen() {
+    val c = androidx.compose.ui.platform.LocalContext.current
     LazyColumn(Modifier.fillMaxSize(), contentPadding = pad, verticalArrangement = gap) {
         item {
             AppCard {
