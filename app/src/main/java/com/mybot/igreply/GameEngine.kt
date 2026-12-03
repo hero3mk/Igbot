@@ -9,16 +9,7 @@ object GameEngine {
     private const val STATE_KEY = "replix_game_states_v2"
     private const val SCORE_KEY = "replix_game_scores_v2"
     private data class Q(val q:String,val a:String,val choices:String="")
-    private val trivia = listOf(
-        Q("ما عاصمة اليابان؟","طوكيو","طوكيو | بكين | سيول | بانكوك"),
-        Q("كم عدد قارات العالم؟","7","5 | 6 | 7 | 8"),
-        Q("ما أكبر كوكب في المجموعة الشمسية؟","المشتري","الأرض | زحل | المشتري | المريخ"),
-        Q("ما ناتج 9 × 8؟","72","64 | 72 | 81 | 98"),
-        Q("ما الحيوان المعروف بسفينة الصحراء؟","الجمل","الحصان | الجمل | الفيل | الغزال"),
-        Q("كم ضلعًا للمثلث؟","3","2 | 3 | 4 | 5"),
-        Q("ما الكوكب الأحمر؟","المريخ","الزهرة | المريخ | عطارد | نبتون"),
-        Q("ما اللغة المستخدمة أساسًا في صفحات الويب؟","html","html | kotlin | swift | sql")
-    )
+    private val trivia get() = GameBanks.trivia.map { Q(it[0], it[1], it[2]) }
     private val emojiQuestions = listOf(
         Q("🐝 + 🍯 = ؟","عسل النحل"), Q("🌧️ + 🌈 = ؟","قوس قزح"), Q("🌙 + ⭐ = ؟","الليل"),
         Q("🐟 + 👑 = ؟","السمكة الملكية"), Q("🔥 + 🏠 = ؟","حريق")
