@@ -111,6 +111,8 @@ object GamePack {
         if (!text.startsWith("!")) return play(c, sender, conv, "", text, sk)
         val cmd = text.split(Regex("\\s+")).first().lowercase()
         val rest = text.substringAfter(" ", "").trim()
+        // another module's command must never be eaten as an answer to a running game
+        if (Tools.isCmd(cmd)) return null
 
         when (cmd) {
             "!howtopack" -> return card(t(c, "🎲 ألعاب إضافية", "🎲 Extra games"),
