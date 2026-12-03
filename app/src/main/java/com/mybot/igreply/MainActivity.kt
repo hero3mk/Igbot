@@ -88,6 +88,8 @@ fun ReplixApp(c: Context, tick: Int) {
         Triple("🤖", "الأتمتة", "Automation"),
         Triple("🧠", "الذكاء الاصطناعي", "AI Integrations"),
         Triple("💾", "النسخ الاحتياطي والاستيراد", "Backup & Import"),
+        Triple("💬", "تجربة الألعاب", "Play-test"),
+        Triple("🏆", "المتصدرين", "Leaderboard"),
         Triple("ℹ️", "عن التطبيق", "About")
     )
 
@@ -161,6 +163,8 @@ fun ReplixApp(c: Context, tick: Int) {
                                 7 -> AutomationScreen(c)
                                 8 -> AiScreen(c)
                                 9 -> BackupScreen(c)
+                                10 -> PlayTestScreen(c)
+                                11 -> LeaderboardScreen(c)
                                 else -> AboutScreen()
                             }
                         }

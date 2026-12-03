@@ -30,7 +30,7 @@ object GameExtras {
 
     fun level(points: Int) = 1 + sqrt(points / 2.0).toInt()
 
-    private fun title(c: Context, lvl: Int) = when {
+    fun title(c: Context, lvl: Int) = when {
         lvl >= 12 -> t(c, "أسطورة 👑", "Legend 👑")
         lvl >= 8 -> t(c, "محترف 🔥", "Pro 🔥")
         lvl >= 5 -> t(c, "لاعب شاطر ⭐", "Skilled ⭐")
