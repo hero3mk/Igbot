@@ -299,7 +299,7 @@ object GamePack {
             val l = gst.optString("l")
             val w = norm(rest)
             val used = gst.optJSONArray("used") ?: JSONArray()
-            val list = (0 until used.length()).map { used.getString(it) }
+            val list = (0 until used.length()).map { used.getString(it) }.toMutableList()
             if (w.isEmpty() || w.first().toString() != l) {
                 put(c, gkey(conv), null)
                 return t(c, "💥 الكلمة لازم تبدأ بـ «$l». القنبلة انفجرت عندك!", "💥 The word must start with «$l». The bomb went off on you!")
