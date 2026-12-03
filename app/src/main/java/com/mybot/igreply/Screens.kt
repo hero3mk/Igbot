@@ -352,49 +352,97 @@ fun AboutScreen() {
 
 
 // ============================ Games ============================
+/** Copy a command so it can be pasted straight into Instagram. */
+private fun copyCmd(c: Context, cmd: String) {
+    try {
+        val cm = c.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+        cm.setPrimaryClip(android.content.ClipData.newPlainText("Replix", cmd))
+        android.widget.Toast.makeText(c, "📋 $cmd", android.widget.Toast.LENGTH_SHORT).show()
+    } catch (e: Exception) { }
+}
+
+private data class GameRow(val icon: String, val ar: String, val en: String, val cmd: String)
+
+@Composable
+private fun GameSection(c: Context, title: String, rows: List<GameRow>) {
+    AppCard {
+        Text(title, fontWeight = FontWeight.SemiBold)
+        rows.forEach { r ->
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(r.icon, fontSize = 18.sp)
+                Column(Modifier.weight(1f).padding(start = 8.dp)) {
+                    Text(tr(r.ar, r.en), fontSize = 15.sp)
+                    Hint(r.cmd)
+                }
+                OutlinedButton({ copyCmd(c, r.cmd) }, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)) {
+                    Text(tr("نسخ", "Copy"), fontSize = 12.sp)
+                }
+            }
+        }
+    }
+}
+
 @Composable
 fun GamesScreen(c: Context) {
     var on by remember { mutableStateOf(GameEngine.enabled(c)) }
-    val games = listOf(
-        "🎯 Guess The Number" to "!guess — خمن رقم من 1 إلى 100",
-        "✊ Rock Paper Scissors" to "!rps — حجر ورقة مقص ضد البوت",
-        "🧠 Trivia" to "!trivia — سؤال معلومات عامة",
-        "😎 Emoji Quiz" to "!emoji — خمن المعنى من الإيموجي",
-        "🔤 Word Scramble" to "!scramble — رتب الحروف",
-        "🪙 Coin Flip" to "!coin — رمي عملة عشوائي",
-        "🎲 Dice" to "!dice — رمي نرد",
-        "➗ Quick Math" to "!math — مسألة حساب سريعة",
-        "✅ True or False" to "!truefalse — صح أو غلط",
-        "🔗 Word Chain" to "!wordchain — سلسلة كلمات",
-        "⭕ Tic Tac Toe" to "!xo — العب XO ضد البوت",
-        "🪢 Hangman" to "!hangman — المشنقة",
-        "🧩 Riddles" to "!riddle — ألغاز",
-        "🔢 Higher or Lower" to "!hilo — أعلى أو أقل",
-        "📈 Sequence" to "!seq — كمّل المتتالية",
-        "🌍 Capitals" to "!capital — عواصم الدول",
-        "🧠 Quiz Streak" to "!quiz — أسئلة ورا بعض لحد أول غلطة",
-        "🪵 21 Sticks" to "!sticks — العبة الأعواد ضد البوت",
-        "⚔️ Number Duel" to "!duel — مبارزة أرقام من 1 لـ 10",
-        "🕵️ Mafia (group)" to "!mafia — مافيا جماعية، !mafia help للشرح",
-        "🏁 Party Quiz (group)" to "!party — مسابقة جماعية، !party help للشرح",
-        "🫣 Truth / Dare / WYR" to "!truth • !dare • !wyr • !pick أ,ب,ج • !8ball • !fact",
-        "🏆 Points" to "!score • !profile • !top • !daily — مستويات ومكافأة يومية • !howto لعبة — شرح"
+    val solo = listOf(
+        GameRow("🎯", "تخمين الرقم", "Number guess", "!guess"),
+        GameRow("✊", "حجر ورقة مقص", "Rock paper scissors", "!rps"),
+        GameRow("🧠", "معلومات عامة", "Trivia", "!trivia"),
+        GameRow("😎", "فك الإيموجي", "Emoji riddle", "!emoji"),
+        GameRow("🔤", "حروف مبعثرة", "Scrambled word", "!scramble"),
+        GameRow("➗", "حساب سريع", "Quick math", "!math"),
+        GameRow("✅", "صح ولا غلط", "True or false", "!truefalse"),
+        GameRow("🔗", "سلسلة كلمات", "Word chain", "!wordchain"),
+        GameRow("⭕", "إكس أو", "Tic tac toe", "!xo"),
+        GameRow("🪢", "المشنقة", "Hangman", "!hangman"),
+        GameRow("🧩", "لغز", "Riddle", "!riddle"),
+        GameRow("🔢", "أعلى أو أقل", "Higher or lower", "!hilo"),
+        GameRow("📈", "المتتالية", "Sequence", "!seq"),
+        GameRow("🌍", "العواصم", "Capitals", "!capital"),
+        GameRow("🧠", "أسئلة ورا بعض", "Quiz streak", "!quiz"),
+        GameRow("🪵", "21 عود", "21 sticks", "!sticks"),
+        GameRow("⚔️", "مبارزة أرقام", "Number duel", "!duel")
+    )
+    val group = listOf(
+        GameRow("🕵️", "مافيا", "Mafia", "!mafia"),
+        GameRow("🏁", "مسابقة جماعية", "Party quiz", "!party"),
+        GameRow("🫣", "صراحة", "Truth", "!truth"),
+        GameRow("😈", "جرأة", "Dare", "!dare"),
+        GameRow("🤔", "تفضل إيه", "Would you rather", "!wyr"),
+        GameRow("🎯", "اختار واحد", "Pick one", "!pick")
+    )
+    val quick = listOf(
+        GameRow("🪙", "رمي عملة", "Coin flip", "!coin"),
+        GameRow("🎲", "نرد", "Dice", "!dice"),
+        GameRow("🔮", "كرة الحظ", "8 ball", "!8ball"),
+        GameRow("💡", "معلومة", "Fact", "!fact")
+    )
+    val points = listOf(
+        GameRow("📊", "نقاطي", "My points", "!score"),
+        GameRow("👤", "ملفي ومستواي", "Profile and level", "!profile"),
+        GameRow("🥇", "المتصدرين", "Leaderboard", "!top"),
+        GameRow("🎁", "مكافأة اليوم", "Daily bonus", "!daily")
     )
     LazyColumn(Modifier.fillMaxSize(), contentPadding = pad, verticalArrangement = gap) {
         item {
             AppCard {
-                Title(tr("مركز الألعاب", "Games Hub"))
-                Text(tr("الألعاب بتشتغل من رسائل إنستجرام. ابعت !games للبوت عشان تظهر لك قائمة الأوامر.", "Games run through Instagram DMs. Send !games to the bot to see commands."))
+                Title(tr("🎮 مركز الألعاب", "🎮 Games hub"))
+                Text(tr("الألعاب بتشتغل من رسائل إنستجرام. كل لعبة ليها نقاط ومستوى محفوظين على التليفون. دوس «نسخ» وابعت الأمر في الدايركت.",
+                    "Games run through Instagram DMs. Every game has points and a level stored on this phone. Tap Copy and paste the command in the chat."))
                 SwitchRow(tr("تشغيل الألعاب", "Enable games"), on) { on = it; Store.setB(c, "gamesOn", it) }
             }
         }
-        item { AppCard { Title(tr("الألعاب المتاحة", "Available games")); Hint(tr("كل لاعب له حالة لعبة ونقاط منفصلة محفوظة محليًا على نفس الهاتف.", "Each sender has separate game state and points stored locally on this phone.")) } }
-        items(games) { item -> AppCard { Text(item.first, fontWeight = FontWeight.SemiBold); Hint(item.second) } }
+        item { GameSection(c, tr("👤 فردي · العب لوحدك", "👤 Solo · play alone"), solo) }
+        item { GameSection(c, tr("👥 جماعي · مع الجروب", "👥 Group · with the chat"), group) }
+        item { GameSection(c, tr("🎲 سريع · أي وقت", "🎲 Quick · any time"), quick) }
+        item { GameSection(c, tr("🏆 نقاطك", "🏆 Your points"), points) }
         item {
             AppCard {
-                Title(tr("أوامر عامة", "General commands"))
-                Text("!games  •  !howto  •  !game stop  •  !score  •  !top  •  !daily")
-                Hint(tr("الألعاب الجماعية بين حسابات مختلفة أو عبر أجهزة متعددة غير مدعومة في هذا الإصدار؛ تحتاج خادمًا مشتركًا.", "Cross-account multiplayer across devices is not supported in this version; it requires a shared backend."))
+                Title(tr("أوامر مساعدة", "Help commands"))
+                Text("!games  •  !howto  •  !game stop")
+                Hint(tr("!howto واسم اللعبة بيشرح لك اللعبة خطوة بخطوة (مثال: !howto hangman).",
+                    "!howto plus the game name explains the game step by step (example: !howto hangman)."))
             }
         }
     }
