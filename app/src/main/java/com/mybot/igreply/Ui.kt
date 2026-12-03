@@ -43,11 +43,15 @@ fun AppCard(
     borderColor: Color = MaterialTheme.colorScheme.outline,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val look = LocalCardLook.current
     Card(
         modifier.fillMaxWidth().animateContentSize(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, borderColor)
+        shape = RoundedCornerShape(look.radius.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = if (look.filled) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = if (look.elevated) 6.dp else 0.dp),
+        border = if (look.border) BorderStroke(1.dp, borderColor) else null
     ) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp), content = content)
     }

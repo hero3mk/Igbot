@@ -6,6 +6,7 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -18,6 +19,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -215,7 +217,7 @@ fun StatsScreen(c: Context) {
 
 // ============================ Settings ============================
 @Composable
-fun SettingsScreen(c: Context, lang: String, theme: Int, onLang: (String) -> Unit, onTheme: (Int) -> Unit) {
+fun SettingsScreen(c: Context, lang: String, onLang: (String) -> Unit, go: (Int) -> Unit) {
     var ind by remember { mutableStateOf(Store.getB(c, "replyInd", true)) }
     var grp by remember { mutableStateOf(Store.getB(c, "replyGrp", true)) }
     var ign by remember { mutableStateOf(Store.getS(c, "ignoredGlobal", "")) }
@@ -232,9 +234,14 @@ fun SettingsScreen(c: Context, lang: String, theme: Int, onLang: (String) -> Uni
         item {
             AppCard {
                 Title(tr("المظهر", "Appearance"))
-                RadioRow(tr("داكن", "Dark"), theme == 0) { onTheme(0) }
-                RadioRow(tr("فاتح", "Light"), theme == 1) { onTheme(1) }
-                SwitchRow(tr("أجواء الشتاء والكريسماس ❄️🎄", "Winter and Christmas mood ❄️🎄"), Ui.winter) { Ui.winter = it; Store.setB(c, "winter", it) }
+                Text(tr("${Palettes.getOrElse(Look.themeId) { Palettes[0] }.ar} · ${when (Look.mode) { 0 -> "داكن"; 1 -> "فاتح"; else -> "حسب النظام" }}",
+                    "${Palettes.getOrElse(Look.themeId) { Palettes[0] }.en} · ${when (Look.mode) { 0 -> "Dark"; 1 -> "Light"; else -> "System" }}"))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Pill(tr("داكن", "Dark"), Look.mode == 0) { Look.mode = 0; Look.save(c) }
+                    Pill(tr("فاتح", "Light"), Look.mode == 1) { Look.mode = 1; Look.save(c) }
+                    Pill(tr("حسب النظام", "System"), Look.mode == 2) { Look.mode = 2; Look.save(c) }
+                }
+                OutlinedButton({ go(14) }) { Text(tr("كل الثيمات والأشكال 🎨", "All themes and styles 🎨")) }
             }
         }
         item {
@@ -471,6 +478,93 @@ fun GamesScreen(c: Context) {
                 Text("!games  •  !howto  •  !game stop")
                 Hint(tr("!howto واسم اللعبة بيشرح لك اللعبة خطوة بخطوة (مثال: !howto hangman).",
                     "!howto plus the game name explains the game step by step (example: !howto hangman)."))
+            }
+        }
+    }
+}
+
+// ============================ Appearance ============================
+@Composable
+private fun Swatch(c: Context, p: Palette, on: Boolean) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.clickable {
+            Look.themeId = Palettes.indexOf(p); Look.save(c)
+        }.padding(4.dp)
+    ) {
+        Box(
+            Modifier.size(44.dp).clip(CircleShape)
+                .background(Brush.linearGradient(listOf(p.primary, p.accent)))
+                .then(if (on) Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, CircleShape) else Modifier)
+        )
+        Text(tr(p.ar, p.en), fontSize = 10.sp, maxLines = 1, modifier = Modifier.padding(top = 3.dp))
+    }
+}
+
+@Composable
+fun AppearanceScreen(c: Context) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = pad, verticalArrangement = gap) {
+        item {
+            AppCard {
+                Title(tr("الوضع", "Mode"))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Pill(tr("داكن", "Dark"), Look.mode == 0) { Look.mode = 0; Look.save(c) }
+                    Pill(tr("فاتح", "Light"), Look.mode == 1) { Look.mode = 1; Look.save(c) }
+                    Pill(tr("حسب النظام", "System"), Look.mode == 2) { Look.mode = 2; Look.save(c) }
+                }
+                Hint(tr("«حسب النظام» يتبع إعداد الموبايل.", "System follows the phone setting."))
+            }
+        }
+        item {
+            AppCard {
+                Title(tr("الثيم", "Theme"))
+                Palettes.chunked(5).forEach { row ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                        row.forEach { p -> Swatch(c, p, Look.themeId == Palettes.indexOf(p)) }
+                    }
+                }
+                Hint(tr("كل ثيم بيغيّر ألوان التطبيق كلها.", "Each theme recolours the whole app."))
+            }
+        }
+        item {
+            AppCard {
+                Title(tr("شكل الكروت", "Card style"))
+                val names = listOf(tr("ناعم", "Soft") to 0, tr("حاد", "Sharp") to 1, tr("دائري", "Round") to 2, tr("ممتلئ", "Filled") to 3)
+                names.chunked(2).forEach { pair ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        pair.forEach { (label, id) -> Pill(label, Look.cardStyle == id) { Look.cardStyle = id; Look.save(c) } }
+                    }
+                }
+            }
+        }
+        item {
+            AppCard {
+                Title(tr("حجم الخط", "Text size"))
+                val names = listOf(tr("صغير", "Small") to 0, tr("عادي", "Normal") to 1, tr("كبير", "Large") to 2, tr("أكبر", "Largest") to 3)
+                names.chunked(2).forEach { pair ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        pair.forEach { (label, id) -> Pill(label, Look.fontScale == id) { Look.fontScale = id; Look.save(c) } }
+                    }
+                }
+            }
+        }
+        item {
+            AppCard {
+                Title(tr("الحركة", "Motion"))
+                SwitchRow(tr("أنيميشن وحركة", "Animations"), Look.anim) { Look.anim = it; Look.save(c) }
+                SwitchRow(tr("أجواء الشتاء والكريسماس ❄️🎄", "Winter and Christmas mood ❄️🎄"), Ui.winter) { Ui.winter = it; Store.setB(c, "winter", it) }
+                Hint(tr("لو التطبيق تقيل على موبايلك، اقفل الأنيميشن.", "If the app feels heavy on your phone, turn animations off."))
+            }
+        }
+        item {
+            AppCard {
+                Title(tr("معاينة", "Preview"))
+                Text(tr("كده شكل الكروت والأزرار", "This is how cards and buttons look"))
+                Hint(tr("جرب الألعاب وابدأ لعبة", "Try the games and start one"))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Pill(tr("زرار", "Button"), true) { }
+                    Pill(tr("تاني", "Another"), false) { }
+                }
             }
         }
     }
