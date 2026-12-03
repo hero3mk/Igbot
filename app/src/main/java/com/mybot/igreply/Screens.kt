@@ -553,8 +553,8 @@ fun GamesScreen(c: Context) {
             AppCard {
                 Title(tr("أوامر مساعدة", "Help commands"))
                 Text("!games  •  !howto  •  !game stop")
-                Hint(tr("شرح أي لعبة: اكتب !howto وبعدها اسم اللعبة. مثال: !howto المشنقة (أو !howto hangman).",
-                    "To learn a game: send !howto then the game name. Example: !howto hangman (or !howto المشنقة)."))
+                Hint(tr("شرح أي لعبة: اكتب ", "To learn a game: send ") + cmd("!howto") + tr(" وبعدها اسم اللعبة.", " then the game name.") +
+                    "\n" + tr("مثال: ", "Example: ") + cmd("!howto") + " " + tr("المشنقة", "hangman"))
                 Hint(tr("اسم كل لعبة مكتوب جنب الأمر بتاعها في القوايم اللي تحت.",
                     "Each game's name is written next to its command in the lists below."))
             }
