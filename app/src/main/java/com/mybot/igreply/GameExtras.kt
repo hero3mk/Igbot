@@ -91,46 +91,88 @@ object GameExtras {
 
     // ---------------------------------------------------------------- menus
     /** One small card per game: goal, how to play, reward, and the exact command. */
-    private fun hc(head: String, vararg rows: String) =
-        "╭─ $head\n" + rows.joinToString("\n") { "│ $it" } + "\n╰──────────────"
+    private fun hc(head: String, vararg rows: String) = block(head, *rows)
 
-    fun menu(c: Context): String = t(c,
-        "╭─ 🎮 الألعاب ─╮\n\n" +
-            "👤 فردي · العب لوحدك\n" +
-            "!guess !rps !trivia !emoji !scramble !math !xo !hangman\n" +
-            "!riddle !hilo !seq !capital !quiz !sticks !duel\n" +
-            "!flags !odd !missing !memory !count !bj !typing !reverse !sort !clock\n\n" +
-            "👥 جماعي · مع الجروب\n" +
-            "!mafia !party !truth !dare !wyr !pick\n" +
-            "!poll تصويت · !bomb قنبلة حروف\n\n" +
-            "🎲 سريع · أي وقت\n" +
-            "!coin !dice !8ball !fact\n\n" +
-            "🧰 أدوات\n" +
-            "!tools !calc !random !time !date !age !bmi !zodiac !quote !tip !stats\n\n" +
-            "🏆 نقاطك\n" +
-            "!score !profile !top !daily\n" +
-            "👤 سجّل يوزرك مرة واحدة: !me your.username\n\n" +
-            "📖 شرح أي لعبة: !howto + اسمها\n" +
-            "مثال: !howto hangman\n" +
-            "⛔ إيقاف اللعبة: !game stop",
-        "╭─ 🎮 Games ─╮\n\n" +
-            "👤 Solo · play alone\n" +
-            "!guess !rps !trivia !emoji !scramble !math !xo !hangman\n" +
-            "!riddle !hilo !seq !capital !quiz !sticks !duel\n" +
-            "!flags !odd !missing !memory !count !bj !typing !reverse !sort !clock\n\n" +
-            "👥 Group · with the chat\n" +
-            "!mafia !party !truth !dare !wyr !pick\n" +
-            "!poll vote · !bomb letter bomb\n\n" +
-            "🎲 Quick · any time\n" +
-            "!coin !dice !8ball !fact\n\n" +
-            "🧰 Tools\n" +
-            "!tools !calc !random !time !date !age !bmi !zodiac !quote !tip !stats\n\n" +
-            "🏆 Your points\n" +
-            "!score !profile !top !daily\n" +
-            "👤 Register your username once: !me your.username\n\n" +
-            "📖 How to play: !howto + game name\n" +
-            "Example: !howto hangman\n" +
-            "⛔ Stop a game: !game stop")
+    fun menu(c: Context, page: String = ""): String {
+        val pg = page.trim().lowercase().removePrefix("!")
+        return when (pg) {
+            "solo", "1" -> cmdPage(t(c, "👤 ألعاب فردية", "👤 Solo games"), listOf(
+                "!guess" to t(c, "خمّن الرقم اللي في دماغي", "guess my number"),
+                "!rps" to t(c, "حجر ورقة مقص", "rock paper scissors"),
+                "!trivia" to t(c, "سؤال معلومات عامة", "general knowledge"),
+                "!emoji" to t(c, "فك شفرة الإيموجي", "guess the emoji"),
+                "!scramble" to t(c, "رتب الحروف المبعثرة", "unscramble the word"),
+                "!math" to t(c, "مسألة حساب سريعة", "quick math"),
+                "!truefalse" to t(c, "صح ولا غلط", "true or false"),
+                "!wordchain" to t(c, "سلسلة كلمات", "word chain"),
+                "!xo" to t(c, "إكس أو ضد البوت", "tic tac toe"),
+                "!hangman" to t(c, "المشنقة، عربي أو إنجليزي", "hangman, Arabic or English"),
+                "!riddle" to t(c, "لغز", "riddle"),
+                "!hilo" to t(c, "أعلى ولا أقل", "higher or lower"),
+                "!seq" to t(c, "كمّل المتتالية", "finish the sequence"),
+                "!capital" to t(c, "عواصم الدول", "country capitals"),
+                "!quiz" to t(c, "أسئلة ورا بعض", "quiz streak"),
+                "!sticks" to t(c, "21 عود", "21 sticks"),
+                "!duel" to t(c, "مبارزة أرقام", "number duel"),
+                "!flags" to t(c, "اعرف الدولة من علمها", "name the flag"),
+                "!odd" to t(c, "المختلف في الإيموجي", "odd one out"),
+                "!missing" to t(c, "الحرف الناقص", "missing letter"),
+                "!memory" to t(c, "الذاكرة والترتيب", "memory order"),
+                "!count" to t(c, "عدد حروف الكلمة", "letter count"),
+                "!bj" to t(c, "بلاك جاك 21", "blackjack 21"),
+                "!typing" to t(c, "اكتب الجملة زي ما هي", "type it exactly"),
+                "!reverse" to t(c, "اقلب الكلمة", "reverse the word"),
+                "!sort" to t(c, "رتب الأرقام", "sort the numbers"),
+                "!clock" to t(c, "اقرا الساعة", "read the clock"))
+            )
+            "group", "2" -> cmdPage(t(c, "👥 ألعاب جماعية", "👥 Group games"), listOf(
+                "!mafia" to t(c, "مافيا، والشرح", "mafia, and the help"),
+                "!party" to t(c, "مسابقة جماعية، والشرح", "party quiz, and the help"),
+                "!poll" to t(c, "اعمل تصويت في الجروب", "start a group poll"),
+                "!v" to t(c, "صوّت في التصويت", "vote in the poll"),
+                "!pollend" to t(c, "اعرض نتيجة التصويت", "show the poll result"),
+                "!bomb" to t(c, "قنبلة الحروف", "letter bomb"),
+                "!truth" to t(c, "سؤال صراحة", "truth question"),
+                "!dare" to t(c, "تحدي جرأة", "dare"),
+                "!wyr" to t(c, "تفضل إيه", "would you rather"),
+                "!pick" to t(c, "اختار من اختيارات", "pick one option"))
+            )
+            "quick", "3" -> cmdPage(t(c, "🎲 أوامر سريعة", "🎲 Quick commands"), listOf(
+                "!coin" to t(c, "رمي عملة", "flip a coin"),
+                "!dice" to t(c, "رمي نرد", "roll a dice"),
+                "!8ball" to t(c, "اسأل كرة الحظ", "ask the magic ball"),
+                "!fact" to t(c, "معلومة غريبة", "a random fact"))
+            )
+            "tools", "4" -> Tools.menu(c)
+            "points", "5" -> cmdPage(t(c, "🏆 نقاطك", "🏆 Your points"), listOf(
+                "!score" to t(c, "نقاطك الحالية", "your points"),
+                "!profile" to t(c, "مستواك وترتيبك", "your level and rank"),
+                "!top" to t(c, "أفضل 10 لاعبين", "top 10 players"),
+                "!daily" to t(c, "مكافأة كل يوم", "daily bonus"),
+                "!me" to t(c, "سجّل يوزرك للمنشن", "register your username"),
+                "!game stop" to t(c, "إيقاف اللعبة الحالية", "stop the running game"))
+            )
+            else -> t(c,
+                "🎮 الألعاب\n\n" +
+                    "اختر القسم:\n\n" +
+                    cmd("!games solo") + "  ألعاب فردية\n" +
+                    cmd("!games group") + "  ألعاب جماعية\n" +
+                    cmd("!games quick") + "  أوامر سريعة\n" +
+                    cmd("!games tools") + "  أدوات\n" +
+                    cmd("!games points") + "  نقاطي\n\n" +
+                    "📖 شرح أي لعبة:\n" +
+                    cmd("!howto hangman"),
+                "🎮 Games\n\n" +
+                    "Pick a section:\n\n" +
+                    cmd("!games solo") + "  solo games\n" +
+                    cmd("!games group") + "  group games\n" +
+                    cmd("!games quick") + "  quick commands\n" +
+                    cmd("!games tools") + "  tools\n" +
+                    cmd("!games points") + "  my points\n\n" +
+                    "📖 How to play a game:\n" +
+                    cmd("!howto hangman"))
+        }
+    }
 
     fun intro(c: Context, key: String): String? = when (key) {
         "guess" -> t(c,
@@ -161,8 +203,8 @@ object GameExtras {
             hc("⭕ إكس أو", "🎯 الهدف: تغلب البوت", "⌨️ ابعت رقم الخانة من 1 لـ 9", "🏆 المكسب: نقطتين", "▶ ابدأ: !xo"),
             hc("⭕ Tic tac toe", "🎯 Goal: beat the bot", "⌨️ Send a cell number 1 to 9", "🏆 Reward: 2 points", "▶ Start: !xo"))
         "hangman" -> t(c,
-            hc("🪢 المشنقة", "🎯 الهدف: تعرف الكلمة المخفية", "⌨️ ابعت حرف واحد كل مرة", "❤️ عندك 6 أخطاء", "🏆 المكسب: 3 نقاط", "🇪🇬 عربي !hangman · 🇬🇧 إنجليزي !hangman en"),
-            hc("🪢 Hangman", "🎯 Goal: find the hidden word", "⌨️ Send one letter at a time", "❤️ 6 mistakes allowed", "🏆 Reward: 3 points", "🇬🇧 English !hangman en · 🇪🇬 Arabic !hangman ar"))
+            hc("🪢 المشنقة", "🎯 الهدف: تعرف الكلمة المخفية", "⌨️ ابعت حرف واحد كل مرة", "❤️ عندك 6 أخطاء", "🏆 المكسب: 3 نقاط", "🇪🇬 كلمة عربي: !hangman", "🇬🇧 كلمة إنجليزي: !hangman en"),
+            hc("🪢 Hangman", "🎯 Goal: find the hidden word", "⌨️ Send one letter at a time", "❤️ 6 mistakes allowed", "🏆 Reward: 3 points", "🇬🇧 English word: !hangman en", "🇪🇬 Arabic word: !hangman ar"))
         "riddle" -> t(c,
             hc("🧩 لغز", "🎯 الهدف: تحل اللغز", "⌨️ ابعت الإجابة", "🏆 المكسب: نقطتين", "▶ ابدأ: !riddle"),
             hc("🧩 Riddle", "🎯 Goal: solve it", "⌨️ Send the answer", "🏆 Reward: 2 points", "▶ Start: !riddle"))
@@ -278,7 +320,7 @@ object GameExtras {
         val rest = t0.substringAfter(" ", "").trim()
         val st = states(c).optJSONObject(sender)
 
-        if (cmd == "!games" || cmd == "!game" && rest.isEmpty() || cmd == "/games") return menu(c)
+        if (cmd == "!games" || cmd == "!game" && rest.isEmpty() || cmd == "/games") return menu(c, rest)
         if (cmd == "!game" && (rest == "stop" || rest == "quit")) { if (st != null) { putState(c, sender, null); return t(c, "تم إنهاء اللعبة.", "Game stopped.") }; return null }
         if (cmd == "!score" || cmd == "!profile") return profile(c, sender)
         if (cmd == "!top") return top(c)
