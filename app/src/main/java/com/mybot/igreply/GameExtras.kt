@@ -86,42 +86,90 @@ object GameExtras {
     }
 
     // ---------------------------------------------------------------- menus
+    /** One small card per game: goal, how to play, reward, and the exact command. */
+    private fun hc(head: String, vararg rows: String) =
+        "╭─ $head\n" + rows.joinToString("\n") { "│ $it" } + "\n╰──────────────"
+
     fun menu(c: Context): String = t(c,
-        "🎮 ألعاب Replix\n\n" +
-            "👤 فردي:\n!guess خمن الرقم • !rps حجر ورقة مقص • !trivia معلومات • !emoji إيموجي • !scramble حروف مبعثرة • !math حساب • !truefalse صح/غلط • !wordchain سلسلة كلمات • !xo ضد البوت\n" +
-            "!hangman المشنقة • !riddle ألغاز • !hilo أعلى أو أقل • !seq كمّل المتتالية • !capital عواصم • !quiz أسئلة ورا بعض • !sticks 21 عود • !duel مبارزة أرقام\n\n" +
-            "👥 جماعي:\n!mafia مافيا (!mafia help للشرح)\n!party مسابقة جماعية (!party help)\n!truth صراحة • !dare جرأة • !wyr تفضل إيه • !pick أ,ب,ج\n\n" +
-            "🎲 سريع: !coin !dice !8ball سؤال !fact\n\n" +
-            "🏆 النقاط: !score !profile !top !daily\n" +
-            "ℹ️ شرح أي لعبة: !howto اسم_اللعبة (مثال: !howto hangman)\n" +
-            "⛔ إنهاء اللعبة: !game stop",
-        "🎮 Replix Games\n\n" +
-            "👤 Solo:\n!guess number • !rps • !trivia • !emoji • !scramble • !math • !truefalse • !wordchain • !xo\n" +
-            "!hangman • !riddle • !hilo higher/lower • !seq next number • !capital • !quiz streak • !sticks 21 sticks • !duel number duel\n\n" +
-            "👥 Group:\n!mafia (!mafia help)\n!party quiz battle (!party help)\n!truth • !dare • !wyr • !pick a,b,c\n\n" +
-            "🎲 Quick: !coin !dice !8ball question !fact\n\n" +
-            "🏆 Points: !score !profile !top !daily\n" +
-            "ℹ️ How to play: !howto game (example: !howto hangman)\n" +
+        "╭─ 🎮 Replix Games ─╮\n\n" +
+            "👤 فردي · العب لوحدك\n" +
+            "!guess !rps !trivia !emoji !scramble !math !xo !hangman\n" +
+            "!riddle !hilo !seq !capital !quiz !sticks !duel\n\n" +
+            "👥 جماعي · مع الجروب\n" +
+            "!mafia !party !truth !dare !wyr !pick\n\n" +
+            "🎲 سريع · أي وقت\n" +
+            "!coin !dice !8ball !fact\n\n" +
+            "🏆 نقاطك\n" +
+            "!score !profile !top !daily\n\n" +
+            "📖 شرح أي لعبة: !howto + اسمها\n" +
+            "مثال: !howto hangman\n" +
+            "⛔ إيقاف اللعبة: !game stop",
+        "╭─ 🎮 Replix Games ─╮\n\n" +
+            "👤 Solo · play alone\n" +
+            "!guess !rps !trivia !emoji !scramble !math !xo !hangman\n" +
+            "!riddle !hilo !seq !capital !quiz !sticks !duel\n\n" +
+            "👥 Group · with the chat\n" +
+            "!mafia !party !truth !dare !wyr !pick\n\n" +
+            "🎲 Quick · any time\n" +
+            "!coin !dice !8ball !fact\n\n" +
+            "🏆 Your points\n" +
+            "!score !profile !top !daily\n\n" +
+            "📖 How to play: !howto + game name\n" +
+            "Example: !howto hangman\n" +
             "⛔ Stop a game: !game stop")
 
     fun intro(c: Context, key: String): String? = when (key) {
-        "guess" -> t(c, "كيف تلعب: البوت اختار رقم من 1 لـ 100. ابعت تخمينك وهقولك أكبر ولا أصغر. كل ما تعرفه بسرعة تاخد نقطة.", "How to play: I picked a number from 1 to 100. Send guesses and I say higher or lower. Win to earn 1 point.")
-        "rps" -> t(c, "كيف تلعب: ابعت حجر أو ورقة أو مقص. لو كسبت تاخد نقطة.", "How to play: send rock, paper or scissors (in Arabic or English). Win to earn 1 point.")
-        "trivia" -> t(c, "كيف تلعب: هسألك سؤال، ابعت الإجابة. الإجابة الصح = نقطة.", "How to play: I ask a question, you send the answer. Correct = 1 point.")
-        "emoji" -> t(c, "كيف تلعب: خمن المعنى من الإيموجي وابعته. صح = نقطة.", "How to play: guess the meaning of the emojis and send it. Correct = 1 point.")
-        "scramble" -> t(c, "كيف تلعب: الحروف مبعثرة، رتبها وابعت الكلمة. صح = نقطة.", "How to play: letters are scrambled, send the right word. Correct = 1 point.")
-        "math" -> t(c, "كيف تلعب: حل المسألة وابعت الرقم. صح = نقطة.", "How to play: solve the sum and send the number. Correct = 1 point.")
-        "tf" -> t(c, "كيف تلعب: ابعت صح أو غلط. صح = نقطة.", "How to play: send true or false. Correct = 1 point.")
-        "wordchain" -> t(c, "كيف تلعب: ابعت كلمة، والكلمة اللي بعدها لازم تبدأ بآخر حرف.", "How to play: send a word, the next word must start with the last letter.")
-        "xo" -> t(c, "كيف تلعب: إنت X والبوت O. ابعت رقم الخانة من 1 لـ 9. لو كسبت تاخد نقطتين.", "How to play: you are X, bot is O. Send a cell number 1 to 9. Win = 2 points.")
-        "hangman" -> t(c, "كيف تلعب: كلمة مخفية، ابعت حرف واحد كل مرة. عندك 6 أخطاء. تكسب = 3 نقاط.\nكلمة عربية: !hangman — كلمة إنجليزي: !hangman en", "How to play: a hidden word, one letter at a time. 6 mistakes. Win = 3 points.\nArabic word: !hangman ar — English word: !hangman en")
-        "riddle" -> t(c, "كيف تلعب: هسألك لغز، ابعت الإجابة. صح = نقطتين.", "How to play: I ask a riddle, send your answer. Correct = 2 points.")
-        "hilo" -> t(c, "كيف تلعب: هديك رقم من 1 لـ 100. قول الرقم الجاي أعلى ولا أقل (ابعت: أعلى أو أقل). كل تخمين صح = نقطة. غلطة واحدة وتخسر.", "How to play: I show a number 1 to 100. Say if the next is higher or lower (send: higher or lower). Each correct guess = 1 point. One mistake ends it.")
-        "seq" -> t(c, "كيف تلعب: هديك أرقام متتالية، ابعت الرقم اللي بعدها. صح = نقطتين.", "How to play: I show a number sequence, send the next number. Correct = 2 points.")
-        "capital" -> t(c, "كيف تلعب: هقولك اسم بلد، ابعت عاصمتها. صح = نقطة.", "How to play: I name a country, send its capital. Correct = 1 point.")
-        "sticks" -> t(c, "كيف تلعب: فيه 21 عود. كل دور تاخد 1 أو 2 أو 3. اللي ياخد آخر عود يخسر. لو كسبت = 2 نقطة.", "How to play: 21 sticks. Take 1, 2 or 3 each turn. Whoever takes the last stick loses. Win = 2 points.")
-        "duel" -> t(c, "كيف تلعب: ابعت رقم من 1 لـ 10. البوت هيختار رقم. الأعلى يكسب والتعادل يخسّر الاتنين. كسب = نقطة.", "How to play: send a number 1 to 10. The bot picks too. Higher wins, a tie loses for both. Win = 1 point.")
-        "quiz" -> t(c, "كيف تلعب: أسئلة ورا بعض. جاوب بالنص أو برقم الاختيار (1 لـ 4). غلطة واحدة وتخلص. كل إجابة صح = نقطة.", "How to play: questions back to back. Answer with text or choice number (1 to 4). One mistake ends it. Each correct = 1 point.")
+        "guess" -> t(c,
+            hc("🎯 تخمين الرقم", "🎯 الهدف: تعرف الرقم اللي اخترته", "⌨️ ابعت تخمينك: رقم من 1 لـ 100", "💡 هقولك أكبر ولا أصغر", "🏆 المكسب: نقطة", "▶ ابدأ: !guess"),
+            hc("🎯 Number guess", "🎯 Goal: find my number", "⌨️ Send a guess: 1 to 100", "💡 I say higher or lower", "🏆 Reward: 1 point", "▶ Start: !guess"))
+        "rps" -> t(c,
+            hc("✊ حجر ورقة مقص", "🎯 الهدف: تكسب البوت", "⌨️ ابعت: حجر أو ورقة أو مقص", "🏆 المكسب: نقطة", "▶ ابدأ: !rps"),
+            hc("✊ Rock paper scissors", "🎯 Goal: beat the bot", "⌨️ Send: rock, paper or scissors", "🏆 Reward: 1 point", "▶ Start: !rps"))
+        "trivia" -> t(c,
+            hc("🧠 معلومات عامة", "🎯 الهدف: تجاوب سؤال", "⌨️ ابعت الإجابة بالنص", "🏆 المكسب: نقطة", "▶ ابدأ: !trivia"),
+            hc("🧠 Trivia", "🎯 Goal: answer the question", "⌨️ Send the answer as text", "🏆 Reward: 1 point", "▶ Start: !trivia"))
+        "emoji" -> t(c,
+            hc("😎 فك الإيموجي", "🎯 الهدف: تعرف المعنى", "⌨️ ابعت الكلمة المقصودة", "🏆 المكسب: نقطة", "▶ ابدأ: !emoji"),
+            hc("😎 Emoji riddle", "🎯 Goal: guess the meaning", "⌨️ Send the word", "🏆 Reward: 1 point", "▶ Start: !emoji"))
+        "scramble" -> t(c,
+            hc("🔤 حروف مبعثرة", "🎯 الهدف: ترتب الحروف", "⌨️ ابعت الكلمة الصح", "🏆 المكسب: نقطة", "▶ ابدأ: !scramble"),
+            hc("🔤 Scrambled word", "🎯 Goal: fix the letters", "⌨️ Send the right word", "🏆 Reward: 1 point", "▶ Start: !scramble"))
+        "math" -> t(c,
+            hc("➗ حساب سريع", "🎯 الهدف: تحل المسألة", "⌨️ ابعت الناتج رقم", "🏆 المكسب: نقطة", "▶ ابدأ: !math"),
+            hc("➗ Quick math", "🎯 Goal: solve the sum", "⌨️ Send the number", "🏆 Reward: 1 point", "▶ Start: !math"))
+        "tf" -> t(c,
+            hc("✅ صح ولا غلط", "🎯 الهدف: تحكم على الجملة", "⌨️ ابعت: صح أو غلط", "🏆 المكسب: نقطة", "▶ ابدأ: !truefalse"),
+            hc("✅ True or false", "🎯 Goal: judge the sentence", "⌨️ Send: true or false", "🏆 Reward: 1 point", "▶ Start: !truefalse"))
+        "wordchain" -> t(c,
+            hc("🔗 سلسلة كلمات", "🎯 الهدف: سلسلة متصلة", "⌨️ ابعت كلمة تبدأ بآخر حرف", "🏆 المكسب: نقطة", "▶ ابدأ: !wordchain"),
+            hc("🔗 Word chain", "🎯 Goal: keep the chain", "⌨️ Send a word starting with the last letter", "🏆 Reward: 1 point", "▶ Start: !wordchain"))
+        "xo" -> t(c,
+            hc("⭕ إكس أو", "🎯 الهدف: تغلب البوت", "⌨️ ابعت رقم الخانة من 1 لـ 9", "🏆 المكسب: نقطتين", "▶ ابدأ: !xo"),
+            hc("⭕ Tic tac toe", "🎯 Goal: beat the bot", "⌨️ Send a cell number 1 to 9", "🏆 Reward: 2 points", "▶ Start: !xo"))
+        "hangman" -> t(c,
+            hc("🪢 المشنقة", "🎯 الهدف: تعرف الكلمة المخفية", "⌨️ ابعت حرف واحد كل مرة", "❤️ عندك 6 أخطاء", "🏆 المكسب: 3 نقاط", "🇪🇬 عربي !hangman · 🇬🇧 إنجليزي !hangman en"),
+            hc("🪢 Hangman", "🎯 Goal: find the hidden word", "⌨️ Send one letter at a time", "❤️ 6 mistakes allowed", "🏆 Reward: 3 points", "🇬🇧 English !hangman en · 🇪🇬 Arabic !hangman ar"))
+        "riddle" -> t(c,
+            hc("🧩 لغز", "🎯 الهدف: تحل اللغز", "⌨️ ابعت الإجابة", "🏆 المكسب: نقطتين", "▶ ابدأ: !riddle"),
+            hc("🧩 Riddle", "🎯 Goal: solve it", "⌨️ Send the answer", "🏆 Reward: 2 points", "▶ Start: !riddle"))
+        "hilo" -> t(c,
+            hc("🔢 أعلى أو أقل", "🎯 الهدف: تتوقع الرقم الجاي", "⌨️ ابعت: أعلى أو أقل", "💥 غلطة واحدة تخلص", "🏆 المكسب: نقطة لكل توقع صح", "▶ ابدأ: !hilo"),
+            hc("🔢 Higher or lower", "🎯 Goal: predict the next number", "⌨️ Send: higher or lower", "💥 One miss ends it", "🏆 Reward: 1 point per correct guess", "▶ Start: !hilo"))
+        "seq" -> t(c,
+            hc("📈 المتتالية", "🎯 الهدف: تكمل النمط", "⌨️ ابعت الرقم الجاي", "🏆 المكسب: نقطتين", "▶ ابدأ: !seq"),
+            hc("📈 Sequence", "🎯 Goal: complete the pattern", "⌨️ Send the next number", "🏆 Reward: 2 points", "▶ Start: !seq"))
+        "capital" -> t(c,
+            hc("🌍 العواصم", "🎯 الهدف: تعرف العاصمة", "⌨️ ابعت اسم العاصمة", "🏆 المكسب: نقطة", "▶ ابدأ: !capital"),
+            hc("🌍 Capitals", "🎯 Goal: name the capital", "⌨️ Send the capital", "🏆 Reward: 1 point", "▶ Start: !capital"))
+        "sticks" -> t(c,
+            hc("🪵 21 عود", "🎯 الهدف: البوت ياخد آخر عود", "⌨️ خد 1 أو 2 أو 3 كل دور", "🏆 المكسب: نقطتين", "▶ ابدأ: !sticks"),
+            hc("🪵 21 sticks", "🎯 Goal: make the bot take the last stick", "⌨️ Take 1, 2 or 3 each turn", "🏆 Reward: 2 points", "▶ Start: !sticks"))
+        "duel" -> t(c,
+            hc("⚔️ مبارزة أرقام", "🎯 الهدف: رقمك أكبر من رقم البوت", "⌨️ ابعت رقم من 1 لـ 10", "🏆 المكسب: نقطة", "▶ ابدأ: !duel"),
+            hc("⚔️ Number duel", "🎯 Goal: beat the bot's number", "⌨️ Send a number 1 to 10", "🏆 Reward: 1 point", "▶ Start: !duel"))
+        "quiz" -> t(c,
+            hc("🧠 أسئلة ورا بعض", "🎯 الهدف: أطول سلسلة إجابات صح", "⌨️ ابعت رقم الاختيار أو النص", "💥 غلطة واحدة توقف", "🏆 المكسب: نقطة لكل إجابة", "▶ ابدأ: !quiz"),
+            hc("🧠 Quiz streak", "🎯 Goal: longest correct run", "⌨️ Send the choice number or the text", "💥 One miss ends it", "🏆 Reward: 1 point per answer", "▶ Start: !quiz"))
         else -> null
     }
 
