@@ -29,12 +29,13 @@ fun PlayTestScreen(c: Context) {
     val listState = rememberLazyListState()
     val quick = listOf("!games", "!howto hangman", "!hangman", "!riddle", "!hilo", "!seq", "!capital", "!party help", "!mafia help", "!profile", "!top", "!daily", "!truth", "!joke")
 
+    val noReply = tr("(مفيش رد: ده مش أمر لعبة ومفيش لعبة شغالة)", "(no reply: not a game command and no game is running)")
     fun send(text: String) {
         val t = text.trim()
         if (t.isEmpty()) return
         msgs.add(Msg(true, t))
         val reply = try { GameEngine.handle(c, player.trim().ifEmpty { "Me" }, t) } catch (e: Exception) { "⚠️ " + (e.message ?: "error") }
-        msgs.add(Msg(false, reply ?: tr("(مفيش رد: ده مش أمر لعبة ومفيش لعبة شغالة)", "(no reply: not a game command and no game is running)")))
+        msgs.add(Msg(false, reply ?: noReply))
     }
 
     LaunchedEffect(msgs.size) { if (msgs.isNotEmpty()) listState.animateScrollToItem(msgs.size - 1) }
