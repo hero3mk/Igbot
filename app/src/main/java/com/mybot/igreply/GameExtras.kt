@@ -393,7 +393,7 @@ object GameExtras {
             "!a" -> partyAnswer(c, sender, rest)?.let { return it }
         }
 
-        if (cmd.startsWith("!") && cmd !in cmds && !GamePack.isCmd(cmd) && !Tools.isCmd(cmd) && !Economy.isCmd(cmd) && st != null) putState(c, sender, null)
+        if (cmd.startsWith("!") && cmd !in cmds && !GamePack.isCmd(cmd) && !Tools.isCmd(cmd) && !Economy.isCmd(cmd) && !Mine.isCmd(cmd) && st != null) putState(c, sender, null)
 
         when (cmd) {
             "!truth" -> return "🫣 " + pick(c, truths)

@@ -65,7 +65,8 @@ fun ReplixApp(c: Context, tick: Int) {
         Triple("🏆", "المتصدرين", "Leaderboard"),
         Triple("🏠", "الرئيسية", "Home"),
         Triple("ℹ️", "عن التطبيق", "About"),
-        Triple("🎨", "المظهر والثيمات", "Appearance & themes")
+        Triple("🎨", "المظهر والثيمات", "Appearance & themes"),
+        Triple("✍️", "محتواي", "My content")
     )
 
     CompositionLocalProvider(
@@ -151,6 +152,7 @@ fun ReplixApp(c: Context, tick: Int) {
                                 11 -> LeaderboardScreen(c)
                                 12 -> HomeScreen(c, tick) { screen = it }
                                 14 -> AppearanceScreen(c)
+                                15 -> MineScreen(c)
                                 else -> AboutScreen()
                             }
                         }
