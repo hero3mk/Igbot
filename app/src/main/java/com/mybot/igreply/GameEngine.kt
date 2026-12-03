@@ -21,10 +21,23 @@ object GameEngine {
     private fun save(c:Context,o:JSONObject)=Store.setS(c,STATE_KEY,o.toString())
     private fun state(c:Context,s:String)=states(c).optJSONObject(s)
     private fun putState(c:Context,s:String,o:JSONObject?) { val all=states(c); if(o==null) all.remove(s) else all.put(s,o); save(c,all) }
-    private fun addPoint(c:Context,s:String,n:Int=1){val a=scores(c);a.put(s,a.optInt(s,0)+n);Store.setS(c,SCORE_KEY,a.toString())}
+    private fun addPoint(c:Context,s:String,n:Int=1){
+        // a chat name is not a player: never store points under a group title
+        if(Users.isGroupTitle(c,s)) return
+        val k=Users.key(c,s)
+        val a=scores(c);a.put(k,a.optInt(k,0)+n);Store.setS(c,SCORE_KEY,a.toString())
+    }
+    /** Move points saved under an old display name or nickname to the registered username. */
+    fun mergeScore(c:Context,from:String,to:String):Int{
+        val a=scores(c);val fk=from.trim();val tk=to.trim()
+        if(fk.equals(tk,true)) return 0
+        val v=a.optInt(fk,0)
+        if(v==0){ if(a.has(fk)) a.remove(fk); Store.setS(c,SCORE_KEY,a.toString()); return 0 }
+        a.put(tk,a.optInt(tk,0)+v);a.remove(fk);Store.setS(c,SCORE_KEY,a.toString());return v
+    }
     fun addScore(c:Context,s:String,n:Int)=addPoint(c,s,n)
     fun totalScore(c:Context)=scores(c).optInt("__total",0)
-    fun score(c:Context,sender:String)=scores(c).optInt(sender,0)
+    fun score(c:Context,sender:String)=scores(c).optInt(Users.key(c,sender),0)
     fun enabled(c:Context)=Store.getB(c,"gamesOn",true)
 
     private val starters=mapOf("!guess" to "guess","!rps" to "rps","!trivia" to "trivia","!emoji" to "emoji","!scramble" to "scramble","!math" to "math","!truefalse" to "tf","!tf" to "tf","!wordchain" to "wordchain","!xo" to "xo")

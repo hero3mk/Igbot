@@ -125,7 +125,7 @@ fun HomeScreen(c: Context, tick: Int, go: (Int) -> Unit) {
                 Title(tr("المتصدرين 🏆", "Leaderboard 🏆"))
                 if (players.isEmpty()) Hint(tr("لسه مفيش نقاط. ابعت !games.", "No points yet. Send !games."))
                 players.take(3).forEachIndexed { i, e ->
-                    Text(listOf("🥇", "🥈", "🥉")[i] + " " + (if (e.key.startsWith("@")) e.key else "@" + e.key) + " — ${e.value}")
+                    Text(listOf("🥇", "🥈", "🥉")[i] + " " + Users.at(c, e.key) + " — ${e.value}")
                 }
                 OutlinedButton({ go(11) }) { Text(tr("كل الترتيب", "Full ranking")) }
             }

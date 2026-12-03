@@ -89,6 +89,7 @@ class ReplyService : NotificationListenerService() {
         val fresh = msgs.filter { set.add(it.stamp.toString() + "|" + it.text.hashCode()) }
         while (set.size > 120) set.remove(set.first())
         if (fresh.isEmpty()) return
+        if (isGroup) Users.noteGroup(this, title)
         if (action == null) Store.bumpMany(this, "notifNoAction", "notifNoAction_" + Store.today())
         // a flood in a big group can carry a long bundle; answer the newest few and drop the stale ones
         fresh.takeLast(3).forEach { m ->

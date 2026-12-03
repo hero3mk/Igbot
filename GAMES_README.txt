@@ -11,7 +11,10 @@ Menu and points
   !game stop        stop the running game
   !score            my points
   !profile          my points, level, rank, daily streak
-  !top              leaderboard (@handle)
+  !top              leaderboard (@username)
+  !me USERNAME      register your Instagram username once, so the leaderboard,
+                    your profile and group mentions use @username instead of the
+                    display name Instagram sends. !me shows it, !me reset clears it.
   !daily            daily bonus, grows with the streak
 
 Solo games
@@ -45,8 +48,11 @@ How it works
 - State and scores live in SharedPreferences on this device.
 - The player name comes from the notification's own message data
   (sender / sender_person), with a "Name: text" fallback for groups. That makes
-  points per person instead of per chat. Instagram only gives a display name, so
-  @name in the leaderboard becomes a real mention only when it matches a username.
+  points per person instead of per chat.
+- Instagram only sends the display name in a notification, never the username.
+  Each player registers once with !me USERNAME and the bot stores that mapping on
+  the phone, so the leaderboard, !profile and group results show and mention the
+  real @username. Players who never registered keep showing their display name.
 - Replying is done by injecting text into Instagram's own reply action on the
   notification. If Instagram posts a notification without that action, or only a
   group summary, no app can reply to it. The home screen shows the last
