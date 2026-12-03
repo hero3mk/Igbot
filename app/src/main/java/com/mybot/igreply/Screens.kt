@@ -333,15 +333,17 @@ fun AboutScreen() {
         item {
             AppCard {
                 Text("Replix", fontSize = 26.sp, fontWeight = FontWeight.Bold)
-                Hint("Smart Auto Reply Assistant — v2.0")
+                Hint("Smart Auto Reply Assistant — v2.1")
                 Text(tr("تطبيق مجاني بالكامل، من غير إعلانات أو اشتراكات.", "Completely free, no ads and no subscriptions."))
             }
         }
         item {
             AppCard {
                 Title(tr("حدود مهمة", "Important limits"))
-                Text(tr("Replix بيرد من خلال إشعارات إنستجرام. مش كل الرسائل (صور، وسائط، بعض المحادثات) بيكون ليها زرار رد في الإشعار، ودي مش هينفع يترد عليها.",
-                    "Replix replies through Instagram notifications. Some messages (media, some chats) have no reply button in the notification and cannot be answered."))
+                Text(tr("Replix بيرد من خلال إشعارات إنستجرام. مش كل الرسائل (صور، وسائط، بعض المحادثات والجروبات الكبيرة) بيكون ليها زرار رد في الإشعار، ودي مش هينفع يترد عليها.",
+                    "Replix replies through Instagram notifications. Some messages (media, some chats and busy groups) have no reply button in the notification and cannot be answered."))
+                Text(tr("الشاشة الرئيسية بتوريك آخر إشعار: جروب ولا خاص، وفيه زرار رد ولا لأ. لو الزرار مش موجود، المشكلة من إنستجرام مش من التطبيق.",
+                    "The home screen shows the last notification: group or direct, and whether it had a reply button. If there is no button, the limit is Instagram's, not the app's."))
                 Text(tr("لو إنستجرام غيّر شكل الإشعارات، ممكن الأمر يحتاج تحديث.", "If Instagram changes its notifications, an update may be needed."))
                 Text(tr("الرد الكتير جدًا ممكن يخلّي إنستجرام يقيّد الحساب، فاستخدم تأخير ومهلة معقولين.",
                     "Replying very often may get your account restricted, so use sensible delays."))
