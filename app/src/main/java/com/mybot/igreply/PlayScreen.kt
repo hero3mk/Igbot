@@ -27,7 +27,7 @@ fun PlayTestScreen(c: Context) {
     var input by remember { mutableStateOf("") }
     val msgs = remember { mutableStateListOf<Msg>() }
     val listState = rememberLazyListState()
-    val quick = listOf("!games", "!howto hangman", "!hangman", "!riddle", "!hilo", "!seq", "!capital", "!party help", "!mafia help", "!profile", "!top", "!daily", "!truth", "!joke")
+    val quick = listOf("!games", "!howto hangman", "!hangman", "!riddle", "!hilo", "!seq", "!capital", "!party help", "!mafia help", "!profile", "!top", "!daily", "!truth", "!fact")
 
     val noReply = tr("(مفيش رد: ده مش أمر لعبة ومفيش لعبة شغالة)", "(no reply: not a game command and no game is running)")
     fun send(text: String) {

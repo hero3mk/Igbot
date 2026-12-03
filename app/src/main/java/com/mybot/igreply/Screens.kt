@@ -377,7 +377,7 @@ fun GamesScreen(c: Context) {
         "⚔️ Number Duel" to "!duel — مبارزة أرقام من 1 لـ 10",
         "🕵️ Mafia (group)" to "!mafia — مافيا جماعية، !mafia help للشرح",
         "🏁 Party Quiz (group)" to "!party — مسابقة جماعية، !party help للشرح",
-        "🫣 Truth / Dare / WYR" to "!truth • !dare • !wyr • !pick أ,ب,ج • !8ball • !joke • !fact",
+        "🫣 Truth / Dare / WYR" to "!truth • !dare • !wyr • !pick أ,ب,ج • !8ball • !fact",
         "🏆 Points" to "!score • !profile • !top • !daily — مستويات ومكافأة يومية • !howto لعبة — شرح"
     )
     LazyColumn(Modifier.fillMaxSize(), contentPadding = pad, verticalArrangement = gap) {

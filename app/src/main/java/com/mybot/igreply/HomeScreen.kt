@@ -28,6 +28,10 @@ fun HomeScreen(c: Context, tick: Int, go: (Int) -> Unit) {
     val recvToday = Store.getI(c, "recv_" + Store.today(), 0)
     val okToday = Store.lastDays(c, "ok_", 7).firstOrNull() ?: 0
     val players = GameExtras.allScores(c).entries.sortedByDescending { it.value }
+    val lastNotif = remember(tick) { Store.getS(c, "lastNotif", "").toLongOrNull() ?: 0L }
+    val replyable = remember(tick) { Store.getB(c, "replyable", false) }
+    val lastGroup = remember(tick) { Store.getB(c, "lastGroup", false) }
+    val noAction = remember(tick) { Store.getI(c, "notifNoAction_" + Store.today(), 0) }
     val tipsAr = listOf(
         "جرّب شاشة تجربة الألعاب عشان تلعب من غير إنستجرام.",
         "اكتب !howto اسم_اللعبة في الدايركت عشان تشرحها للاعبين.",
@@ -82,6 +86,24 @@ fun HomeScreen(c: Context, tick: Int, go: (Int) -> Unit) {
             }
         }
         item {
+            FadeIn(135) {
+            AppCard(borderColor = if (lastNotif > 0L && !replyable) ErrRed else MaterialTheme.colorScheme.outline) {
+                Title(tr("آخر إشعار من إنستجرام", "Last Instagram notification"))
+                if (lastNotif == 0L) {
+                    Hint(tr("لسه مفيش إشعارات. ابعت رسالة للبوت على إنستجرام الأول.", "No notifications yet. Message the bot on Instagram first."))
+                } else {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                        Stat(if (lastGroup) tr("جروب", "group") else tr("خاص", "direct"), tr("نوع المحادثة", "Chat type"))
+                        Stat(if (replyable) "✅" else "❌", tr("زر رد سريع", "Quick reply"))
+                        Stat(noAction.toString(), tr("من غير زر", "No button"))
+                    }
+                    Hint(tr("آخر إشعار: " + ago(lastNotif), "Last seen: " + ago(lastNotif)))
+                    if (!replyable) Hint(tr("لو الرقم «من غير زر» بيزيد والرد مش بيشتغل، يبقى إنستجرام هو اللي مش باعت زر رد سريع مع الإشعار. مفيش تطبيق يقدر يرد من غير الزر ده، وده حد من إنستجرام مش من Replix.", "If \"no button\" keeps growing while replies fail, Instagram is posting that notification without a quick-reply button. No app can answer without it: that is an Instagram limit, not Replix."))
+                }
+            }
+            }
+        }
+        item {
             FadeIn(180) {
             AppCard {
                 Title(tr("ابدأ من هنا", "Quick start"))
@@ -102,12 +124,25 @@ fun HomeScreen(c: Context, tick: Int, go: (Int) -> Unit) {
             AppCard {
                 Title(tr("المتصدرين 🏆", "Leaderboard 🏆"))
                 if (players.isEmpty()) Hint(tr("لسه مفيش نقاط. ابعت !games.", "No points yet. Send !games."))
-                players.take(3).forEachIndexed { i, e -> Text(listOf("🥇", "🥈", "🥉")[i] + " ${e.key}: ${e.value}") }
+                players.take(3).forEachIndexed { i, e ->
+                    Text(listOf("🥇", "🥈", "🥉")[i] + " " + (if (e.key.startsWith("@")) e.key else "@" + e.key) + " — ${e.value}")
+                }
                 OutlinedButton({ go(11) }) { Text(tr("كل الترتيب", "Full ranking")) }
             }
             }
         }
         item { AppCard { Title(tr("💡 نصيحة", "💡 Tip")); Text(tip) } }
+    }
+}
+
+/** "قبل 3 دقايق" / "3 min ago" for the last-notification line. */
+private fun ago(ms: Long): String {
+    val mins = ((System.currentTimeMillis() - ms) / 60000L).coerceAtLeast(0L)
+    return when {
+        mins < 1 -> "الآن"
+        mins < 60 -> "$mins د"
+        mins < 1440 -> "${mins / 60} س"
+        else -> "${mins / 1440} يوم"
     }
 }
 

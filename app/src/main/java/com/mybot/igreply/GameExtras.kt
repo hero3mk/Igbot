@@ -30,6 +30,9 @@ object GameExtras {
 
     fun level(points: Int) = 1 + sqrt(points / 2.0).toInt()
 
+    /** The leaderboard shows a handle so Instagram can turn it into a mention. */
+    private fun at(name: String) = if (name.startsWith("@") || name.isBlank()) name else "@" + name.trim()
+
     fun title(c: Context, lvl: Int) = when {
         lvl >= 12 -> t(c, "أسطورة 👑", "Legend 👑")
         lvl >= 8 -> t(c, "محترف 🔥", "Pro 🔥")
@@ -46,8 +49,8 @@ object GameExtras {
         val rank = all.values.count { it > p } + 1
         val streak = daily(c).optJSONObject(sender)?.optInt("streak", 0) ?: 0
         return t(c,
-            "👤 $sender\n🏆 النقاط: $p\n📈 المستوى: $lvl (${title(c, lvl)})\n⬆️ باقي $needed نقطة للمستوى الجاي\n🥇 ترتيبك: $rank من ${maxOf(all.size, 1)}\n🔥 أيام متتالية: $streak",
-            "👤 $sender\n🏆 Points: $p\n📈 Level: $lvl (${title(c, lvl)})\n⬆️ $needed points to the next level\n🥇 Rank: $rank of ${maxOf(all.size, 1)}\n🔥 Daily streak: $streak")
+            "👤 ${at(sender)}\n🏆 النقاط: $p\n📈 المستوى: $lvl (${title(c, lvl)})\n⬆️ باقي $needed نقطة للمستوى الجاي\n🥇 ترتيبك: $rank من ${maxOf(all.size, 1)}\n🔥 أيام متتالية: $streak",
+            "👤 ${at(sender)}\n🏆 Points: $p\n📈 Level: $lvl (${title(c, lvl)})\n⬆️ $needed points to the next level\n🥇 Rank: $rank of ${maxOf(all.size, 1)}\n🔥 Daily streak: $streak")
     }
 
     private fun top(c: Context): String {
@@ -55,7 +58,7 @@ object GameExtras {
         if (l.isEmpty()) return t(c, "لسه مفيش نقاط. ابعت !games وابدأ.", "No points yet. Send !games to start.")
         val medals = listOf("🥇", "🥈", "🥉")
         return t(c, "🏆 المتصدرين\n", "🏆 Leaderboard\n") + l.mapIndexed { i, e ->
-            "${medals.getOrElse(i) { "${i + 1}." }} ${e.key}: ${e.value} (Lv ${level(e.value)})"
+            "${medals.getOrElse(i) { "${i + 1}." }} ${at(e.key)} — ${e.value} (Lv ${level(e.value)})"
         }.joinToString("\n")
     }
 
@@ -88,7 +91,7 @@ object GameExtras {
             "👤 فردي:\n!guess خمن الرقم • !rps حجر ورقة مقص • !trivia معلومات • !emoji إيموجي • !scramble حروف مبعثرة • !math حساب • !truefalse صح/غلط • !wordchain سلسلة كلمات • !xo ضد البوت\n" +
             "!hangman المشنقة • !riddle ألغاز • !hilo أعلى أو أقل • !seq كمّل المتتالية • !capital عواصم • !quiz أسئلة ورا بعض • !sticks 21 عود • !duel مبارزة أرقام\n\n" +
             "👥 جماعي:\n!mafia مافيا (!mafia help للشرح)\n!party مسابقة جماعية (!party help)\n!truth صراحة • !dare جرأة • !wyr تفضل إيه • !pick أ,ب,ج\n\n" +
-            "🎲 سريع: !coin !dice !8ball سؤال !joke !fact\n\n" +
+            "🎲 سريع: !coin !dice !8ball سؤال !fact\n\n" +
             "🏆 النقاط: !score !profile !top !daily\n" +
             "ℹ️ شرح أي لعبة: !howto اسم_اللعبة (مثال: !howto hangman)\n" +
             "⛔ إنهاء اللعبة: !game stop",
@@ -96,7 +99,7 @@ object GameExtras {
             "👤 Solo:\n!guess number • !rps • !trivia • !emoji • !scramble • !math • !truefalse • !wordchain • !xo\n" +
             "!hangman • !riddle • !hilo higher/lower • !seq next number • !capital • !quiz streak • !sticks 21 sticks • !duel number duel\n\n" +
             "👥 Group:\n!mafia (!mafia help)\n!party quiz battle (!party help)\n!truth • !dare • !wyr • !pick a,b,c\n\n" +
-            "🎲 Quick: !coin !dice !8ball question !joke !fact\n\n" +
+            "🎲 Quick: !coin !dice !8ball question !fact\n\n" +
             "🏆 Points: !score !profile !top !daily\n" +
             "ℹ️ How to play: !howto game (example: !howto hangman)\n" +
             "⛔ Stop a game: !game stop")
@@ -111,7 +114,7 @@ object GameExtras {
         "tf" -> t(c, "كيف تلعب: ابعت صح أو غلط. صح = نقطة.", "How to play: send true or false. Correct = 1 point.")
         "wordchain" -> t(c, "كيف تلعب: ابعت كلمة، والكلمة اللي بعدها لازم تبدأ بآخر حرف.", "How to play: send a word, the next word must start with the last letter.")
         "xo" -> t(c, "كيف تلعب: إنت X والبوت O. ابعت رقم الخانة من 1 لـ 9. لو كسبت تاخد نقطتين.", "How to play: you are X, bot is O. Send a cell number 1 to 9. Win = 2 points.")
-        "hangman" -> t(c, "كيف تلعب: فيه كلمة مخفية. ابعت حرف واحد في كل مرة. عندك 6 أخطاء بس. تكسب = 3 نقاط.", "How to play: a hidden word. Send one letter at a time. 6 mistakes allowed. Win = 3 points.")
+        "hangman" -> t(c, "كيف تلعب: كلمة مخفية، ابعت حرف واحد كل مرة. عندك 6 أخطاء. تكسب = 3 نقاط.\nكلمة عربية: !hangman — كلمة إنجليزي: !hangman en", "How to play: a hidden word, one letter at a time. 6 mistakes. Win = 3 points.\nArabic word: !hangman ar — English word: !hangman en")
         "riddle" -> t(c, "كيف تلعب: هسألك لغز، ابعت الإجابة. صح = نقطتين.", "How to play: I ask a riddle, send your answer. Correct = 2 points.")
         "hilo" -> t(c, "كيف تلعب: هديك رقم من 1 لـ 100. قول الرقم الجاي أعلى ولا أقل (ابعت: أعلى أو أقل). كل تخمين صح = نقطة. غلطة واحدة وتخسر.", "How to play: I show a number 1 to 100. Say if the next is higher or lower (send: higher or lower). Each correct guess = 1 point. One mistake ends it.")
         "seq" -> t(c, "كيف تلعب: هديك أرقام متتالية، ابعت الرقم اللي بعدها. صح = نقطتين.", "How to play: I show a number sequence, send the next number. Correct = 2 points.")
@@ -163,17 +166,12 @@ object GameExtras {
         "ابعت ستيكر أو إيموجي مضحك للجروب.|Send a funny emoji to the group.",
         "اتكلم بلهجة تانية في 3 رسايل.|Write 3 messages in a different accent.",
         "غيّر صورتك لحاجة مضحكة ساعة.|Change your picture to something silly for an hour.",
-        "قول نكتة دلوقتي.|Tell a joke right now.",
         "ابعت أغنية بتحبها وقول ليه.|Send a song you love and say why.")
     private val wyrs0 = listOf(
         "تفضل تعيش في الشتا طول السنة ولا الصيف طول السنة؟|Live in winter all year or summer all year?",
         "تفضل تطير ولا تبقى مش مرئي؟|Be able to fly or be invisible?",
         "تفضل تسافر للماضي ولا للمستقبل؟|Travel to the past or the future?",
         "تفضل بيتزا طول عمرك ولا برجر طول عمرك؟|Eat pizza forever or burgers forever?")
-    private val jokes0 = listOf(
-        "ليه الكمبيوتر راح للدكتور؟ عشان عنده فيروس 🤒|Why did the computer go to the doctor? It had a virus 🤒",
-        "واحد سأل صاحبه: إيه أكتر حاجة بتخاف منها؟ قاله: الفاتورة 😅|A man was asked his biggest fear. He said: the bill 😅",
-        "ليه الدجاجة عدّت الشارع؟ عشان توصل للناحية التانية 🐔|Why did the chicken cross the road? To get to the other side 🐔")
     private val facts0 = listOf(
         "العسل مبيبوظش أبدًا 🍯|Honey never spoils 🍯",
         "الأخطبوط له 3 قلوب 🐙|An octopus has 3 hearts 🐙",
@@ -182,11 +180,13 @@ object GameExtras {
 
     private val riddles get() = riddles0 + GameBanks.riddles.map { Riddle(it[0], it[1], listOf(it[2], it[3])) }
     private val words get() = words0 + GameBanks.words
+    /** Hangman picks from the language the player asked for, so an Arabic round never serves an English word. */
+    private val arWords get() = words.filter { w -> w.any { it in '\u0600'..'\u06FF' } }
+    private val enWords get() = words.filter { w -> w.all { it.code < 128 } }
     private val caps get() = caps0 + GameBanks.caps.map { Cap(it[0], it[1], it[2], it[3]) }
     private val truths get() = truths0 + GameBanks.truths
     private val dares get() = dares0 + GameBanks.dares
     private val wyrs get() = wyrs0 + GameBanks.wyrs
-    private val jokes get() = jokes0 + GameBanks.jokes
     private val facts get() = facts0 + GameBanks.facts
     private val balls = listOf("أكيد ✅|Definitely ✅", "مش متأكد 🤔|Not sure 🤔", "لأ ❌|No ❌", "ممكن 😏|Maybe 😏", "اسأل تاني بعدين 🔮|Ask again later 🔮")
 
@@ -203,7 +203,7 @@ object GameExtras {
 
     private fun norm(s: String) = s.trim().lowercase().replace("أ", "ا").replace("إ", "ا").replace("آ", "ا").replace("ة", "ه").replace("ى", "ي")
 
-    private val cmds = setOf("!hangman", "!sticks", "!duel", "!quiz", "!riddle", "!hilo", "!seq", "!capital", "!truth", "!dare", "!wyr", "!pick", "!8ball", "!joke", "!fact",
+    private val cmds = setOf("!hangman", "!sticks", "!duel", "!quiz", "!riddle", "!hilo", "!seq", "!capital", "!truth", "!dare", "!wyr", "!pick", "!8ball", "!fact",
         "!profile", "!top", "!daily", "!score", "!howto", "!games", "!game", "!party", "!pjoin", "!pstart", "!pstatus", "!a", "!mafia", "!join", "!start", "!role",
         "!kill", "!save", "!check", "!vote", "!status", "!coin", "!dice")
 
@@ -236,7 +236,6 @@ object GameExtras {
             "!truth" -> return "🫣 " + pick(c, truths)
             "!dare" -> return "😈 " + pick(c, dares)
             "!wyr" -> return "🤔 " + pick(c, wyrs)
-            "!joke" -> return "😂 " + pick(c, jokes)
             "!fact" -> return "💡 " + pick(c, facts)
             "!8ball" -> return "🔮 " + pick(c, balls)
             "!pick" -> {
@@ -245,9 +244,16 @@ object GameExtras {
                 else "🎯 " + opts.random()
             }
             "!hangman" -> {
-                val w = words.random()
-                putState(c, sender, JSONObject().put("type", "hangman").put("w", w).put("g", "").put("wrong", 0))
-                return intro(c, "hangman") + "\n\n" + hangView(c, JSONObject().put("w", w).put("g", "").put("wrong", 0))
+                // the word language is explicit: !hangman ar / !hangman en, otherwise the app language
+                val want = when (rest.lowercase()) {
+                    "en", "english", "انجليزي", "إنجليزي", "انجليزى" -> "en"
+                    "ar", "arabic", "عربي", "عربى" -> "ar"
+                    else -> lang(c)
+                }
+                val w = (if (want == "en") enWords else arWords).random()
+                val st = JSONObject().put("type", "hangman").put("w", w).put("g", "").put("wrong", 0).put("lg", want)
+                putState(c, sender, st)
+                return intro(c, "hangman") + "\n\n" + hangView(c, st)
             }
             "!riddle" -> {
                 val i = Random.nextInt(riddles.size); val r = riddles[i]
@@ -300,8 +306,14 @@ object GameExtras {
 
     private fun hangView(c: Context, st: JSONObject): String {
         val w = st.getString("w"); val g = st.optString("g")
+        val en = st.optString("lg", lang(c)) == "en"
         val shown = w.map { ch -> if (g.any { norm(it.toString()) == norm(ch.toString()) }) ch else '_' }.joinToString(" ")
-        return "🪢 $shown\n" + t(c, "الأخطاء: ", "Mistakes: ") + "${st.optInt("wrong")}/6" + (if (g.isNotEmpty()) "\n" + t(c, "الحروف: ", "Letters: ") + g.toList().joinToString(" ") else "")
+        // say which language the hidden word is in, and how long it is, so nobody guesses the wrong alphabet
+        val head = if (en) "🪢 Hangman · English word 🇬🇧 (${w.length} letters)"
+        else "🪢 المشنقة · كلمة عربية 🇪🇬 (${w.length} حروف)"
+        val body = "🪢 $shown"
+        return head + "\n" + body + "\n" + t(c, "الأخطاء: ", "Mistakes: ") + "${st.optInt("wrong")}/6" +
+            (if (g.isNotEmpty()) "\n" + t(c, "الحروف: ", "Letters: ") + g.toList().joinToString(" ") else "")
     }
 
     private fun playState(c: Context, sender: String, st: JSONObject, text: String): String? {
@@ -462,7 +474,7 @@ object GameExtras {
             p.put("phase", "over")
             val rank = lst(p.optJSONArray("players")).sortedByDescending { pts.optInt(it, 0) }
             rank.forEach { GameEngine.addScore(c, it, pts.optInt(it, 0)) }
-            msg += "\n🏆 " + t(c, "النتيجة النهائية (النقاط اتضافت لرصيدكم)\n", "Final scores (added to your points)\n") + rank.joinToString("\n") { "$it: ${pts.optInt(it, 0)}" }
+            msg += "\n🏆 " + t(c, "النتيجة النهائية (النقاط اتضافت لرصيدكم)\n", "Final scores (added to your points)\n") + rank.joinToString("\n") { "${at(it)} — ${pts.optInt(it, 0)}" }
         } else {
             p.put("round", round + 1); newQuestion(c, p)
             msg += "\n" + t(c, "السؤال ${round + 1}/5:\n", "Question ${round + 1}/5:\n") + p.getString("q")
@@ -475,7 +487,7 @@ object GameExtras {
         val all = parties(c)
         val k = if (all.has(code)) code else partyOf(all, sender) ?: return t(c, "ابعت !pstatus والكود.", "Send !pstatus with the code.")
         val p = all.getJSONObject(k); val pts = p.getJSONObject("pts")
-        val board = lst(p.optJSONArray("players")).sortedByDescending { pts.optInt(it, 0) }.joinToString("\n") { "$it: ${pts.optInt(it, 0)}" }
+        val board = lst(p.optJSONArray("players")).sortedByDescending { pts.optInt(it, 0) }.joinToString("\n") { "${at(it)} — ${pts.optInt(it, 0)}" }
         return when (p.optString("phase")) {
             "lobby" -> "🏁 $k\n" + t(c, "في انتظار اللاعبين:\n", "Waiting for players:\n") + board
             "over" -> "🏁 $k\n" + p.optString("ann")
