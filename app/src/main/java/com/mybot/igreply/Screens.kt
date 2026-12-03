@@ -383,7 +383,7 @@ fun AboutScreen() {
         item {
             AppCard {
                 Text("Replix", fontSize = 26.sp, fontWeight = FontWeight.Bold)
-                Hint("Smart Auto Reply Assistant — v2.2")
+                Hint("Smart Auto Reply Assistant — v2.3")
                 Text(tr("تطبيق مجاني بالكامل، من غير إعلانات أو اشتراكات.", "Completely free, no ads and no subscriptions."))
             }
         }
@@ -504,7 +504,7 @@ fun GamesScreen(c: Context) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = pad, verticalArrangement = gap) {
         item {
             AppCard {
-                Title(tr("🎮 مركز الألعاب", "🎮 Games hub"))
+                Title(tr("🎮 الألعاب", "🎮 Games"))
                 Text(tr("الألعاب بتشتغل من رسائل إنستجرام. كل لعبة ليها نقاط ومستوى محفوظين على التليفون. دوس «نسخ» وابعت الأمر في الدايركت.",
                     "Games run through Instagram DMs. Every game has points and a level stored on this phone. Tap Copy and paste the command in the chat."))
                 SwitchRow(tr("تشغيل الألعاب", "Enable games"), on) { on = it; Store.setB(c, "gamesOn", it) }
