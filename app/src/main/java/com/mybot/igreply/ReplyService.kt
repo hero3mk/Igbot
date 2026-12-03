@@ -109,6 +109,22 @@ class ReplyService : NotificationListenerService() {
         return sender to text
     }
 
+    /** Snooze and quiet hours: nothing is answered while either one is on. */
+    private fun pausedNow(): Boolean {
+        val now = System.currentTimeMillis()
+        val snooze = Store.getS(this, "snoozeUntil", "0").toLongOrNull() ?: 0L
+        if (snooze > now) return true
+        if (!Store.getB(this, "quietOn", false)) return false
+        val from = Store.getI(this, "quietFrom", 23 * 60)
+        val to = Store.getI(this, "quietTo", 7 * 60)
+        val cal = java.util.Calendar.getInstance()
+        val m = cal.get(java.util.Calendar.HOUR_OF_DAY) * 60 + cal.get(java.util.Calendar.MINUTE)
+        return if (from <= to) m >= from && m < to else m >= from || m < to
+    }
+
+    /** Reply speed setting: 0 fast, 1 normal, 2 relaxed. */
+    private fun speedFactor(): Double = when (Store.getI(this, "speed", 1)) { 0 -> 0.5; 2 -> 2.0; else -> 1.0 }
+
     private fun delayOf(r: Rule): Int =
         if (r.maxDelay > r.minDelay) Random.nextInt(r.minDelay, r.maxDelay + 1) else r.minDelay
 
@@ -117,6 +133,9 @@ class ReplyService : NotificationListenerService() {
         val isNew = !Store.seenHas(this, sender)
         Store.seenAdd(this, sender)
         if (Engine.contactMatch(Store.getS(this, "ignoredGlobal", ""), sender)) return
+        if (pausedNow()) return
+        if (Engine.contactMatch(Store.getS(this, "muteChats", ""), sender) ||
+            Engine.contactMatch(Store.getS(this, "muteChats", ""), conv)) return
 
         val now = System.currentTimeMillis()
         recentSent.entries.removeAll { now - it.value > 300_000L }
@@ -161,7 +180,7 @@ class ReplyService : NotificationListenerService() {
         val byId = rules.associateBy { it.id }
         val visited = HashSet<String>()
         var cur: Rule? = first
-        var t = delayOf(first) * 1000L
+        var t = (delayOf(first) * 1000.0 * speedFactor()).toLong()
         while (cur != null && visited.size < 8 && visited.add(cur.id)) {
             val rule: Rule = cur
             val label = rule.name.ifBlank { rule.keywords.take(20) }
@@ -169,10 +188,10 @@ class ReplyService : NotificationListenerService() {
             rs.forEachIndexed { i, rep ->
                 schedule(action, rep, sender, text, label, rule.id, now, t + i * 900L, isGroup)
             }
-            t += rs.size * 900L
+            t += (rs.size * 900L * speedFactor()).toLong()
             val next = if (rule.gotoRule.isNotEmpty()) byId[rule.gotoRule] else null
             cur = if (next != null && next.enabled) next else null
-            if (cur != null) t += delayOf(cur) * 1000L
+            if (cur != null) t += (delayOf(cur) * 1000.0 * speedFactor()).toLong()
         }
     }
 

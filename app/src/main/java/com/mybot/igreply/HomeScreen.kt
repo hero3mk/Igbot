@@ -131,6 +131,19 @@ fun HomeScreen(c: Context, tick: Int, go: (Int) -> Unit) {
             }
             }
         }
+        item {
+            AppCard {
+                Title(tr("⏸ إيقاف مؤقت", "⏸ Snooze"))
+                val left = (Store.getS(c, "snoozeUntil", "0").toLongOrNull() ?: 0L) - System.currentTimeMillis()
+                if (left > 0) Text(tr("البوت واقف دلوقتي. فاضل ${(left / 60000) + 1} دقيقة.", "Replies are paused. ${(left / 60000) + 1} minutes left."))
+                else Hint(tr("اقفله شوية من غير ما تقفل التطبيق.", "Pause replies for a while without turning the app off."))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Pill(tr("نص ساعة", "30 min"), false) { Store.setS(c, "snoozeUntil", (System.currentTimeMillis() + 30 * 60000L).toString()) }
+                    Pill(tr("ساعتين", "2 hours"), false) { Store.setS(c, "snoozeUntil", (System.currentTimeMillis() + 120 * 60000L).toString()) }
+                    Pill(tr("تشغيل", "Resume"), false) { Store.setS(c, "snoozeUntil", "0") }
+                }
+            }
+        }
         item { AppCard { Title(tr("💡 نصيحة", "💡 Tip")); Text(tip) } }
     }
 }
