@@ -32,6 +32,7 @@ object GameEngine {
         if(!enabled(c)) return null
         GameExtras.handle(c,sender,message)?.let { return it }
         GamePack.handle(c,sender,conv,message)?.let { return it }
+        Tools.handle(c,sender,message)?.let { return it }
         val reply=handleCore(c,sender,message) ?: return null
         val l=message.trim().lowercase().removeSuffix(" start").removeSuffix(" new")
         val key=starters[l]
