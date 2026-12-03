@@ -45,6 +45,7 @@ object GameEngine {
     private val starters=mapOf("!guess" to "guess","!rps" to "rps","!trivia" to "trivia","!emoji" to "emoji","!scramble" to "scramble","!math" to "math","!truefalse" to "tf","!tf" to "tf","!wordchain" to "wordchain","!xo" to "xo")
     fun handle(c:Context,sender:String,message:String,conv:String=sender):String? {
         if(!enabled(c)) return null
+        Mine.handle(c,sender,conv,message)?.let { return it }
         Economy.handle(c,sender,conv,message)?.let { return it }
         GameExtras.handle(c,sender,message)?.let { return it }
         GamePack.handle(c,sender,conv,message)?.let { return it }
