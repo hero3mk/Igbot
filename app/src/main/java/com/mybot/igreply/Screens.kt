@@ -301,6 +301,21 @@ fun SettingsScreen(c: Context, lang: String, onLang: (String) -> Unit, go: (Int)
         }
         item {
             AppCard {
+                Title(tr("حسابات المطور", "Developer handles"))
+                var ig by remember { mutableStateOf(Store.getS(c, "devIg", "uv.rs")) }
+                var tt by remember { mutableStateOf(Store.getS(c, "devTt", ig)) }
+                var dc by remember { mutableStateOf(Store.getS(c, "devDc", "okv_")) }
+                OutlinedTextField(ig, { ig = it; Store.setS(c, "devIg", it) }, Modifier.fillMaxWidth(),
+                    label = { Text(tr("إنستجرام", "Instagram")) }, singleLine = true)
+                OutlinedTextField(tt, { tt = it; Store.setS(c, "devTt", it) }, Modifier.fillMaxWidth(),
+                    label = { Text(tr("تيك توك", "TikTok")) }, singleLine = true)
+                OutlinedTextField(dc, { dc = it; Store.setS(c, "devDc", it) }, Modifier.fillMaxWidth(),
+                    label = { Text(tr("ديسكورد", "Discord")) }, singleLine = true)
+                Hint(tr("دي الحسابات اللي بتظهر لما حد يبعت !dev. من غير @.", "These show when someone sends !dev. No @ needed."))
+            }
+        }
+        item {
+            AppCard {
                 Title(tr("الصلاحيات", "Permissions"))
                 Text(if (hasAccess(c)) tr("الوصول للإشعارات: مفعّل ✓", "Notification access: granted ✓")
                 else tr("الوصول للإشعارات: غير مفعّل", "Notification access: not granted"),
@@ -379,12 +394,25 @@ fun AutomationScreen(c: Context) {
 // ============================ About ============================
 @Composable
 fun AboutScreen() {
+    val c = androidx.compose.ui.platform.LocalContext.current
     LazyColumn(Modifier.fillMaxSize(), contentPadding = pad, verticalArrangement = gap) {
         item {
             AppCard {
                 Text("Replix", fontSize = 26.sp, fontWeight = FontWeight.Bold)
-                Hint("Smart Auto Reply Assistant — v2.4")
+                Hint("Smart Auto Reply Assistant — v2.5")
                 Text(tr("تطبيق مجاني بالكامل، من غير إعلانات أو اشتراكات.", "Completely free, no ads and no subscriptions."))
+            }
+        }
+        item {
+            AppCard {
+                Title(tr("👨‍💻 المطور", "👨‍💻 Developer"))
+                val ig = Store.getS(c, "devIg", "uv.rs")
+                val tt = Store.getS(c, "devTt", ig)
+                val dc = Store.getS(c, "devDc", "okv_")
+                Text(tr("إنستجرام: ", "Instagram: ") + "@$ig")
+                Text(tr("تيك توك: ", "TikTok: ") + "@$tt")
+                Text(tr("ديسكورد: ", "Discord: ") + dc)
+                Hint(tr("تقدر تعدّل الحسابات من الإعدادات.", "You can edit these handles in Settings."))
             }
         }
         item {
@@ -474,7 +502,8 @@ fun GamesScreen(c: Context) {
         GameRow("🤔", "تفضل إيه", "Would you rather", "!wyr"),
         GameRow("🎯", "اختار واحد", "Pick one", "!pick"),
         GameRow("📊", "تصويت الجروب", "Group poll", "!poll"),
-        GameRow("💣", "قنبلة الحروف", "Letter bomb", "!bomb")
+        GameRow("💣", "قنبلة الحروف", "Letter bomb", "!bomb"),
+        GameRow("⚔️", "تحدي لاعب على نقاط", "Challenge a player", "!challenge @name")
     )
     val quick = listOf(
         GameRow("🪙", "رمي عملة", "Coin flip", "!coin"),
@@ -492,14 +521,19 @@ fun GamesScreen(c: Context) {
         GameRow("🔮", "برجك", "Your sign", "!zodiac 8 12"),
         GameRow("💘", "التوافق", "Match", "!ship"),
         GameRow("🍀", "رقم حظك", "Lucky number", "!lucky"),
-        GameRow("📈", "إحصائيات", "Stats", "!stats")
+        GameRow("📈", "إحصائيات", "Stats", "!stats"),
+        GameRow("👨‍💻", "حسابات المطور", "Developer handles", "!dev")
     )
     val points = listOf(
         GameRow("📊", "نقاطي", "My points", "!score"),
         GameRow("👤", "ملفي ومستواي", "Profile and level", "!profile"),
         GameRow("🥇", "المتصدرين", "Leaderboard", "!top"),
         GameRow("🎁", "مكافأة اليوم", "Daily bonus", "!daily"),
-        GameRow("👤", "سجّل يوزرك للمنشن", "Register your username", "!me your.username")
+        GameRow("👤", "سجّل يوزرك للمنشن", "Register your username", "!me your.username"),
+        GameRow("🗓", "تحدي النهارده", "Today's challenge", "!quest"),
+        GameRow("🛍", "متجر الألقاب", "Title shop", "!shop"),
+        GameRow("📈", "إحصائياتي", "My stats", "!mystats"),
+        GameRow("🎖", "الشارات", "Badges", "!badges")
     )
     LazyColumn(Modifier.fillMaxSize(), contentPadding = pad, verticalArrangement = gap) {
         item {
@@ -519,8 +553,10 @@ fun GamesScreen(c: Context) {
             AppCard {
                 Title(tr("أوامر مساعدة", "Help commands"))
                 Text("!games  •  !howto  •  !game stop")
-                Hint(tr("!howto واسم اللعبة بيشرح لك اللعبة خطوة بخطوة (مثال: !howto hangman).",
-                    "!howto plus the game name explains the game step by step (example: !howto hangman)."))
+                Hint(tr("شرح أي لعبة: اكتب !howto وبعدها اسم اللعبة. مثال: !howto المشنقة (أو !howto hangman).",
+                    "To learn a game: send !howto then the game name. Example: !howto hangman (or !howto المشنقة)."))
+                Hint(tr("اسم كل لعبة مكتوب جنب الأمر بتاعها في القوايم اللي تحت.",
+                    "Each game's name is written next to its command in the lists below."))
             }
         }
     }

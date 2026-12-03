@@ -18,7 +18,8 @@ object Tools {
 
     val commands = setOf(
         "!tools", "!calc", "!random", "!time", "!date", "!age", "!bmi", "!zodiac", "!uuid",
-        "!flip", "!upper", "!lower", "!len", "!wc", "!rate", "!ship", "!lucky", "!quote", "!tip", "!stats", "!ping", "!me"
+        "!flip", "!upper", "!lower", "!len", "!wc", "!rate", "!ship", "!lucky", "!quote", "!tip", "!stats", "!ping", "!me",
+        "!dev", "!developer"
     )
     fun isCmd(cmd: String) = cmd in commands
 
@@ -90,6 +91,7 @@ object Tools {
         val rest = t0.substringAfter(" ", "").trim()
         when (cmd) {
             "!tools" -> return menu(c)
+            "!dev", "!developer" -> return Economy.devCard(c)
             "!me" -> {
                 val u = Users.usernameOf(c, sender)
                 when {
@@ -281,5 +283,22 @@ object Tools {
         "!tip" to t(c, "نصيحة", "a tip"),
         "!stats" to t(c, "إحصائيات البوت", "bot statistics"),
         "!ping" to t(c, "هل البوت شغال", "is the bot alive"),
-        "!me" to t(c, "سجّل يوزرك للمنشن", "register your username")))
+        "!me" to t(c, "سجّل يوزرك للمنشن", "register your username"),
+        "!dev" to t(c, "حسابات المطور", "the developer's handles")))
+    fun howto(c: Context, k: String): String? {
+        val rows = when (k) {
+            "calc" -> t(c, "🧮 اكتب المسألة بعد الأمر. مثال: ", "🧮 Send the sum after the command. Example: ") + cmd("!calc 12*(3+4)")
+            "random" -> t(c, "🎲 اكتب المدى. مثال: ", "🎲 Send the range. Example: ") + cmd("!random 1 100")
+            "age" -> t(c, "🎂 اكتب تاريخ ميلادك. مثال: ", "🎂 Send your birthday. Example: ") + cmd("!age 2000-08-12")
+            "bmi" -> t(c, "⚖️ اكتب الطول والوزن. مثال: ", "⚖️ Send height and weight. Example: ") + cmd("!bmi 175 70")
+            "zodiac" -> t(c, "♈ اكتب الشهر واليوم. مثال: ", "♈ Send month and day. Example: ") + cmd("!zodiac 8 12")
+            "rate" -> t(c, "⭐ اكتب الحاجة بعد الأمر. مثال: ", "⭐ Send the thing after the command. Example: ") + cmd("!rate قهوة")
+            "ship" -> t(c, "💞 اكتب اسمين. مثال: ", "💞 Send two names. Example: ") + cmd("!ship علي سارة")
+            "me" -> Users.help(c)
+            "dev" -> Economy.devCard(c)
+            "stats" -> t(c, "📊 إحصائيات البوت. الأمر: ", "📊 Bot statistics. Command: ") + cmd("!stats")
+            else -> null
+        }
+        return rows
+    }
 }
