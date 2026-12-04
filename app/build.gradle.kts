@@ -9,8 +9,8 @@ android {
         applicationId = "com.mybot.igreply"
         minSdk = 24
         targetSdk = 34
-        versionCode = 8
-        versionName = "2.5.1"
+        versionCode = 9
+        versionName = "2.5.2"
     }
     // One fixed key for every build, so an update installs over the old app
     // without uninstalling: rules, points and the notification access stay.
