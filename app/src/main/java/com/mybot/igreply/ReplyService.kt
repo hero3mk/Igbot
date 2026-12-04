@@ -27,7 +27,8 @@ class ReplyService : NotificationListenerService() {
     private val pausedUntil = ConcurrentHashMap<String, Long>()
     private val recentSent = ConcurrentHashMap<String, Long>()
     private val aiLast = ConcurrentHashMap<String, Long>()
-    private val seenStamps = HashMap<String, LinkedHashSet<String>>()   // work thread only
+    /** One set for every notification: a group summary repeats messages its children already carried. */
+    private val seenStamps = LinkedHashSet<String>()   // work thread only
 
     override fun onListenerConnected() {
         Store.setS(this, "listenerAt", System.currentTimeMillis().toString())
@@ -45,14 +46,16 @@ class ReplyService : NotificationListenerService() {
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         if (sbn.packageName != "com.instagram.android") return
         val n = sbn.notification
-        if (n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
+        val summary = n.flags and Notification.FLAG_GROUP_SUMMARY != 0
         val ex = n.extras
-        val title = ex.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim().orEmpty()
-        val isGroup = ex.getBoolean(Notification.EXTRA_IS_GROUP_CONVERSATION, false) ||
+        val rawTitle = ex.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim().orEmpty()
+        val title = cleanTitle(rawTitle)
+        val isGroup = summary || ex.getBoolean(Notification.EXTRA_IS_GROUP_CONVERSATION, false) ||
             !ex.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE).isNullOrBlank()
         val msgs = readMessages(ex, title, n.`when`)
         val action = n.actions?.firstOrNull { it.remoteInputs?.isNotEmpty() == true }
-        Store.noteSeen(this, if (msgs.isEmpty()) "no_text" else "parsed", title, action != null, msgs.size)
+        Store.noteSeen(this, when { msgs.isNotEmpty() -> "parsed"; summary -> "summary"; else -> "no_text" },
+            rawTitle, action != null, msgs.size)
         if (msgs.isEmpty()) return
         Store.noteNotification(this, action != null, isGroup, title)
         if (!Store.getB(this, "enabled", true)) return
@@ -60,7 +63,18 @@ class ReplyService : NotificationListenerService() {
         work.execute { handle(sbn.key, title, msgs, isGroup, action) }
     }
 
-    /** Instagram can bundle several messages of a busy chat into one notification. Read every one of them. */
+    /** "10 new messages", "٣ رسائل جديدة": Instagram's counter, not something anyone said. */
+    private val counterText = Regex("^\\s*[0-9٠-٩]+\\s*(new\\s+messages?|رسائل جديدة|رسالة جديدة|رسائل)\\s*$", RegexOption.IGNORE_CASE)
+    /** "Youssef and others", "يوسف وآخرين": the notification title of a busy group, not a person. */
+    private val othersTitle = Regex("\\s*(and\\s+([0-9]+\\s+)?others|و\\s*آخرين|وآخرين|و\\s*[0-9٠-٩]+\\s*آخرين)\\s*$", RegexOption.IGNORE_CASE)
+
+    private fun cleanTitle(raw: String): String = othersTitle.replace(raw, "").trim()
+
+    /**
+     * Instagram can bundle several messages of a busy chat into one notification.
+     * In a big group it sometimes sends only a counter ("10 new messages") with no text at all:
+     * then there is nothing to answer, and we record that instead of treating it as a message.
+     */
     private fun readMessages(ex: Bundle, title: String, whenMs: Long): List<Msg> {
         val out = ArrayList<Msg>()
         val arr = ex.getParcelableArray(Notification.EXTRA_MESSAGES)
@@ -68,13 +82,13 @@ class ReplyService : NotificationListenerService() {
             for (p in arr) {
                 val b = p as? Bundle ?: continue
                 val txt = b.getCharSequence("text")?.toString()?.trim().orEmpty()
-                if (txt.isEmpty()) continue
+                if (txt.isEmpty() || counterText.matches(txt)) continue
                 out.add(Msg(senderName(b) ?: title, txt, b.getLong("time", whenMs)))
             }
         }
         if (out.isEmpty()) {
             val txt = ex.getCharSequence(Notification.EXTRA_TEXT)?.toString()?.trim().orEmpty()
-            if (txt.isNotEmpty()) out.add(Msg(title, txt, whenMs))
+            if (txt.isNotEmpty() && !counterText.matches(txt)) out.add(Msg(title, txt, whenMs))
         }
         return out
     }
@@ -91,16 +105,19 @@ class ReplyService : NotificationListenerService() {
     }
 
     private fun handle(key: String, title: String, msgs: List<Msg>, isGroup: Boolean, action: Notification.Action?) {
-        val set = seenStamps.getOrPut(key) { LinkedHashSet() }
-        val fresh = msgs.filter { set.add(it.stamp.toString() + "|" + it.text.hashCode()) }
-        while (set.size > 120) set.remove(set.first())
+        val set = seenStamps
+        val fresh = msgs.filter { set.add(it.sender + "|" + it.stamp + "|" + it.text.hashCode()) }
+        while (set.size > 400) set.remove(set.first())
         if (fresh.isEmpty()) return
         if (isGroup) Users.noteGroup(this, title)
         if (action == null) Store.bumpMany(this, "notifNoAction", "notifNoAction_" + Store.today())
         // a flood in a big group can carry a long bundle; answer the newest few and drop the stale ones
         fresh.takeLast(3).forEach { m ->
             val (who, what) = if (isGroup) splitGroup(m.sender, m.text, title) else (m.sender to m.text)
-            process(who.ifBlank { "Unknown" }, what, isGroup, action, if (isGroup) title.ifBlank { who } else who)
+            val player = who.ifBlank { "Unknown" }
+            // remember the name this person shows in the chat, so the leaderboard can show it next to the username
+            Users.noteName(this, Users.key(this, player), player)
+            process(player, what, isGroup, action, if (isGroup) title.ifBlank { who } else who)
         }
     }
 

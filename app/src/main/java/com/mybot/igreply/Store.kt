@@ -274,6 +274,7 @@ object Store {
             .putInt("seenParsed", parsed)
             .putString("seenAt", System.currentTimeMillis().toString())
             .putInt("seenN", p(c).getInt("seenN", 0) + 1)
+            .putInt("seen_" + stage, p(c).getInt("seen_" + stage, 0) + 1)
             .apply()
     }
 

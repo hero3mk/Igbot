@@ -68,6 +68,11 @@ fun DiagScreen(c: Context) {
                 val seenN = remember(tick) { Store.getI(c, "seenN", 0) }
                 Text(tr("آخر إشعار من إنستجرام: ", "Last Instagram notification: ") + ago(lastNotif))
                 Text(tr("إشعارات شوفها التطبيق: $seenN", "Notifications seen: $seenN"))
+                val summaryN = remember(tick) { Store.getI(c, "seen_summary", 0) }
+                val noTextN = remember(tick) { Store.getI(c, "seen_no_text", 0) }
+                Text(tr("عدّادات بس من غير نص: $summaryN · وصل ومفيهوش نص: $noTextN",
+                    "Counters with no text: $summaryN · arrived with no text: $noTextN"),
+                    style = MaterialTheme.typography.bodySmall)
                 Text(tr("آخر واحد: ", "Last one: ") + ago(seenAt) + " · " + when (seenStage) {
                     "parsed" -> tr("اتقرأ $seenParsed رسالة", "read $seenParsed message(s)")
                     "no_text" -> tr("وصل بس مفيهوش نص", "arrived with no text")
@@ -78,7 +83,7 @@ fun DiagScreen(c: Context) {
                 Text(tr("عدد القواعد: $rules", "Rules: $rules"))
                 Text(tr("الزرار الرئيسي: ", "Master switch: ") + if (Ui.masterOn) tr("شغال", "on") else tr("مقفول", "off"))
                 Text(tr("الألعاب: ", "Games: ") + if (Store.getB(c, "gamesOn", true)) tr("شغالة", "on") else tr("مقفولة", "off"))
-                Text(tr("النسخة: ", "Version: ") + "2.5.2")
+                Text(tr("النسخة: ", "Version: ") + "2.5.3")
                 if (!access) {
                     Button({ c.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }) {
                         Text(tr("افتح إعدادات الإشعارات وفعّل Replix", "Open notification access and turn Replix on"))
