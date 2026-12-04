@@ -32,7 +32,7 @@ object Crash {
 }
 
 @Composable
-fun DiagScreen(c: Context) {
+fun DiagScreen(c: Context, go: (Int) -> Unit = {}) {
     var tick by remember { mutableStateOf(0) }
     val access = remember(tick) { hasAccess(c) }
     val listenerAt = remember(tick) { Store.getS(c, "listenerAt", "0").toLongOrNull() ?: 0L }
@@ -66,8 +66,12 @@ fun DiagScreen(c: Context) {
                 val seenTitle = remember(tick) { Store.getS(c, "seenTitle", "") }
                 val seenParsed = remember(tick) { Store.getI(c, "seenParsed", 0) }
                 val seenN = remember(tick) { Store.getI(c, "seenN", 0) }
+                val seenHour = remember(tick) {
+                    val cut = System.currentTimeMillis() - 3600_000L
+                    Store.seenEx(c).count { it.optLong("t") > cut }
+                }
                 Text(tr("آخر إشعار من إنستجرام: ", "Last Instagram notification: ") + ago(lastNotif))
-                Text(tr("إشعارات شوفها التطبيق: $seenN", "Notifications seen: $seenN"))
+                Text(tr("إشعارات شوفها التطبيق: $seenN · آخر ساعة: $seenHour", "Notifications seen: $seenN · last hour: $seenHour"))
                 val summaryN = remember(tick) { Store.getI(c, "seen_summary", 0) }
                 val noTextN = remember(tick) { Store.getI(c, "seen_no_text", 0) }
                 Text(tr("عدّادات بس من غير نص: $summaryN · وصل ومفيهوش نص: $noTextN",
@@ -80,10 +84,17 @@ fun DiagScreen(c: Context) {
                 })
                 if (seenTitle.isNotBlank()) Text(tr("من: ", "From: ") + seenTitle, style = MaterialTheme.typography.bodySmall)
                 Text(tr("فيه زرار رد: ", "Had a reply button: ") + if (replyable) tr("أيوه", "yes") else tr("لأ", "no"))
-                Text(tr("عدد القواعد: $rules", "Rules: $rules"))
+                Text(tr("عدد القواعد: $rules", "Rules: $rules"),
+                    color = if (rules == 0) ErrRed else MaterialTheme.colorScheme.onSurface)
+                if (rules == 0) {
+                    Text(tr("مفيش قواعد، فالبوت بيرد على أوامر الألعاب بس (زي !guess و!top) ومش بيرد على الكلام العادي.",
+                        "No rules, so the bot only answers game commands (!guess, !top) and stays quiet on normal talk."),
+                        style = MaterialTheme.typography.bodySmall, color = ErrRed)
+                    OutlinedButton({ go(0) }) { Text(tr("افتح شاشة القواعد", "Open the rules screen")) }
+                }
                 Text(tr("الزرار الرئيسي: ", "Master switch: ") + if (Ui.masterOn) tr("شغال", "on") else tr("مقفول", "off"))
                 Text(tr("الألعاب: ", "Games: ") + if (Store.getB(c, "gamesOn", true)) tr("شغالة", "on") else tr("مقفولة", "off"))
-                Text(tr("النسخة: ", "Version: ") + "2.5.4")
+                Text(tr("النسخة: ", "Version: ") + "2.5.5")
                 if (!access) {
                     Button({ c.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }) {
                         Text(tr("افتح إعدادات الإشعارات وفعّل Replix", "Open notification access and turn Replix on"))
@@ -119,6 +130,8 @@ fun DiagScreen(c: Context) {
                         style = MaterialTheme.typography.bodySmall)
                     Text("   ${o.optString("n")} · ${o.optString("x")}", style = MaterialTheme.typography.bodySmall)
                 }
+                Hint(tr("لو العدد ده مش بيزيد وإنت بتجرب، يبقى إنستجرام مش بيبعت إشعارات: إما الشات مكتوم، أو إنستجرام مفتوح على الشاشة (إنستجرام مبيشتغلش وهو مفتوح).",
+                    "If this number stops growing while you test, Instagram is not posting notifications: the chat is muted, or Instagram is open on screen."))
                 Hint(tr("لو كل السطور مكتوب عليها «ملخص» و«رسايل 0»، يبقى إنستجرام مش بيبعت نص الرسايل في الجروب ده.",
                     "If every line says summary and msgs 0, Instagram is not sending the message text for that group."))
             }

@@ -290,7 +290,7 @@ object Store {
             .put("m", msgs)
             .put("a", replyable)
             .put("x", text.take(60)))
-        while (list.size > 10) list.removeAt(list.size - 1)
+        while (list.size > 20) list.removeAt(list.size - 1)
         val out = JSONArray()
         list.forEach { out.put(it) }
         setS(c, "seenEx", out.toString())

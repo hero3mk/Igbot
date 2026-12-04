@@ -238,7 +238,12 @@ class ReplyService : NotificationListenerService() {
         val rules = Store.rules(this)
         val first = Engine.candidates(this, rules, text, sender, isGroup, isNew, lastTrig, false)
             .firstOrNull { (pausedUntil["$sender|${it.id}"] ?: 0L) <= now }
-            ?: run { aiFallback(sender, text, isGroup, action, now); return }
+            ?: run {
+                // say so instead of staying silent: an empty rules list is the usual reason
+                Store.addLog(this, LogEntry(now, 0L, sender, text, "", if (rules.isEmpty()) "No rules" else "No match", false, "NO_RULE"))
+                Store.incResult(this, false, "norule")
+                aiFallback(sender, text, isGroup, action, now); return
+            }
         val firstReplies = Engine.buildReplies(this, first, sender, text)
         if (firstReplies.isEmpty()) return
 

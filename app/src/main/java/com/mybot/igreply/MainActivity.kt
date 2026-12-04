@@ -168,7 +168,7 @@ fun ReplixApp(c: Context, tick: Int) {
                                 12 -> HomeScreen(c, tick) { screen = it }
                                 14 -> AppearanceScreen(c)
                                 15 -> MineScreen(c)
-                                16 -> DiagScreen(c)
+                                16 -> DiagScreen(c) { screen = it }
                                 else -> AboutScreen()
                             }
                         }
