@@ -33,6 +33,11 @@ class MainActivity : ComponentActivity() {
     override fun onResume() { super.onResume(); tick++ }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        val prevHandler = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { th, e ->
+            Crash.note(this, "app", e)
+            prevHandler?.uncaughtException(th, e)
+        }
         super.onCreate(savedInstanceState)
         Ui.masterOn = Store.getB(this, "enabled", true)
         Ui.winter = Store.getB(this, "winter", true)
@@ -66,7 +71,8 @@ fun ReplixApp(c: Context, tick: Int) {
         Triple("🏠", "الرئيسية", "Home"),
         Triple("ℹ️", "عن التطبيق", "About"),
         Triple("🎨", "المظهر والثيمات", "Appearance & themes"),
-        Triple("✍️", "محتواي", "My content")
+        Triple("✍️", "محتواي", "My content"),
+        Triple("🩺", "التشخيص", "Diagnostics")
     )
 
     CompositionLocalProvider(
@@ -153,6 +159,7 @@ fun ReplixApp(c: Context, tick: Int) {
                                 12 -> HomeScreen(c, tick) { screen = it }
                                 14 -> AppearanceScreen(c)
                                 15 -> MineScreen(c)
+                                16 -> DiagScreen(c)
                                 else -> AboutScreen()
                             }
                         }

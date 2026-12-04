@@ -9,8 +9,24 @@ android {
         applicationId = "com.mybot.igreply"
         minSdk = 24
         targetSdk = 34
-        versionCode = 7
-        versionName = "2.5"
+        versionCode = 8
+        versionName = "2.5.1"
+    }
+    // One fixed key for every build, so an update installs over the old app
+    // without uninstalling: rules, points and the notification access stay.
+    signingConfigs {
+        create("release") {
+            storeFile = file("../keystore/replix.jks")
+            storePassword = "replix2026"
+            keyAlias = "replix"
+            keyPassword = "replix2026"
+        }
+    }
+    buildTypes {
+        getByName("release") {
+            signingConfig = signingConfigs.getByName("release")
+            isMinifyEnabled = false
+        }
     }
     buildFeatures { compose = true }
     composeOptions { kotlinCompilerExtensionVersion = "1.5.14" }

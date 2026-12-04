@@ -41,15 +41,18 @@ object GameEngine {
     fun totalScore(c:Context)=scores(c).optInt("__total",0)
     fun score(c:Context,sender:String)=scores(c).optInt(Users.key(c,sender),0)
     fun enabled(c:Context)=Store.getB(c,"gamesOn",true)
+    private fun safe(c:Context,tag:String,f:()->String?):String? =
+        try { f() } catch(e:Throwable) { Crash.note(c,tag,e); null }
 
     private val starters=mapOf("!guess" to "guess","!rps" to "rps","!trivia" to "trivia","!emoji" to "emoji","!scramble" to "scramble","!math" to "math","!truefalse" to "tf","!tf" to "tf","!wordchain" to "wordchain","!xo" to "xo")
     fun handle(c:Context,sender:String,message:String,conv:String=sender):String? {
         if(!enabled(c)) return null
-        Mine.handle(c,sender,conv,message)?.let { return it }
-        Economy.handle(c,sender,conv,message)?.let { return it }
-        GameExtras.handle(c,sender,message)?.let { return it }
-        GamePack.handle(c,sender,conv,message)?.let { return it }
-        Tools.handle(c,sender,message)?.let { return it }
+        // one broken module must never stop the bot from answering
+        safe(c,"mine"){ Mine.handle(c,sender,conv,message) }?.let { return it }
+        safe(c,"economy"){ Economy.handle(c,sender,conv,message) }?.let { return it }
+        safe(c,"games"){ GameExtras.handle(c,sender,message) }?.let { return it }
+        safe(c,"pack"){ GamePack.handle(c,sender,conv,message) }?.let { return it }
+        safe(c,"tools"){ Tools.handle(c,sender,message) }?.let { return it }
         val reply=handleCore(c,sender,message) ?: return null
         val l=message.trim().lowercase().removeSuffix(" start").removeSuffix(" new")
         val key=starters[l]

@@ -29,7 +29,12 @@ class ReplyService : NotificationListenerService() {
     private val aiLast = ConcurrentHashMap<String, Long>()
     private val seenStamps = HashMap<String, LinkedHashSet<String>>()   // work thread only
 
+    override fun onListenerConnected() {
+        Store.setS(this, "listenerAt", System.currentTimeMillis().toString())
+    }
+
     override fun onListenerDisconnected() {
+        Store.setS(this, "listenerAt", "0")
         try {
             requestRebind(ComponentName(this, ReplyService::class.java))
         } catch (e: Exception) { }
@@ -145,7 +150,8 @@ class ReplyService : NotificationListenerService() {
         if (sentAt != null && now - sentAt < 120_000L) return
 
         // Explicit mini-game commands are handled before ordinary auto-reply rules.
-        val gameReply = GameEngine.handle(this, sender, text, conv)
+        val gameReply = try { GameEngine.handle(this, sender, text, conv) }
+            catch (e: Throwable) { Crash.note(this, "reply", e); null }
         if (gameReply != null) {
             if (action == null) {
                 Store.addLog(this, LogEntry(now, 0L, sender, text, gameReply, "Games", false, "NO_REPLY_ACTION"))
