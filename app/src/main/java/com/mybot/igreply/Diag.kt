@@ -42,10 +42,16 @@ fun DiagScreen(c: Context) {
     val crashes = remember(tick) { Crash.text(c) }
     val fmt = SimpleDateFormat("MM-dd HH:mm", Locale.US)
 
+    val ar = remember { Store.getS(c, "lang", "ar") == "ar" }
+    fun s2(a: String, e: String) = if (ar) a else e
     fun ago(t: Long): String {
-        if (t <= 0L) return tr("مفيش", "none")
+        if (t <= 0L) return s2("مفيش", "none")
         val m = (System.currentTimeMillis() - t) / 60000
-        return if (m < 1) tr("دلوقتي", "just now") else if (m < 60) tr("من $m دقيقة", "$m min ago") else tr("من ${m / 60} ساعة", "${m / 60} h ago")
+        return when {
+            m < 1 -> s2("دلوقتي", "just now")
+            m < 60 -> s2("من $m دقيقة", "$m min ago")
+            else -> s2("من ${m / 60} ساعة", "${m / 60} h ago")
+        }
     }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
