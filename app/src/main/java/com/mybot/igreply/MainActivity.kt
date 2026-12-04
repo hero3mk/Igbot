@@ -30,7 +30,16 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity() {
     private var tick by mutableIntStateOf(0)
 
-    override fun onResume() { super.onResume(); tick++ }
+    override fun onResume() {
+        super.onResume(); tick++
+        // after a reinstall the listener can stay enabled but not connected until a rebind
+        try {
+            if (hasAccess(this)) {
+                android.service.notification.NotificationListenerService.requestRebind(
+                    android.content.ComponentName(this, ReplyService::class.java))
+            }
+        } catch (_: Throwable) { }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val prevHandler = Thread.getDefaultUncaughtExceptionHandler()

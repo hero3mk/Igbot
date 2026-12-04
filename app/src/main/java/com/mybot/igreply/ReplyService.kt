@@ -51,8 +51,9 @@ class ReplyService : NotificationListenerService() {
         val isGroup = ex.getBoolean(Notification.EXTRA_IS_GROUP_CONVERSATION, false) ||
             !ex.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE).isNullOrBlank()
         val msgs = readMessages(ex, title, n.`when`)
-        if (msgs.isEmpty()) return
         val action = n.actions?.firstOrNull { it.remoteInputs?.isNotEmpty() == true }
+        Store.noteSeen(this, if (msgs.isEmpty()) "no_text" else "parsed", title, action != null, msgs.size)
+        if (msgs.isEmpty()) return
         Store.noteNotification(this, action != null, isGroup, title)
         if (!Store.getB(this, "enabled", true)) return
         // the listener callback must return fast: hand everything to the worker

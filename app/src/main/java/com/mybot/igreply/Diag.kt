@@ -61,7 +61,19 @@ fun DiagScreen(c: Context) {
                 Text(tr("إذن الإشعارات: ", "Notification access: ") + if (access) tr("مفعّل ✓", "granted ✓") else tr("مقفول ✗", "off ✗"),
                     color = if (access) OkGreen else ErrRed)
                 Text(tr("الخدمة متصلة: ", "Listener connected: ") + ago(listenerAt))
+                val seenAt = remember(tick) { Store.getS(c, "seenAt", "0").toLongOrNull() ?: 0L }
+                val seenStage = remember(tick) { Store.getS(c, "seenStage", "") }
+                val seenTitle = remember(tick) { Store.getS(c, "seenTitle", "") }
+                val seenParsed = remember(tick) { Store.getI(c, "seenParsed", 0) }
+                val seenN = remember(tick) { Store.getI(c, "seenN", 0) }
                 Text(tr("آخر إشعار من إنستجرام: ", "Last Instagram notification: ") + ago(lastNotif))
+                Text(tr("إشعارات شوفها التطبيق: $seenN", "Notifications seen: $seenN"))
+                Text(tr("آخر واحد: ", "Last one: ") + ago(seenAt) + " · " + when (seenStage) {
+                    "parsed" -> tr("اتقرأ $seenParsed رسالة", "read $seenParsed message(s)")
+                    "no_text" -> tr("وصل بس مفيهوش نص", "arrived with no text")
+                    else -> tr("لسه مفيش", "none yet")
+                })
+                if (seenTitle.isNotBlank()) Text(tr("من: ", "From: ") + seenTitle, style = MaterialTheme.typography.bodySmall)
                 Text(tr("فيه زرار رد: ", "Had a reply button: ") + if (replyable) tr("أيوه", "yes") else tr("لأ", "no"))
                 Text(tr("عدد القواعد: $rules", "Rules: $rules"))
                 Text(tr("الزرار الرئيسي: ", "Master switch: ") + if (Ui.masterOn) tr("شغال", "on") else tr("مقفول", "off"))
@@ -73,6 +85,13 @@ fun DiagScreen(c: Context) {
                     }
                 }
                 OutlinedButton({ tick++ }) { Text(tr("تحديث الفحص", "Check again")) }
+                OutlinedButton({
+                    try {
+                        android.service.notification.NotificationListenerService.requestRebind(
+                            android.content.ComponentName(c, ReplyService::class.java))
+                    } catch (_: Throwable) { }
+                    tick++
+                }) { Text(tr("أعد ربط الخدمة", "Reconnect the listener")) }
             }
         }
         item {

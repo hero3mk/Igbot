@@ -264,6 +264,19 @@ object Store {
             .apply()
     }
 
+    /** Every Instagram notification we see, and what we made of it: the fastest way to tell
+     *  "nothing is arriving" from "it arrived and we could not read it". */
+    fun noteSeen(c: Context, stage: String, title: String, replyable: Boolean, parsed: Int) {
+        p(c).edit()
+            .putString("seenStage", stage)
+            .putString("seenTitle", title.take(60))
+            .putBoolean("seenReplyable", replyable)
+            .putInt("seenParsed", parsed)
+            .putString("seenAt", System.currentTimeMillis().toString())
+            .putInt("seenN", p(c).getInt("seenN", 0) + 1)
+            .apply()
+    }
+
     fun incResult(c: Context, ok: Boolean, ruleId: String) {
         val k = if (ok) "ok" else "fail"
         val prefs = p(c)
