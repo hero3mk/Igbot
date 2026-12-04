@@ -83,7 +83,7 @@ fun DiagScreen(c: Context) {
                 Text(tr("عدد القواعد: $rules", "Rules: $rules"))
                 Text(tr("الزرار الرئيسي: ", "Master switch: ") + if (Ui.masterOn) tr("شغال", "on") else tr("مقفول", "off"))
                 Text(tr("الألعاب: ", "Games: ") + if (Store.getB(c, "gamesOn", true)) tr("شغالة", "on") else tr("مقفولة", "off"))
-                Text(tr("النسخة: ", "Version: ") + "2.5.3")
+                Text(tr("النسخة: ", "Version: ") + "2.5.4")
                 if (!access) {
                     Button({ c.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }) {
                         Text(tr("افتح إعدادات الإشعارات وفعّل Replix", "Open notification access and turn Replix on"))
@@ -105,6 +105,22 @@ fun DiagScreen(c: Context) {
                 Text(if (crashes.isBlank()) tr("مفيش أعطال مسجلة.", "No crashes recorded.") else crashes,
                     style = MaterialTheme.typography.bodySmall)
                 if (crashes.isNotBlank()) TextButton({ Crash.clear(c); tick++ }) { Text(tr("مسح", "Clear")) }
+            }
+        }
+        item {
+            AppCard {
+                Title(tr("آخر إشعارات إنستجرام", "Last Instagram notifications"))
+                val rows = remember(tick) { Store.seenEx(c) }
+                if (rows.isEmpty()) Text(tr("لسه مفيش إشعارات.", "No notifications yet."))
+                rows.forEach { o ->
+                    val ts = fmt.format(Date(o.optLong("t")))
+                    val kind = if (o.optBoolean("s")) tr("ملخص", "summary") else tr("عادي", "normal")
+                    Text("$ts · $kind · ${tr("رسايل", "msgs")} ${o.optInt("m")} · ${if (o.optBoolean("a")) tr("فيه رد", "reply ok") else tr("مفيش رد", "no reply")}",
+                        style = MaterialTheme.typography.bodySmall)
+                    Text("   ${o.optString("n")} · ${o.optString("x")}", style = MaterialTheme.typography.bodySmall)
+                }
+                Hint(tr("لو كل السطور مكتوب عليها «ملخص» و«رسايل 0»، يبقى إنستجرام مش بيبعت نص الرسايل في الجروب ده.",
+                    "If every line says summary and msgs 0, Instagram is not sending the message text for that group."))
             }
         }
         item {

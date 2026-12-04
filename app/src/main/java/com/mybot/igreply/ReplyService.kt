@@ -56,7 +56,13 @@ class ReplyService : NotificationListenerService() {
         val action = n.actions?.firstOrNull { it.remoteInputs?.isNotEmpty() == true }
         Store.noteSeen(this, when { msgs.isNotEmpty() -> "parsed"; summary -> "summary"; else -> "no_text" },
             rawTitle, action != null, msgs.size)
-        if (msgs.isEmpty()) return
+        Store.noteSeenEx(this, rawTitle, summary, msgs.size, action != null,
+            ex.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty())
+        if (msgs.isEmpty()) {
+            // a busy group only sent us a counter: look at the other live notifications of the same group
+            if (summary) work.execute { sweepGroup(sbn) } else if (action != null) work.execute { groupHint(title, action) }
+            return
+        }
         Store.noteNotification(this, action != null, isGroup, title)
         if (!Store.getB(this, "enabled", true)) return
         // the listener callback must return fast: hand everything to the worker
@@ -77,6 +83,10 @@ class ReplyService : NotificationListenerService() {
      */
     private fun readMessages(ex: Bundle, title: String, whenMs: Long): List<Msg> {
         val out = ArrayList<Msg>()
+        // MessagingStyle keeps older turns in the historic array; they are context, not new messages
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            readBundle(ex.getParcelableArray(Notification.EXTRA_HISTORIC_MESSAGES), title, whenMs, out)
+        }
         val arr = ex.getParcelableArray(Notification.EXTRA_MESSAGES)
         if (arr != null) {
             for (p in arr) {
@@ -90,7 +100,17 @@ class ReplyService : NotificationListenerService() {
             val txt = ex.getCharSequence(Notification.EXTRA_TEXT)?.toString()?.trim().orEmpty()
             if (txt.isNotEmpty() && !counterText.matches(txt)) out.add(Msg(title, txt, whenMs))
         }
-        return out
+        return out.sortedBy { it.stamp }
+    }
+
+    private fun readBundle(arr: Array<android.os.Parcelable>?, title: String, whenMs: Long, out: MutableList<Msg>) {
+        if (arr == null) return
+        for (p in arr) {
+            val b = p as? Bundle ?: continue
+            val txt = b.getCharSequence("text")?.toString()?.trim().orEmpty()
+            if (txt.isEmpty() || counterText.matches(txt)) continue
+            out.add(Msg(senderName(b) ?: title, txt, b.getLong("time", whenMs)))
+        }
     }
 
     private fun senderName(b: Bundle): String? {
@@ -104,9 +124,45 @@ class ReplyService : NotificationListenerService() {
         return null
     }
 
+    /**
+     * Instagram groups every chat under one group key and posts a child notification per message.
+     * When the summary carries no text, the children usually still hold it, so read them straight
+     * from the system instead of waiting for their own callbacks.
+     */
+    private fun sweepGroup(sbn: StatusBarNotification) {
+        val gk = sbn.groupKey ?: return
+        val live = try { activeNotifications } catch (e: Throwable) { null } ?: return
+        for (child in live) {
+            if (child.packageName != sbn.packageName || child.groupKey != gk || child.key == sbn.key) continue
+            val cn = child.notification
+            val ct = cleanTitle(cn.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim().orEmpty())
+            val msgs = readMessages(cn.extras, ct, cn.`when`)
+            if (msgs.isEmpty()) continue
+            val act = cn.actions?.firstOrNull { it.remoteInputs?.isNotEmpty() == true }
+            handle(child.key, ct, msgs, true, act)
+        }
+    }
+
+    /** Optional: one short line telling the group why the bot cannot answer there. Off by default. */
+    private fun groupHint(title: String, action: Notification.Action) {
+        if (!Store.getB(this, "groupHint", false)) return
+        val k = "hint|" + title.lowercase()
+        val now = System.currentTimeMillis()
+        if (now - (pausedUntil[k] ?: 0L) < 6 * 3600_000L) return
+        pausedUntil[k] = now
+        val msg = if (Store.getS(this, "lang", "ar") == "ar")
+            "الجروب كبير وإنستجرام بيبعتلي عدد الرسايل بس من غير نصها، فمش قادر أرد هنا. اكتبوا الأمر في الخاص وأنا أرد."
+        else "This group is busy and Instagram only sends me a message count, so I cannot answer here. Send the command in a direct message."
+        schedule(action, msg, "system", "", "Group hint", "hint", now, 300L, true)
+    }
+
     private fun handle(key: String, title: String, msgs: List<Msg>, isGroup: Boolean, action: Notification.Action?) {
         val set = seenStamps
-        val fresh = msgs.filter { set.add(it.sender + "|" + it.stamp + "|" + it.text.hashCode()) }
+        val nowMs = System.currentTimeMillis()
+        val fresh = msgs.filter {
+            val at = if (it.stamp <= 0L) nowMs else it.stamp
+            nowMs - at < 180_000L && set.add(it.sender + "|" + it.stamp + "|" + it.text.hashCode())
+        }
         while (set.size > 400) set.remove(set.first())
         if (fresh.isEmpty()) return
         if (isGroup) Users.noteGroup(this, title)

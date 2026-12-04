@@ -278,6 +278,29 @@ object Store {
             .apply()
     }
 
+    /** The last few Instagram notifications with what they contained: the only way to see what Instagram gives a big group. */
+    fun noteSeenEx(c: Context, title: String, summary: Boolean, msgs: Int, replyable: Boolean, text: String) {
+        val arr = try { JSONArray(getS(c, "seenEx", "[]")) } catch (e: Exception) { JSONArray() }
+        val list = ArrayList<JSONObject>()
+        for (i in 0 until arr.length()) arr.optJSONObject(i)?.let { list.add(it) }
+        list.add(0, JSONObject()
+            .put("t", System.currentTimeMillis())
+            .put("n", title.take(40))
+            .put("s", summary)
+            .put("m", msgs)
+            .put("a", replyable)
+            .put("x", text.take(60)))
+        while (list.size > 10) list.removeAt(list.size - 1)
+        val out = JSONArray()
+        list.forEach { out.put(it) }
+        setS(c, "seenEx", out.toString())
+    }
+
+    fun seenEx(c: Context): List<JSONObject> {
+        val arr = try { JSONArray(getS(c, "seenEx", "[]")) } catch (e: Exception) { JSONArray() }
+        return (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }
+    }
+
     fun incResult(c: Context, ok: Boolean, ruleId: String) {
         val k = if (ok) "ok" else "fail"
         val prefs = p(c)

@@ -254,6 +254,12 @@ fun SettingsScreen(c: Context, lang: String, onLang: (String) -> Unit, go: (Int)
                 OutlinedTextField(ign, { ign = it; Store.setS(c, "ignoredGlobal", it) }, Modifier.fillMaxWidth(),
                     label = { Text(tr("أشخاص مستثنين من كل القواعد", "Contacts ignored by all rules")) })
                 Hint(tr("افصل الأسماء بفاصلة.", "Separate names with commas."))
+                var gh by remember { mutableStateOf(Store.getB(c, "groupHint", false)) }
+                SwitchRow(tr("رد توضيحي في الجروبات الكبيرة", "Explain itself in big groups"), gh) {
+                    gh = it; Store.setB(c, "groupHint", it)
+                }
+                Hint(tr("لما إنستجرام يبعت عدد الرسايل بس من غير نص، البوت يرد مرة كل 6 ساعات يقول للناس يكتبوا في الخاص.",
+                    "When Instagram only sends a message count, the bot says once every 6 hours to use a direct message."))
             }
         }
         item {
