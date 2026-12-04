@@ -31,7 +31,18 @@ class ReplyService : NotificationListenerService() {
     private val seenStamps = LinkedHashSet<String>()   // work thread only
 
     override fun onListenerConnected() {
+        inst = this
         Store.setS(this, "listenerAt", System.currentTimeMillis().toString())
+    }
+
+    override fun onDestroy() {
+        if (inst === this) inst = null
+        super.onDestroy()
+    }
+
+    companion object {
+        /** The live listener, so the checkup screen can read Instagram's notification channels. */
+        @Volatile var inst: ReplyService? = null
     }
 
     override fun onListenerDisconnected() {

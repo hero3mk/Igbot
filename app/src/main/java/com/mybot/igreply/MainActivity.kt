@@ -81,7 +81,8 @@ fun ReplixApp(c: Context, tick: Int) {
         Triple("ℹ️", "عن التطبيق", "About"),
         Triple("🎨", "المظهر والثيمات", "Appearance & themes"),
         Triple("✍️", "محتواي", "My content"),
-        Triple("🩺", "التشخيص", "Diagnostics")
+        Triple("🩺", "التشخيص", "Diagnostics"),
+        Triple("🔋", "فحص الإشعارات", "Notification checkup")
     )
 
     CompositionLocalProvider(
@@ -169,6 +170,7 @@ fun ReplixApp(c: Context, tick: Int) {
                                 14 -> AppearanceScreen(c)
                                 15 -> MineScreen(c)
                                 16 -> DiagScreen(c) { screen = it }
+                                17 -> CheckScreen(c)
                                 else -> AboutScreen()
                             }
                         }

@@ -472,33 +472,20 @@ private fun GameSection(c: Context, title: String, rows: List<GameRow>) {
 fun GamesScreen(c: Context) {
     var on by remember { mutableStateOf(GameEngine.enabled(c)) }
     val solo = listOf(
+        GameRow("🌙", "الراديو (قصة بأربع فصول)", "The Radio (four chapters)", "!story"),
         GameRow("🎯", "تخمين الرقم", "Number guess", "!guess"),
         GameRow("✊", "حجر ورقة مقص", "Rock paper scissors", "!rps"),
         GameRow("🧠", "معلومات عامة", "Trivia", "!trivia"),
-        GameRow("😎", "فك الإيموجي", "Emoji riddle", "!emoji"),
         GameRow("🔤", "حروف مبعثرة", "Scrambled word", "!scramble"),
         GameRow("➗", "حساب سريع", "Quick math", "!math"),
-        GameRow("✅", "صح ولا غلط", "True or false", "!truefalse"),
         GameRow("🔗", "سلسلة كلمات", "Word chain", "!wordchain"),
         GameRow("⭕", "إكس أو", "Tic tac toe", "!xo"),
         GameRow("🪢", "المشنقة", "Hangman", "!hangman"),
         GameRow("🧩", "لغز", "Riddle", "!riddle"),
         GameRow("🔢", "أعلى أو أقل", "Higher or lower", "!hilo"),
-        GameRow("📈", "المتتالية", "Sequence", "!seq"),
-        GameRow("🌍", "العواصم", "Capitals", "!capital"),
-        GameRow("🧠", "أسئلة ورا بعض", "Quiz streak", "!quiz"),
-        GameRow("🪵", "21 عود", "21 sticks", "!sticks"),
-        GameRow("⚔️", "مبارزة أرقام", "Number duel", "!duel"),
         GameRow("🇪🇬", "الأعلام", "Flags", "!flags"),
-        GameRow("🧩", "المختلف", "Odd one out", "!odd"),
-        GameRow("🔠", "الحرف الناقص", "Missing letter", "!missing"),
         GameRow("🧠", "الذاكرة", "Memory", "!memory"),
-        GameRow("🔢", "عدد الحروف", "Letter count", "!count"),
         GameRow("🃏", "21", "Blackjack", "!bj"),
-        GameRow("⌨️", "اكتب الجملة", "Type it", "!typing"),
-        GameRow("🔄", "اقلب الكلمة", "Reverse it", "!reverse"),
-        GameRow("🔀", "رتّب الأرقام", "Sort the numbers", "!sort"),
-        GameRow("🕐", "الساعة", "Clock", "!clock")
     )
     val group = listOf(
         GameRow("🕵️", "مافيا", "Mafia", "!mafia"),
@@ -525,9 +512,6 @@ fun GamesScreen(c: Context) {
         GameRow("🎂", "احسب عمرك", "Your age", "!age 2000-08-12"),
         GameRow("⚖️", "مؤشر الكتلة", "BMI", "!bmi 80 180"),
         GameRow("🔮", "برجك", "Your sign", "!zodiac 8 12"),
-        GameRow("💘", "التوافق", "Match", "!ship"),
-        GameRow("🍀", "رقم حظك", "Lucky number", "!lucky"),
-        GameRow("📈", "إحصائيات", "Stats", "!stats"),
         GameRow("👨‍💻", "حسابات المطور", "Developer handles", "!dev")
     )
     val points = listOf(

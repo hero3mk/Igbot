@@ -12,7 +12,7 @@ import org.json.JSONObject
 object Users {
     private const val KEY = "replix_users_v1"
 
-    private fun lang(c: Context) = Store.getS(c, "lang", "ar")
+    private fun lang(c: Context) = Lang.code(c)
     private fun t(c: Context, ar: String, en: String) = if (lang(c) == "ar") ar else en
 
     private const val GROUPS = "replix_groups_v1"

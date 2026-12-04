@@ -12,7 +12,7 @@ import kotlin.random.Random
 object GamePack {
     private const val KEY = "replix_pack_v1"
 
-    private fun lang(c: Context) = Store.getS(c, "lang", "ar")
+    private fun lang(c: Context) = Lang.code(c)
     private fun t(c: Context, ar: String, en: String) = if (lang(c) == "ar") ar else en
     private fun norm(s: String) = s.trim().lowercase()
         .replace("أ", "ا").replace("إ", "ا").replace("آ", "ا").replace("ة", "ه").replace("ى", "ي")

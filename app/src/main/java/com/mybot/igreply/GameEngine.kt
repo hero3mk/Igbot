@@ -47,6 +47,11 @@ object GameEngine {
     private val starters=mapOf("!guess" to "guess","!rps" to "rps","!trivia" to "trivia","!emoji" to "emoji","!scramble" to "scramble","!math" to "math","!truefalse" to "tf","!tf" to "tf","!wordchain" to "wordchain","!xo" to "xo")
     fun handle(c:Context,sender:String,message:String,conv:String=sender):String? {
         if(!enabled(c)) return null
+        Lang.conv = conv
+        val head = message.trim().split(Regex("\\s+")).first().lowercase()
+        if(Retired.isRetired(head)) return Retired.msg(c)
+        Lang.handle(c, conv, message)?.let { return it }
+        safe(c,"story"){ Story.handle(c,sender,message) }?.let { return it }
         // one broken module must never stop the bot from answering
         safe(c,"mine"){ Mine.handle(c,sender,conv,message) }?.let { return it }
         safe(c,"economy"){ Economy.handle(c,sender,conv,message) }?.let { return it }

@@ -16,7 +16,7 @@ object GameExtras {
     private const val PARTY_KEY = "replix_party_v1"
     private const val DAILY_KEY = "replix_daily_v1"
 
-    private fun lang(c: Context) = Store.getS(c, "lang", "ar")
+    private fun lang(c: Context) = Lang.code(c)
     private fun t(c: Context, ar: String, en: String) = if (lang(c) == "ar") ar else en
 
     // ---------------------------------------------------------------- points
@@ -97,33 +97,20 @@ object GameExtras {
         val pg = page.trim().lowercase().removePrefix("!")
         return when (pg) {
             "solo", "1" -> cmdPage(t(c, "👤 ألعاب فردية", "👤 Solo games"), listOf(
+                "!story" to t(c, "الراديو: قصة بأربع فصول و7 نهايات", "The Radio: a story in four chapters, 7 endings"),
                 "!guess" to t(c, "خمّن الرقم اللي في دماغي", "guess my number"),
                 "!rps" to t(c, "حجر ورقة مقص", "rock paper scissors"),
                 "!trivia" to t(c, "سؤال معلومات عامة", "general knowledge"),
-                "!emoji" to t(c, "فك شفرة الإيموجي", "guess the emoji"),
                 "!scramble" to t(c, "رتب الحروف المبعثرة", "unscramble the word"),
                 "!math" to t(c, "مسألة حساب سريعة", "quick math"),
-                "!truefalse" to t(c, "صح ولا غلط", "true or false"),
                 "!wordchain" to t(c, "سلسلة كلمات", "word chain"),
                 "!xo" to t(c, "إكس أو ضد البوت", "tic tac toe"),
                 "!hangman" to t(c, "المشنقة، عربي أو إنجليزي", "hangman, Arabic or English"),
                 "!riddle" to t(c, "لغز", "riddle"),
                 "!hilo" to t(c, "أعلى ولا أقل", "higher or lower"),
-                "!seq" to t(c, "كمّل المتتالية", "finish the sequence"),
-                "!capital" to t(c, "عواصم الدول", "country capitals"),
-                "!quiz" to t(c, "أسئلة ورا بعض", "quiz streak"),
-                "!sticks" to t(c, "21 عود", "21 sticks"),
-                "!duel" to t(c, "مبارزة أرقام", "number duel"),
                 "!flags" to t(c, "اعرف الدولة من علمها", "name the flag"),
-                "!odd" to t(c, "المختلف في الإيموجي", "odd one out"),
-                "!missing" to t(c, "الحرف الناقص", "missing letter"),
                 "!memory" to t(c, "الذاكرة والترتيب", "memory order"),
-                "!count" to t(c, "عدد حروف الكلمة", "letter count"),
                 "!bj" to t(c, "بلاك جاك 21", "blackjack 21"),
-                "!typing" to t(c, "اكتب الجملة زي ما هي", "type it exactly"),
-                "!reverse" to t(c, "اقلب الكلمة", "reverse the word"),
-                "!sort" to t(c, "رتب الأرقام", "sort the numbers"),
-                "!clock" to t(c, "اقرا الساعة", "read the clock"))
             )
             "group", "2" -> cmdPage(t(c, "👥 ألعاب جماعية", "👥 Group games"), listOf(
                 "!mafia" to t(c, "مافيا، والشرح", "mafia, and the help"),
@@ -155,6 +142,7 @@ object GameExtras {
                 "!mystats" to t(c, "إحصائياتك وأكتر لعبة بتحبها", "your stats and favourite game"),
                 "!badges" to t(c, "الشارات اللي فتحتها", "badges you unlocked"),
                 "!me" to t(c, "سجّل يوزرك للمنشن", "register your username"),
+                "!lang" to t(c, "لغة رد البوت في الشات ده", "the bot's language in this chat"),
                 "!game stop" to t(c, "إيقاف اللعبة الحالية", "stop the running game"))
             )
             else -> t(c,
@@ -276,7 +264,8 @@ object GameExtras {
         "اختار" to "pick",
         "يوزر" to "me", "حسابي" to "me",
         "متجر" to "shop", "نقاط" to "score", "نقطتي" to "score",
-        "المطور" to "dev", "مطور" to "dev"
+        "المطور" to "dev", "مطور" to "dev",
+        "قصة" to "story", "الراديو" to "story", "لغة" to "lang"
     )
 
     private fun howto(c: Context, raw: String): String {
@@ -288,6 +277,8 @@ object GameExtras {
         if (k == "me") return Users.help(c)
         if (k == "shop") return Economy.handle(c, "", "", "!shop") ?: ""
         if (k == "dev") return Economy.devCard(c)
+        if (k == "story") return Story.handle(c, "", "!story") ?: ""
+        if (k == "lang") return Lang.handle(c, "", "!lang") ?: ""
         return intro(c, k) ?: GamePack.howto(c, k) ?: Tools.howto(c, k)
             ?: t(c, "مفيش لعبة بالاسم ده. ابعت !games للقائمة.", "No such game. Send !games for the list.")
     }
