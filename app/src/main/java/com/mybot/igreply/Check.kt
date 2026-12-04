@@ -30,7 +30,8 @@ fun CheckScreen(c: Context) {
     val channels = remember(tick) {
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
-                ReplyService.inst?.notificationChannels("com.instagram.android")?.map { it.name to it.importance } ?: emptyList()
+                ReplyService.inst?.getNotificationChannels("com.instagram.android", android.os.Process.myUserHandle())
+                    ?.map { it.name to it.importance } ?: emptyList()
             else emptyList()
         } catch (e: Throwable) { emptyList<Pair<CharSequence, Int>>() }
     }
@@ -39,6 +40,7 @@ fun CheckScreen(c: Context) {
         Store.seenEx(c).count { it.optLong("t") > cut }
     }
 
+    @Composable
     fun impName(v: Int) = when (v) {
         0 -> tr("مقفول (مفيش إشعارات خالص)", "blocked (no notifications at all)")
         1 -> tr("صامت (مش بيظهر على الشاشة)", "silent (no popup)")

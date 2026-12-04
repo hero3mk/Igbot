@@ -111,7 +111,7 @@ object GameExtras {
                 "!flags" to t(c, "اعرف الدولة من علمها", "name the flag"),
                 "!memory" to t(c, "الذاكرة والترتيب", "memory order"),
                 "!bj" to t(c, "بلاك جاك 21", "blackjack 21"),
-            )
+            ))
             "group", "2" -> cmdPage(t(c, "👥 ألعاب جماعية", "👥 Group games"), listOf(
                 "!mafia" to t(c, "مافيا، والشرح", "mafia, and the help"),
                 "!party" to t(c, "مسابقة جماعية، والشرح", "party quiz, and the help"),
