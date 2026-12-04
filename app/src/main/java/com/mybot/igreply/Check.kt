@@ -117,6 +117,37 @@ fun CheckScreen(c: Context) {
             }
         }
         item {
+            AppCard(borderColor = if (Read.on(c)) OkGreen else Color.Unspecified) {
+                Title(tr("👁 قارئ الشاشة (اختياري)", "👁 Screen reader (optional)"))
+                val wanted = remember(tick) { Read.wanted(c) }
+                val sys = remember(tick) { Read.enabled(c) }
+                Hint(tr("ده مش محتاج يتفعّل عشان البوت يشتغل. بيبقى مفيد في حالة واحدة: الجروبات الكبيرة اللي إنستجرام بيبعتلها عدد الرسايل بس من غير نصها.",
+                    "The bot works without this. It helps in one case only: busy groups where Instagram sends a message count and no text."))
+                SwitchRow(tr("شغّل قارئ الشاشة", "Turn the screen reader on"), wanted) { v ->
+                    Store.setB(c, "accRead", v); tick++
+                }
+                Text((if (sys) "✅ " else "❌ ") + tr("خدمة الوصول مفعّلة في إعدادات الموبايل", "Accessibility service enabled in the phone settings"),
+                    color = if (sys) OkGreen else ErrRed)
+                Hint(tr("لازم الاتنين يكونوا مفعّلين: السويتش ده، والخدمة من إعدادات الوصول.",
+                    "Both have to be on: this switch, and the service in the accessibility settings."))
+                Hint(tr("بيقرا إيه: نص الرسايل في شات إنستجرام المفتوح على الشاشة بس، ومش بيلمس أي حاجة تانية في الموبايل.",
+                    "What it reads: the message text of the Instagram chat open on the screen, and nothing else on the phone."))
+                Hint(tr("إمتى بيشتغل: والشات مفتوح والشاشة شغالة والموبايل مش مقفول. لو قفلت الشاشة أو خرجت من الشات، مش هيشوف حاجة.",
+                    "When it works: only while that chat is open, the screen is on and the phone is unlocked. Lock the phone or leave the chat and it sees nothing."))
+                Hint(tr("بيحفظ إيه: نص الرسالة اللي بيرد عليها والرد، في سجل البوت زي أي رسالة تانية. مش بيحفظ باقي الشاشة.",
+                    "What it keeps: the message it answers and the reply, in the bot's log like any other message. Nothing else from the screen."))
+                Hint(tr("بيتكسر إمتى: لو إنستجرام غيّر شكل الشاشة، القارئ ممكن يوقف لحد ما يتظبط في تحديث.",
+                    "When it breaks: if Instagram changes its screen layout, the reader can stop until an update fixes it."))
+                Hint(tr("تحذير مهم: البوت بيكتب الرد جوه إنستجرام نفسه ويضغط إرسال. الاستخدام الكتير للطريقة دي ممكن يخلي إنستجرام يقيّد الحساب.",
+                    "Important: the bot types the reply inside Instagram itself and presses send. Heavy use of this can get the account limited by Instagram."))
+                Button({
+                    try {
+                        c.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    } catch (e: Throwable) { }
+                }) { Text(tr("افتح إعدادات الوصول", "Open accessibility settings")) }
+            }
+        }
+        item {
             AppCard {
                 Title(tr("العدادات", "Counters"))
                 Text(tr("إشعارات إنستجرام آخر ساعة: $seenHour", "Instagram notifications in the last hour: $seenHour"))

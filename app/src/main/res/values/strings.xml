@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="acc_desc">Replix reads the text of the Instagram chat that is open on the screen, so it can answer messages Instagram did not send as a notification (busy groups only send a count). It reads nothing else, keeps nothing but the message it answers, and only works while that chat is open and the phone is unlocked. You can turn it off at any time.</string>
+</resources>
