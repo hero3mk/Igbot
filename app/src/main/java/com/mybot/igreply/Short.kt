@@ -144,7 +144,7 @@ object Short {
     fun line(long: String, label: String): String {
         val s = of(long)
         return if (s == long) cmd(long) + "  " + label
-        else cmd(s) + "  " + label + "  (" + long + ")"
+        else cmd(s) + "  " + label + "  " + cmd("(" + long + ")")
     }
 
     /** How many commands have a short form, for the diagnostics screen. */

@@ -243,7 +243,7 @@ class ReplyService : NotificationListenerService() {
                 Store.addLog(this, LogEntry(now, 0L, sender, text, gameReply, "Games", false, "NO_REPLY_ACTION"))
                 Store.incResult(this, false, "games")
             } else {
-                schedule(action, bidiFix(gameReply), sender, text, "Games", "games", now, 200L, isGroup)
+                schedule(action, gameReply, sender, text, "Games", "games", now, 200L, isGroup)
             }
             return
         }
@@ -330,7 +330,9 @@ class ReplyService : NotificationListenerService() {
         action: Notification.Action, reply: String, sender: String, incoming: String,
         label: String, ruleId: String, recvAt: Long, afterMs: Long, isGroup: Boolean
     ) {
-        val run = Runnable { send(action, reply, sender, incoming, label, ruleId, recvAt, isGroup) }
+        // every reply leaves through here, so one wrap keeps commands LTR inside Arabic text
+        val safe = bidiFix(reply)
+        val run = Runnable { send(action, safe, sender, incoming, label, ruleId, recvAt, isGroup) }
         pending.getOrPut(sender) { mutableListOf() }.let { list -> synchronized(list) { list.add(run) } }
         handler.postDelayed({ work.execute(run) }, afterMs)
     }

@@ -14,7 +14,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -27,7 +29,9 @@ fun PlayTestScreen(c: Context) {
     var input by remember { mutableStateOf("") }
     val msgs = remember { mutableStateListOf<Msg>() }
     val listState = rememberLazyListState()
-    val quick = listOf("!g", "!gs", "!gt", "!h hm", "!hm", "!rd", "!hl", "!sq", "!cp", "!pa help", "!m help", "!pr", "!tp", "!dy", "!tu", "!fc")
+    // one command per chip, no repeats, same order as the printed cheat sheet
+    val quick = listOf("!g", "!gs", "!gg", "!gq", "!gt", "!gp", "!s", "!l", "!h",
+        "!gu", "!hm", "!rd", "!hl", "!sq", "!pr", "!tp", "!dy", "!fc")
 
     val noReply = tr("(مفيش رد: ده مش أمر لعبة ومفيش لعبة شغالة)", "(no reply: not a game command and no game is running)")
     fun send(text: String) {
@@ -59,15 +63,18 @@ fun PlayTestScreen(c: Context) {
                             .background(if (m.mine) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer)
                             .padding(horizontal = 12.dp, vertical = 8.dp)
                     ) {
-                        Text(m.text, fontSize = 13.sp,
+                        Text(bidiFix(m.text), fontSize = 13.sp,
                             color = if (m.mine) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondaryContainer)
                     }
                 }
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            OutlinedTextField(input, { input = it }, Modifier.weight(1f), singleLine = true,
-                placeholder = { Text("!g") })
+            // a command field is Latin: keep it LTR so "!g" can never flip to "g!"
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                OutlinedTextField(input, { input = it }, Modifier.weight(1f), singleLine = true,
+                    placeholder = { Text("!g") })
+            }
             Button({ send(input); input = "" }) { Text(tr("إرسال", "Send")) }
         }
     }

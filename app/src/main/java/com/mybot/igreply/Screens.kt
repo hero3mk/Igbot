@@ -462,7 +462,7 @@ private fun GameSection(c: Context, title: String, rows: List<GameRow>) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(cmd(Short.of(r.cmd)), fontSize = 13.sp, fontFamily = FontFamily.Monospace)
                         if (Short.of(r.cmd) != r.cmd) {
-                            Text("  " + r.cmd, fontSize = 10.sp,
+                            Text("  " + cmd(r.cmd), fontSize = 10.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
@@ -549,7 +549,7 @@ fun GamesScreen(c: Context) {
         item {
             AppCard {
                 Title(tr("أوامر مساعدة", "Help commands"))
-                Text("!games  •  !howto  •  !game stop")
+                Text(cmd("!games") + "  •  " + cmd("!howto") + "  •  " + cmd("!game stop"))
                 Hint(tr("شرح أي لعبة: اكتب ", "To learn a game: send ") + cmd("!h") + tr(" وبعدها اسم اللعبة.", " then the game name.") +
                     "\n" + tr("مثال: ", "Example: ") + cmd("!h") + " " + tr("المشنقة", "hangman"))
                 Hint(tr("اسم كل لعبة مكتوب جنب الأمر بتاعها في القوايم اللي تحت.",

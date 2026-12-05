@@ -109,6 +109,9 @@ fun HomeScreen(c: Context, tick: Int, go: (Int) -> Unit) {
                 Title(tr("ابدأ من هنا", "Quick start"))
                 Check(access, tr("إعطاء صلاحية الإشعارات", "Grant notification access"))
                 Check(rules.isNotEmpty(), tr("إضافة قاعدة رد واحدة على الأقل", "Add at least one reply rule"))
+                if (rules.isEmpty()) Hint(bidiFix(tr(
+                    "من غير قواعد، البوت لسه بيرد على الأوامر (!g و!h وخلافه) وسايب الكلام العادي. القواعد للرد التلقائي بس.",
+                    "With no rules the bot still answers commands (!g, !h, ...) and stays quiet on normal talk. Rules are only for automatic replies.")))
                 Check(Ui.masterOn, tr("تشغيل الزرار الرئيسي", "Turn the master switch on"))
                 Check(players.isNotEmpty(), tr("جرّب لعبة (من تجربة الألعاب)", "Try a game (from Play-test)"))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -123,7 +126,7 @@ fun HomeScreen(c: Context, tick: Int, go: (Int) -> Unit) {
             FadeIn(270) {
             AppCard {
                 Title(tr("المتصدرين 🏆", "Leaderboard 🏆"))
-                if (players.isEmpty()) Hint(tr("لسه مفيش نقاط. ابعت !g.", "No points yet. Send !g."))
+                if (players.isEmpty()) Hint(bidiFix(tr("لسه مفيش نقاط. ابعت !g.", "No points yet. Send !g.")))
                 players.take(3).forEachIndexed { i, e ->
                     Text(listOf("🥇", "🥈", "🥉")[i] + " " + Users.at(c, e.key) + " — ${e.value}")
                 }
@@ -144,7 +147,7 @@ fun HomeScreen(c: Context, tick: Int, go: (Int) -> Unit) {
                 }
             }
         }
-        item { AppCard { Title(tr("💡 نصيحة", "💡 Tip")); Text(tip) } }
+        item { AppCard { Title(tr("💡 نصيحة", "💡 Tip")); Text(bidiFix(tip)) } }
     }
 }
 

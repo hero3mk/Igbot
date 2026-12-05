@@ -35,7 +35,7 @@ object GamePack {
     /** One line of a menu: the short form first, the full command after it. */
     private fun row(icon: String, long: String, label: String): String {
         val s = Short.of(long)
-        return icon + " " + cmd(s) + " — " + label + (if (s == long) "" else "  (" + long + ")")
+        return icon + " " + cmd(s) + " — " + label + (if (s == long) "" else "  " + cmd("(" + long + ")"))
     }
 
     private fun gkey(conv: String) = "g:" + conv
