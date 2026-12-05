@@ -4,12 +4,13 @@ These are in the README now, taken on the phone that runs the bot. Keep them in 
 
 | # | File name | Screen to capture | What must be visible |
 |:-:|:--|:--|:--|
-| 1 | `01-home.png` | Replix, the home screen | The main switch on, today's numbers, the checkup card |
-| 2a | `02-chat-menu-ar.png` | Instagram, an Arabic chat with the bot account, after sending `!g` | The menu reply with the short commands, and the message `!g` above it |
-| 2b | `02-chat-menu-en.png` | The same chat with the bot answering in English (`!l en`, or an English account) | The English menu with the same short commands |
-| 3 | `03-games.png` | Replix, the games screen | The list of games with the short forms, and the points/leaderboard row |
+| 1a | `01-home-ar.png` | Replix, the home screen, Arabic | The main switch on, today's numbers, the quick start card |
+| 1b | `01-home-en.png` | The same screen with the app in English | The same cards, English labels |
+| 2 | (dropped) | A chat with the bot after `!g` | Not in the README for now |
+| 3a | `03-games-en.png` | Replix, the games screen, English | The list of games with the short forms |
+| 3b | `03-games-ar.png` | The same screen, Arabic | The same list, right to left |
 
-`03-games.png` was taken before 2.7.5, so the long command next to each short one still reads right-to-left (`story! !s`). Re-shoot that one screen on 2.7.5 or later and drop it in under the same name: 2.7.5 keeps every command in one left-to-right piece.
+`03-games-ar.png` comes from a build before 2.7.5, so the long command next to each short one still reads the old way (`story! !s`). Re-shoot that screen on 2.7.5 or later: 2.7.5 keeps every command in one left-to-right piece.
 
 ## How
 

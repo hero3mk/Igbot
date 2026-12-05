@@ -33,14 +33,14 @@ The bridge exists because Instagram sometimes never sends the text of a busy gro
 
 Real screenshots from the phone that runs the bot. How to take them is in [`docs/screenshots/CAPTURE.md`](docs/screenshots/CAPTURE.md).
 
-<!-- SCREENSHOT SLOT 1: docs/screenshots/01-home.png -->
-<!-- SCREENSHOT SLOT 2: docs/screenshots/02-chat-menu-ar.png -->
-<!-- SCREENSHOT SLOT 2: docs/screenshots/02-chat-menu-en.png -->
-<!-- SCREENSHOT SLOT 3: docs/screenshots/03-games.png -->
+<!-- SCREENSHOT SLOT 1: docs/screenshots/01-home-ar.png -->
+<!-- SCREENSHOT SLOT 1: docs/screenshots/01-home-en.png -->
+<!-- SCREENSHOT SLOT 3: docs/screenshots/03-games-en.png -->
+<!-- SCREENSHOT SLOT 3: docs/screenshots/03-games-ar.png -->
 
-| <img src="docs/screenshots/01-home.png" width="170" alt="Home"> | <img src="docs/screenshots/02-chat-menu-ar.png" width="170" alt="The menu in an Arabic chat"> | <img src="docs/screenshots/02-chat-menu-en.png" width="170" alt="The menu in an English chat"> | <img src="docs/screenshots/03-games.png" width="170" alt="Games"> |
+| <img src="docs/screenshots/01-home-ar.png" width="170" alt="Home in Arabic"> | <img src="docs/screenshots/01-home-en.png" width="170" alt="Home in English"> | <img src="docs/screenshots/03-games-en.png" width="170" alt="Games in English"> | <img src="docs/screenshots/03-games-ar.png" width="170" alt="Games in Arabic"> |
 |:--:|:--:|:--:|:--:|
-| The switches, today's numbers, the checkup card | `!g` and the menu, Arabic chat | `!g` and the menu, English chat | The game list with points and the play test |
+| Home, Arabic | Home, English | Games, English | Games, Arabic |
 
 ## Features
 
@@ -304,6 +304,10 @@ The code is here, but there is no license file yet, so all rights are reserved f
 **Not affiliated with Instagram or Meta.** Replix talks to Instagram through the app and, optionally, through an unofficial library. Use it on accounts you are allowed to automate.
 
 ## Credits
+
+Built by **uv.rs** <!-- CREDIT LINK PLACEHOLDER: wrap uv.rs in the profile link when he sends it -->
+
+<!-- CREDIT LINKS: his account URLs go here as a list once he sends them. Nothing is invented in this file. -->
 
 - [instagrapi](https://github.com/adw0rd/instagrapi) for the unofficial Instagram client used by the optional bridge.
 - Kotlin and Jetpack Compose, and the Android accessibility and notification APIs that make the safe paths possible.
