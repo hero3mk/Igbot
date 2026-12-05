@@ -165,7 +165,7 @@ object GameExtras {
                     Short.line("!games points", "my points") + "\n\n" +
                     "📖 How to play a game:\n" +
                     "Send " + cmd("!h") + " then the game name\n" +
-                    "Example: " + cmd("!h") + " hangman"))
+                    "Example: " + cmd("!h") + " hangman")
         }
     }
 
@@ -286,7 +286,7 @@ object GameExtras {
     /** One line telling people the exact shape of the how-to command, with a real example. */
     fun howtoLine(c: Context): String = t(c,
         "📖 لشرح أي لعبة: اكتب " + cmd("!h") + " وبعدها اسم اللعبة\nمثال: " + cmd("!h") + " المشنقة",
-        "📖 How to play a game: send " + cmd("!h") + " then the game name\nExample: " + cmd("!h") + " hangman"))
+        "📖 How to play a game: send " + cmd("!h") + " then the game name\nExample: " + cmd("!h") + " hangman")
 
     // ---------------------------------------------------------------- banks
     private data class Riddle(val qAr: String, val qEn: String, val a: List<String>)
