@@ -307,9 +307,9 @@ The code is here, but there is no license file yet, so all rights are reserved f
 
 Built by [uv.rs](https://github.com/hero3mk)
 
-- Instagram: [uv.rs](https://instagram.com/uv.rs)
-- TikTok: [@uv.rs](https://www.tiktok.com/@uv.rs)
-- Discord: `_okv`
+Instagram [uv.rs](https://instagram.com/uv.rs) · TikTok [@uv.rs](https://www.tiktok.com/@uv.rs) · Discord `_okv`
+
+And the libraries and tools behind it:
 
 - [instagrapi](https://github.com/adw0rd/instagrapi) for the unofficial Instagram client used by the optional bridge.
 - Kotlin and Jetpack Compose, and the Android accessibility and notification APIs that make the safe paths possible.
