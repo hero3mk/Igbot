@@ -305,9 +305,11 @@ The code is here, but there is no license file yet, so all rights are reserved f
 
 ## Credits
 
-Built by **uv.rs** <!-- CREDIT LINK PLACEHOLDER: wrap uv.rs in the profile link when he sends it -->
+Built by [uv.rs](https://github.com/hero3mk)
 
-<!-- CREDIT LINKS: his account URLs go here as a list once he sends them. Nothing is invented in this file. -->
+- Instagram: [uv.rs](https://instagram.com/uv.rs)
+- TikTok: [@uv.rs](https://www.tiktok.com/@uv.rs)
+- Discord: `_okv`
 
 - [instagrapi](https://github.com/adw0rd/instagrapi) for the unofficial Instagram client used by the optional bridge.
 - Kotlin and Jetpack Compose, and the Android accessibility and notification APIs that make the safe paths possible.
