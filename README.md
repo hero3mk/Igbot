@@ -31,15 +31,14 @@ The bridge exists because Instagram sometimes never sends the text of a busy gro
 
 ## Screens
 
-Real screenshots have to come from the phone that runs the bot, so these three slots are placeholders on purpose. The capture list is in [`docs/screenshots/CAPTURE.md`](docs/screenshots/CAPTURE.md).
+Real screenshots from the phone that runs the bot. How to take them is in [`docs/screenshots/CAPTURE.md`](docs/screenshots/CAPTURE.md).
 
 <!-- SCREENSHOT SLOT 1: docs/screenshots/01-home.png -->
 <!-- SCREENSHOT SLOT 2: docs/screenshots/02-chat-menu.png -->
 <!-- SCREENSHOT SLOT 3: docs/screenshots/03-games.png -->
 
-| 1. Home | 2. The menu in a chat | 3. Games inside the app |
+| ![Home](docs/screenshots/01-home.png) | ![The menu in a chat](docs/screenshots/02-chat-menu.png) | ![Games](docs/screenshots/03-games.png) |
 |:--:|:--:|:--:|
-| 📷 *slot open*<br>`docs/screenshots/01-home.png` | 📷 *slot open*<br>`docs/screenshots/02-chat-menu.png` | 📷 *slot open*<br>`docs/screenshots/03-games.png` |
 | The switches, today's numbers, the checkup card | What a player sees when they send `!g` | The game list with points and the play test |
 
 ## Features
