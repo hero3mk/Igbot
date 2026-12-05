@@ -68,6 +68,24 @@ fun BridgeScreen(c: Context) {
         }
         item {
             AppCard {
+                Title(tr("كل قد إيه يسأل؟", "How often it checks"))
+                val cur = remember(tick) { Bridge.poll(c) }
+                Text(tr("كل $cur ثانية", "Every $cur seconds"), style = MaterialTheme.typography.bodyMedium)
+                listOf(5, 10, 15, 30, 60).forEach { v ->
+                    RadioRow(tr("$v ثانية", "$v seconds"), cur == v) {
+                        Store.setI(c, "bridgePoll", v); tick++
+                    }
+                }
+                Hint(tr("بعد ما تغيّر الرقم: ارجع لـ Termux، اضغط Ctrl+C، واكتب python ~/bridge.py تاني. مش محتاج تنزّل السكريبت من جديد.",
+                    "After changing it: go back to Termux, press Ctrl+C, and run python ~/bridge.py again. No need to download the script again."))
+                Hint(tr("كل ما الرقم يقل، الرد يبقى أسرع، وعدد الطلبات على حساب البوت يزيد. الفرق محسوب تحت.",
+                    "The smaller the number, the faster the reply and the more requests against the bot account."))
+                Hint(tr("الحد الأدنى 3 ثواني. 30 ثانية = 120 طلب في الساعة لكل محادثة. 10 ثواني = 360. 5 ثواني = 720.",
+                    "Floor is 3 seconds. 30s = 120 requests an hour per conversation. 10s = 360. 5s = 720."))
+            }
+        }
+        item {
+            AppCard {
                 Title(tr("الخطوات على الموبايل", "Steps on the phone"))
                 Text(tr("1. افتح Termux (انت مركبه عندك).", "1. Open Termux (already installed)."))
                 Text(tr("2. الصق أول 3 سطور مرة واحدة لتجهيز بايثون والمكتبة.", "2. Paste the first 3 lines once to set up Python and the library."))

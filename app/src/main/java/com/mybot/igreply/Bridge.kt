@@ -30,6 +30,9 @@ object Bridge {
     @Volatile var handled: Int = 0
 
     fun running(): Boolean = server != null
+
+    /** How often the Termux script checks the conversations. He changes it in the bridge card. */
+    fun poll(c: Context): Int = Store.getI(c, "bridgePoll", 30).coerceIn(3, 600)
     fun error(): String = lastError
 
     fun token(c: Context): String {
@@ -131,6 +134,11 @@ object Bridge {
                 respond(s, 403, "application/json", "{\"error\":\"token\"}".toByteArray(Charsets.UTF_8))
                 return
             }
+            if (path == "/config") {
+                val out = JSONObject().put("poll", poll(app)).toString()
+                respond(s, 200, "application/json", out.toByteArray(Charsets.UTF_8))
+                return
+            }
             if (path == "/ping") {
                 respond(s, 200, "application/json", "{\"ok\":true}".toByteArray(Charsets.UTF_8))
                 return
@@ -199,6 +207,8 @@ object Bridge {
             Crash.note(c, "bridge", t)
             return "# bridge.py is missing from the app\n"
         }
-        return raw.replace("__PORT__", PORT.toString()).replace("__TOKEN__", token(c))
+        return raw.replace("__PORT__", PORT.toString())
+            .replace("__TOKEN__", token(c))
+            .replace("__POLL__", poll(c).toString())
     }
 }

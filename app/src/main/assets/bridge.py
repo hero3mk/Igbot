@@ -30,7 +30,7 @@ PASS_FILE = os.path.join(HOME, ".replix_pass")
 THREADS_FILE = os.path.join(HOME, ".replix_threads.json")
 SEEN_FILE = os.path.join(HOME, ".replix_seen.json")
 
-POLL_SECONDS = 30      # how often the conversations are checked
+POLL_SECONDS = 30      # how often the conversations are checked (the app can change this)
 MIN_GAP = 3.0          # seconds between two replies
 BACKOFF_SECONDS = 900  # pause after Instagram refuses a send
 
@@ -66,6 +66,30 @@ def app_reply(sender, text, conv, is_group):
     except Exception as e:
         print("[!] bridge error:", e)
         return None
+
+
+def apply_poll_setting():
+    """The app owns the interval: he changes it there and restarts this script, no re-download."""
+    global POLL_SECONDS
+    env = os.environ.get("REPLIX_POLL", "").strip()
+    if env:
+        try:
+            POLL_SECONDS = max(3, int(env))
+            print("Interval from REPLIX_POLL:", POLL_SECONDS, "seconds")
+            return
+        except ValueError:
+            print("REPLIX_POLL is not a number, ignoring it")
+    try:
+        req = urllib.request.Request(BASE + "/config")
+        req.add_header("X-Replix-Token", TOKEN)
+        with urllib.request.urlopen(req, timeout=8) as r:
+            data = json.loads(r.read().decode("utf-8"))
+            v = int(data.get("poll") or 0)
+            if v > 0:
+                POLL_SECONDS = max(3, v)
+    except Exception:
+        pass
+    print("Checking every", POLL_SECONDS, "seconds.")
 
 
 def ping():
@@ -254,6 +278,7 @@ def main():
         print("    The app must stay running for the bridge to work.")
         sys.exit(1)
     keep_awake()
+    apply_poll_setting()
     cl = connect()
     watch(cl)
 
