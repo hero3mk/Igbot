@@ -32,6 +32,11 @@ object GamePack {
     }
 
     private fun card(head: String, vararg rows: String) = block(head, *rows)
+    /** One line of a menu: the short form first, the full command after it. */
+    private fun row(icon: String, long: String, label: String): String {
+        val s = Short.of(long)
+        return icon + " " + cmd(s) + " — " + label + (if (s == long) "" else "  (" + long + ")")
+    }
 
     private fun gkey(conv: String) = "g:" + conv
 
@@ -117,10 +122,12 @@ object GamePack {
 
         when (cmd) {
             "!howtopack" -> return card(t(c, "🎲 ألعاب إضافية", "🎲 Extra games"),
-                "🇪🇬 !flags — أعلام", "🧩 !odd — المختلف", "🔠 !missing — الحرف الناقص",
-                "🧠 !memory — الذاكرة", "🔢 !count — عدد الحروف", "🃏 !bj — 21",
-                "⌨️ !typing — اكتب الجملة", "🔄 !reverse — اقلب الكلمة", "🔀 !sort — رتّب الأرقام",
-                "🕐 !clock — الساعة", "📊 !poll — تصويت جروب", "💣 !bomb — قنبلة الحروف")
+                row("🇪🇬", "!flags", "أعلام"), row("🧩", "!odd", "المختلف"),
+                row("🔠", "!missing", "الحرف الناقص"), row("🧠", "!memory", "الذاكرة"),
+                row("🔢", "!count", "عدد الحروف"), row("🃏", "!bj", "21"),
+                row("⌨️", "!typing", "اكتب الجملة"), row("🔄", "!reverse", "اقلب الكلمة"),
+                row("🔀", "!sort", "رتّب الأرقام"), row("🕐", "!clock", "الساعة"),
+                row("📊", "!poll", "تصويت جروب"), row("💣", "!bomb", "قنبلة الحروف"))
             "!flags" -> {
                 val f = flags.random()
                 put(c, sk, JSONObject().put("t", "flags").put("a", norm(f.ar)).put("b", norm(f.en)))

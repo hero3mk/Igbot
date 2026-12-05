@@ -254,6 +254,22 @@ object Store {
     fun noteIncoming(c: Context, sender: String) =
         bumpMany(c, "recv", "recv_" + dayKey(0), "rc_" + sender)
 
+    // ---------- the bridge's data counter ----------
+    /** Bytes the Termux bridge moved today, as the script measured them on the phone's connection. */
+    fun noteStats(c: Context, day: String, rx: Long, tx: Long) {
+        if (day.isBlank()) return
+        p(c).edit()
+            .putString("statDay", day)
+            .putLong("statRx", rx)
+            .putLong("statTx", tx)
+            .putString("statAt", System.currentTimeMillis().toString())
+            .apply()
+    }
+
+    /** day, bytes received, bytes sent, as of the script's last report. */
+    fun stats(c: Context): Triple<String, Long, Long> =
+        Triple(getS(c, "statDay", ""), p(c).getLong("statRx", 0L), p(c).getLong("statTx", 0L))
+
     /** Diagnostics: what the last notification looked like, so the app can show why a reply did or did not happen. */
     fun noteNotification(c: Context, replyable: Boolean, group: Boolean, title: String) {
         p(c).edit()

@@ -7,7 +7,8 @@
 #
 # How it listens:
 #   1. realtime  - Instagram's MQTT connection, a message arrives in about a second
-#   2. safety    - a slow HTTP check every couple of minutes, in case realtime missed something
+#   2. safety    - a slow HTTP check every few minutes (2/5/10/30, set in the app), in case realtime
+#                  missed something
 #   3. polling   - the fallback if realtime is not available in the installed version
 #
 # Written to survive instagrapi renames: every attribute of a thread, message or user is read
@@ -17,6 +18,7 @@
 # Later runs: python ~/bridge.py
 # Stop:       Ctrl+C
 
+import gzip
 import json
 import os
 import queue
@@ -38,7 +40,7 @@ THREADS_FILE = os.path.join(HOME, ".replix_threads.json")
 SEEN_FILE = os.path.join(HOME, ".replix_seen.json")
 
 POLL_SECONDS = 30       # fallback poll, only used when realtime is not running
-SAFETY_SECONDS = 120    # safety check while realtime is connected
+SAFETY_SECONDS = 600    # safety check while realtime is connected (default 10 minutes)
 REALTIME_ON = True
 MIN_GAP = 3.0           # seconds between two replies
 BACKOFF_SECONDS = 900   # pause after Instagram refuses a send
@@ -48,6 +50,85 @@ THREADS_TO_LIST = 30    # how many conversations to show when picking
 work_q = queue.Queue()
 names = {}
 recent_sent = {}   # text -> time, so the bot never answers its own reply
+
+
+# ---------- how much mobile data this uses ----------
+# Instagram answers gzipped, so the decoded body is measured and gzipped again: that is the size of
+# what actually crossed the network, within a few percent. The live connection is counted per packet.
+STAT = {"day": time.strftime("%Y-%m-%d"), "rx": 0, "tx": 0}
+STAT_LOCK = threading.Lock()
+
+
+def add_bytes(rx=0, tx=0):
+    with STAT_LOCK:
+        d = time.strftime("%Y-%m-%d")
+        if d != STAT["day"]:
+            STAT["day"] = d
+            STAT["rx"] = 0
+            STAT["tx"] = 0
+        STAT["rx"] += max(0, int(rx))
+        STAT["tx"] += max(0, int(tx))
+
+
+def stat_snapshot():
+    with STAT_LOCK:
+        return STAT["day"], STAT["rx"], STAT["tx"]
+
+
+def _wire_bytes(resp):
+    """Bytes this reply cost on the network: the body as it was sent, plus its headers."""
+    body = getattr(resp, "content", b"") or b""
+    n = len(body)
+    try:
+        if body and "gzip" in (resp.headers.get("content-encoding") or "").lower():
+            n = len(gzip.compress(body, 6))
+    except Exception:
+        pass
+    try:
+        n += 30 + sum(len(str(k)) + len(str(v)) + 4 for k, v in resp.headers.items())
+    except Exception:
+        n += 400
+    return n
+
+
+def count_http(cl):
+    """Count what instagrapi sends and receives, so the app can show today's total."""
+    for name in ("private", "public"):
+        sess = getattr(cl, name, None)
+        send = getattr(sess, "send", None)
+        if sess is None or send is None or getattr(sess, "_replix_counted", False):
+            continue
+
+        def counted(request, _send=send, **kw):
+            resp = _send(request, **kw)
+            try:
+                tx = len(request.url) + 40
+                body = getattr(request, "body", None)
+                if body:
+                    tx += len(body if isinstance(body, (bytes, bytearray)) else str(body).encode())
+                for k, v in (getattr(request, "headers", None) or {}).items():
+                    tx += len(str(k)) + len(str(v)) + 4
+                add_bytes(rx=_wire_bytes(resp), tx=tx)
+            except Exception:
+                pass
+            return resp
+
+        try:
+            sess.send = counted
+            sess._replix_counted = True
+        except Exception:
+            pass
+
+
+def stats_loop():
+    """Tell the app the running total every half minute, so the card shows real numbers."""
+    while True:
+        time.sleep(30)
+        try:
+            day, rx, tx = stat_snapshot()
+            app_request("/stats", {"day": day, "rx": rx, "tx": tx})
+        except Exception:
+            pass
 
 
 def load_json(path, default):
@@ -210,7 +291,7 @@ def apply_settings():
         if cfg.get("poll") and not env:
             POLL_SECONDS = max(3, int(cfg["poll"]))
         if cfg.get("safety"):
-            SAFETY_SECONDS = max(30, int(cfg["safety"]))
+            SAFETY_SECONDS = max(60, int(cfg["safety"]) * 60)
         REALTIME_ON = bool(cfg.get("realtime", True))
     except Exception:
         pass
@@ -488,6 +569,35 @@ def poll_session(cl, threads, seen):
 
 # ---------- realtime ----------
 
+def count_packets(transport):
+    """The live connection: pings are 2 bytes, a message a few hundred, so count each packet."""
+    send = getattr(transport, "send", None)
+    recv = getattr(transport, "recv_packet", None)
+    if send is None or recv is None:
+        return
+
+    def counted_send(packet):
+        try:
+            add_bytes(tx=len(packet) + 60)   # + TLS record and TCP/IP headers
+        except Exception:
+            pass
+        return send(packet)
+
+    def counted_recv():
+        packet = recv()
+        try:
+            add_bytes(rx=len(packet) + 60)
+        except Exception:
+            pass
+        return packet
+
+    try:
+        transport.send = counted_send
+        transport.recv_packet = counted_recv
+    except Exception:
+        pass
+
+
 def realtime_open(cl, threads, seen, watched):
     from instagrapi.realtime.mqttot import SocketMQTToTTransport
     try:
@@ -496,6 +606,7 @@ def realtime_open(cl, threads, seen, watched):
         REALTIME_HOST = "edge-mqtt.facebook.com"
 
     transport = SocketMQTToTTransport(REALTIME_HOST, timeout=SOCKET_TIMEOUT)
+    count_packets(transport)
     rt = cl.realtime_connect(transport)
 
     def on_message(payload):
@@ -588,6 +699,9 @@ def main():
     keep_awake()
 
     cl = connect()
+    count_http(cl)
+    threading.Thread(target=stats_loop, daemon=True).start()
+    print("Data counter: on (the app shows today's total on the bridge card).")
 
     threads = load_json(THREADS_FILE, [])
     if not threads:

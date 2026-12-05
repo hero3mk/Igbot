@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.sp
 import androidx.core.app.NotificationManagerCompat
 
@@ -458,9 +459,15 @@ private fun GameSection(c: Context, title: String, rows: List<GameRow>) {
                 Text(r.icon, fontSize = 18.sp)
                 Column(Modifier.weight(1f).padding(start = 8.dp)) {
                     Text(tr(r.ar, r.en), fontSize = 15.sp)
-                    Hint(cmd(r.cmd))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(cmd(Short.of(r.cmd)), fontSize = 13.sp, fontFamily = FontFamily.Monospace)
+                        if (Short.of(r.cmd) != r.cmd) {
+                            Text("  " + r.cmd, fontSize = 10.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
                 }
-                OutlinedButton({ copyCmd(c, r.cmd) }, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)) {
+                OutlinedButton({ copyCmd(c, Short.of(r.cmd)) }, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)) {
                     Text(tr("نسخ", "Copy"), fontSize = 12.sp)
                 }
             }
@@ -543,8 +550,8 @@ fun GamesScreen(c: Context) {
             AppCard {
                 Title(tr("أوامر مساعدة", "Help commands"))
                 Text("!games  •  !howto  •  !game stop")
-                Hint(tr("شرح أي لعبة: اكتب ", "To learn a game: send ") + cmd("!howto") + tr(" وبعدها اسم اللعبة.", " then the game name.") +
-                    "\n" + tr("مثال: ", "Example: ") + cmd("!howto") + " " + tr("المشنقة", "hangman"))
+                Hint(tr("شرح أي لعبة: اكتب ", "To learn a game: send ") + cmd("!h") + tr(" وبعدها اسم اللعبة.", " then the game name.") +
+                    "\n" + tr("مثال: ", "Example: ") + cmd("!h") + " " + tr("المشنقة", "hangman"))
                 Hint(tr("اسم كل لعبة مكتوب جنب الأمر بتاعها في القوايم اللي تحت.",
                     "Each game's name is written next to its command in the lists below."))
             }

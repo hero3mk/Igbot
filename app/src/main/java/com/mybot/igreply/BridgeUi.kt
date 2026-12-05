@@ -21,6 +21,14 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+/** Bytes in the shortest form that is still honest: 840 B, 12 KB, 1.4 MB. */
+private fun size(b: Long): String = when {
+    b <= 0L -> "0"
+    b < 1024L -> "$b B"
+    b < 1024L * 1024L -> String.format(Locale.US, "%.0f KB", b / 1024.0)
+    else -> String.format(Locale.US, "%.1f MB", b / (1024.0 * 1024.0))
+}
+
 /**
  * The direct bridge: a script in Termux reads the bot account's conversations with the unofficial
  * API and asks this app for the reply. Works with Instagram closed, which the notification
@@ -79,6 +87,13 @@ fun BridgeScreen(c: Context) {
                 if (err.isNotEmpty()) Hint(tr("آخر خطأ: $err", "Last error: $err"))
                 Text(tr("اتكلم آخر مرة: ${ago(lastAt)}", "Last message: ${ago(lastAt)}"), style = MaterialTheme.typography.bodySmall)
                 Text(tr("رسايل اترد عليها: $handled", "Messages answered: $handled"), style = MaterialTheme.typography.bodySmall)
+                val (_, srx, stx) = remember(tick) { Store.stats(c) }
+                val statAt = remember(tick) { Store.getS(c, "statAt", "0").toLongOrNull() ?: 0L }
+                Text(tr("بيانات النهارده: نزل ${size(srx)} · طلع ${size(stx)}",
+                    "Data today: ${size(srx)} down · ${size(stx)} up"), style = MaterialTheme.typography.bodySmall)
+                Hint(tr("ده اللي الربط استهلكه من نت الموبايل النهارده. لو السكريبت لسه ما اتشغلش بعد آخر تحديث، الرقم بيفضل صفر.",
+                    "This is what the bridge used of the phone's data today. If the script has not run since the last update, the number stays at zero."))
+                if (statAt > 0) Hint(tr("العدّاد اتحدّث: ${ago(statAt)}", "Counter updated: ${ago(statAt)}"))
                 Text(tr("اتشغل: ${if (started > 0) fmt.format(Date(started)) else "—"}", "Started: ${if (started > 0) fmt.format(Date(started)) else "—"}"),
                     style = MaterialTheme.typography.bodySmall)
                 OutlinedButton({ tick++ }) { Text(tr("تحديث", "Refresh")) }
@@ -91,8 +106,8 @@ fun BridgeScreen(c: Context) {
                 SwitchRow(tr("استخدم الاتصال المباشر (أسرع)", "Use the live connection (faster)"), rt) { v ->
                     Store.setB(c, "bridgeRealtime", v); tick++
                 }
-                Hint(tr("مفعّل: الرسالة بتوصل في ثانية تقريبًا من غير أي سؤال متكرر. وكل دقيقتين فيه فحص احتياطي بسيط عشان لو حاجة فاتت.",
-                    "On: a message arrives in about a second with no repeated asking. Every 2 minutes there is one light safety check in case something was missed."))
+                Hint(tr("مفعّل: الرسالة بتوصل في ثانية تقريبًا من غير أي سؤال متكرر، وفيه فحص احتياطي خفيف كل الفترة اللي تحت عشان لو حاجة فاتت.",
+                    "On: a message arrives in about a second with no repeated asking, plus one light safety check at the interval below in case something was missed."))
                 Hint(tr("مقفول أو فشل مرتين: يرجع يسأل بنفسه كل الفترة اللي تحت.",
                     "Off, or after two failures: it goes back to asking on its own at the interval below."))
             }
@@ -111,6 +126,19 @@ fun BridgeScreen(c: Context) {
                     "After changing anything here: go back to Termux, press Ctrl+C, and run python ~/bridge.py again. No need to download the script again."))
                 Hint(tr("ده مش شغال غير لما الاتصال المباشر يكون مقفول أو فشل. 30 ثانية = 120 طلب في الساعة لكل محادثة، 10 = 360، 5 = 720.",
                     "This only runs when the live connection is off or failed. 30s = 120 requests an hour per conversation, 10s = 360, 5s = 720."))
+                Spacer(Modifier.height(10.dp))
+                Title(tr("فحص الاحتياط", "Safety check"))
+                val sm = remember(tick) { Bridge.safetyMinutes(c) }
+                Text(tr("كل $sm دقيقة", "Every $sm minutes"), style = MaterialTheme.typography.bodyMedium)
+                listOf(2, 5, 10, 30).forEach { v ->
+                    RadioRow(tr("$v دقيقة", "$v minutes"), sm == v) {
+                        Store.setI(c, "bridgeSafety", v); tick++
+                    }
+                }
+                Hint(tr("ده فحص خفيف بيشتغل والاتصال المباشر شغال، عشان يلقط أي رسالة فاتت. 10 دقايق هي الافتراضي: الاتصال المباشر هو الطريق الأساسي.",
+                    "A light check that runs while the live connection is on, to catch anything it missed. 10 minutes is the default: the live connection is the main path."))
+                Hint(tr("الاستهلاك: كل فحص بياخد حوالي 5 كيلو لكل محادثة متابعة، يعني 10 دقايق ≈ 0.7 ميجا في اليوم للمحادثة الواحدة، و2 دقيقة ≈ 3.6 ميجا. الاتصال المباشر نفسه أقل من 0.3 ميجا في اليوم.",
+                    "Cost: each check is about 5 KB per watched conversation, so 10 minutes is about 0.7 MB a day per conversation and 2 minutes about 3.6 MB. The live connection itself is under 0.3 MB a day."))
             }
         }
         item {

@@ -59,7 +59,7 @@ object GameExtras {
 
     private fun top(c: Context): String {
         val l = allScores(c).entries.sortedByDescending { it.value }.take(10)
-        if (l.isEmpty()) return t(c, "لسه مفيش نقاط. ابعت !games وابدأ.", "No points yet. Send !games to start.")
+        if (l.isEmpty()) return t(c, "لسه مفيش نقاط. ابعت !g وابدأ.", "No points yet. Send !g to start.")
         val medals = listOf("🥇", "🥈", "🥉")
         return t(c, "🏆 المتصدرين\n", "🏆 Leaderboard\n") + l.mapIndexed { i, e ->
             "${medals.getOrElse(i) { "${i + 1}." }} ${Economy.decor(c, e.key).let { d -> if (d.isBlank()) "" else "$d " }}${at(c, e.key)} — ${e.value} (Lv ${level(e.value)})"
@@ -148,24 +148,24 @@ object GameExtras {
             else -> t(c,
                 "🎮 الألعاب\n\n" +
                     "اختر القسم:\n\n" +
-                    cmd("!games solo") + "  ألعاب فردية\n" +
-                    cmd("!games group") + "  ألعاب جماعية\n" +
-                    cmd("!games quick") + "  أوامر سريعة\n" +
-                    cmd("!games tools") + "  أدوات\n" +
-                    cmd("!games points") + "  نقاطي\n\n" +
+                    Short.line("!games solo", "ألعاب فردية") + "\n" +
+                    Short.line("!games group", "ألعاب جماعية") + "\n" +
+                    Short.line("!games quick", "أوامر سريعة") + "\n" +
+                    Short.line("!games tools", "أدوات") + "\n" +
+                    Short.line("!games points", "نقاطي") + "\n\n" +
                     "📖 لشرح أي لعبة:\n" +
-                    "اكتب " + cmd("!howto") + " وبعدها اسم اللعبة\n" +
-                    "مثال: " + cmd("!howto") + " المشنقة",
+                    "اكتب " + cmd("!h") + " وبعدها اسم اللعبة\n" +
+                    "مثال: " + cmd("!h") + " المشنقة",
                 "🎮 Games\n\n" +
                     "Pick a section:\n\n" +
-                    cmd("!games solo") + "  solo games\n" +
-                    cmd("!games group") + "  group games\n" +
-                    cmd("!games quick") + "  quick commands\n" +
-                    cmd("!games tools") + "  tools\n" +
-                    cmd("!games points") + "  my points\n\n" +
+                    Short.line("!games solo", "solo games") + "\n" +
+                    Short.line("!games group", "group games") + "\n" +
+                    Short.line("!games quick", "quick commands") + "\n" +
+                    Short.line("!games tools", "tools") + "\n" +
+                    Short.line("!games points", "my points") + "\n\n" +
                     "📖 How to play a game:\n" +
-                    "Send " + cmd("!howto") + " then the game name\n" +
-                    "Example: " + cmd("!howto hangman"))
+                    "Send " + cmd("!h") + " then the game name\n" +
+                    "Example: " + cmd("!h") + " hangman"))
         }
     }
 
@@ -280,13 +280,13 @@ object GameExtras {
         if (k == "story") return Story.handle(c, "", "!story") ?: ""
         if (k == "lang") return Lang.handle(c, "", "!lang") ?: ""
         return intro(c, k) ?: GamePack.howto(c, k) ?: Tools.howto(c, k)
-            ?: t(c, "مفيش لعبة بالاسم ده. ابعت !games للقائمة.", "No such game. Send !games for the list.")
+            ?: t(c, "مفيش لعبة بالاسم ده. ابعت !g للقائمة.", "No such game. Send !g for the list.")
     }
 
     /** One line telling people the exact shape of the how-to command, with a real example. */
     fun howtoLine(c: Context): String = t(c,
-        "📖 لشرح أي لعبة: اكتب " + cmd("!howto") + " وبعدها اسم اللعبة\nمثال: " + cmd("!howto") + " المشنقة",
-        "📖 How to play a game: send " + cmd("!howto") + " then the game name\nExample: " + cmd("!howto hangman"))
+        "📖 لشرح أي لعبة: اكتب " + cmd("!h") + " وبعدها اسم اللعبة\nمثال: " + cmd("!h") + " المشنقة",
+        "📖 How to play a game: send " + cmd("!h") + " then the game name\nExample: " + cmd("!h") + " hangman"))
 
     // ---------------------------------------------------------------- banks
     private data class Riddle(val qAr: String, val qEn: String, val a: List<String>)

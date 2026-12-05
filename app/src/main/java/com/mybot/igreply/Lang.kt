@@ -35,10 +35,10 @@ object Lang {
         val cur = code(c)
         return t(c,
             "🌐 لغة الرد في الشات ده: " + (if (cur == "ar") "عربي" else "إنجليزي") + "\n\n" +
-                "تغييرها:\n" + cmd("!lang ar") + "  عربي\n" + cmd("!lang en") + "  إنجليزي\n\n" +
+                "تغييرها:\n" + cmd("!l ar") + "  عربي\n" + cmd("!l en") + "  إنجليزي\n\n" +
                 "الإعداد ده للشات ده بس، وكل جروب أو خاص بيختار لنفسه.",
             "🌐 Reply language in this chat: " + (if (cur == "ar") "Arabic" else "English") + "\n\n" +
-                "To change it:\n" + cmd("!lang ar") + "  Arabic\n" + cmd("!lang en") + "  English\n\n" +
+                "To change it:\n" + cmd("!l ar") + "  Arabic\n" + cmd("!l en") + "  English\n\n" +
                 "This setting is per chat: every group and every direct chat picks its own.")
     }
 }

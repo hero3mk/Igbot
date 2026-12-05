@@ -41,9 +41,9 @@ fun bidiFix(text: String): String = cmdToken.replace(text) { m -> cmd(m.value) }
 fun block(title: String, vararg rows: String): String =
     title + "\n\n" + rows.joinToString("\n") { "• $it" }
 
-/** One command per line with its explanation. */
+/** One command per line with its explanation: the short form first, the full command after it. */
 fun cmdLines(rows: List<Pair<String, String>>): String =
-    rows.joinToString("\n") { (c, label) -> cmd(c) + "  " + label }
+    rows.joinToString("\n") { (c, label) -> Short.line(c, label) }
 
 /** A titled page of commands: title, blank line, then one command per line. */
 fun cmdPage(title: String, rows: List<Pair<String, String>>): String =

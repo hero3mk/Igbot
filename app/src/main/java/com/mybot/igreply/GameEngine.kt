@@ -47,19 +47,21 @@ object GameEngine {
     private val starters=mapOf("!guess" to "guess","!rps" to "rps","!trivia" to "trivia","!emoji" to "emoji","!scramble" to "scramble","!math" to "math","!truefalse" to "tf","!tf" to "tf","!wordchain" to "wordchain","!xo" to "xo")
     fun handle(c:Context,sender:String,message:String,conv:String=sender):String? {
         if(!enabled(c)) return null
+        // short forms first: "!gs" is the same message as "!games solo"
+        val msg = Short.expand(message)
         Lang.conv = conv
-        val head = message.trim().split(Regex("\\s+")).first().lowercase()
+        val head = msg.trim().split(Regex("\\s+")).first().lowercase()
         if(Retired.isRetired(head)) return Retired.msg(c)
-        Lang.handle(c, conv, message)?.let { return it }
-        safe(c,"story"){ Story.handle(c,sender,message) }?.let { return it }
+        Lang.handle(c, conv, msg)?.let { return it }
+        safe(c,"story"){ Story.handle(c,sender,msg) }?.let { return it }
         // one broken module must never stop the bot from answering
-        safe(c,"mine"){ Mine.handle(c,sender,conv,message) }?.let { return it }
-        safe(c,"economy"){ Economy.handle(c,sender,conv,message) }?.let { return it }
-        safe(c,"games"){ GameExtras.handle(c,sender,message) }?.let { return it }
-        safe(c,"pack"){ GamePack.handle(c,sender,conv,message) }?.let { return it }
-        safe(c,"tools"){ Tools.handle(c,sender,message) }?.let { return it }
-        val reply=handleCore(c,sender,message) ?: return null
-        val l=message.trim().lowercase().removeSuffix(" start").removeSuffix(" new")
+        safe(c,"mine"){ Mine.handle(c,sender,conv,msg) }?.let { return it }
+        safe(c,"economy"){ Economy.handle(c,sender,conv,msg) }?.let { return it }
+        safe(c,"games"){ GameExtras.handle(c,sender,msg) }?.let { return it }
+        safe(c,"pack"){ GamePack.handle(c,sender,conv,msg) }?.let { return it }
+        safe(c,"tools"){ Tools.handle(c,sender,msg) }?.let { return it }
+        val reply=handleCore(c,sender,msg) ?: return null
+        val l=msg.trim().lowercase().removeSuffix(" start").removeSuffix(" new")
         val key=starters[l]
         if(key!=null) Economy.recordPlay(c,sender,key)
         val intro=if(key!=null) GameExtras.intro(c,key) else null
@@ -71,7 +73,7 @@ object GameEngine {
         MafiaEngine.handle(c,sender,message)?.let { return it }
         if(l=="!games"||l=="!game"||l=="/games") return help(c)
         if(l=="!score") return "🏆 نقاطك الحالية: ${score(c,sender)}"
-        if(l=="!game stop"||l=="!game quit"||l=="!guess stop") { val existed=state(c,sender)!=null;putState(c,sender,null);return if(existed) "تم إنهاء اللعبة. ابعت !games لاختيار لعبة تانية." else "مفيش لعبة شغالة حاليًا. ابعت !games." }
+        if(l=="!game stop"||l=="!game quit"||l=="!guess stop") { val existed=state(c,sender)!=null;putState(c,sender,null);return if(existed) "تم إنهاء اللعبة. ابعت !g لاختيار لعبة تانية." else "مفيش لعبة شغالة حاليًا. ابعت !g." }
         if(l.startsWith("!guess")) {
             if(l=="!guess"||l=="!guess start"||l=="!guess new") {val n=Random.nextInt(1,101);putState(c,sender,JSONObject().put("type","guess").put("n",n).put("tries",0));return "🎯 اخترت رقم من 1 لـ 100. ابعت تخمينك كرقم. للإلغاء: !game stop"}
         }
@@ -92,8 +94,8 @@ object GameEngine {
         if(type=="xo") {val pos=t.toIntOrNull()?.minus(1)?:return "ابعت رقم خانة من 1 لـ 9.";if(pos !in 0..8)return "اختار رقم من 1 لـ 9.";val b=st.optString("board",".........").toCharArray();if(b[pos]!='.')return "الخانة دي مش فاضية. اختار غيرها.\n${board(String(b))}";b[pos]='X';if(winner(b,'X')){putState(c,sender,null);addPoint(c,sender,2);return "🎉 كسبت XO!\n${board(String(b))}\n+2 نقطة"};if(b.none{it=='.'}){putState(c,sender,null);return "تعادل!\n${board(String(b))}"};val move=bestMove(b);b[move]='O';if(winner(b,'O')){putState(c,sender,null);return "البوت كسب المرة دي!\n${board(String(b))}"};if(b.none{it=='.'}){putState(c,sender,null);return "تعادل!\n${board(String(b))}"};st.put("board",String(b));putState(c,sender,st);return "دورك!\n${board(String(b))}\nاختار خانة فاضية من 1 لـ 9."}
         val answer=st.optString("a");val normalized=l.replace("أ","ا").replace("إ","ا").replace("آ","ا").trim();val expected=answer.lowercase().replace("أ","ا").replace("إ","ا").replace("آ","ا").trim()
         if(type=="guess") {val g=t.toIntOrNull()?:return "ابعت رقم من 1 لـ 100.";if(g !in 1..100)return "الرقم لازم يكون من 1 لـ 100.";val target=st.optInt("n");val tries=st.optInt("tries")+1;if(g==target){putState(c,sender,null);addPoint(c,sender);return "🎉 صح! الرقم كان $target. عرفته في $tries محاولة. +1 نقطة\nابعت !guess للعب تاني."};st.put("tries",tries);putState(c,sender,st);return if(g<target) "⬆️ الرقم أكبر من $g. المحاولات: $tries" else "⬇️ الرقم أصغر من $g. المحاولات: $tries"}
-        if(normalized==expected || (type=="tf"&&((normalized=="صح"&&expected=="صح")||(normalized=="غلط"&&expected=="غلط")))) {putState(c,sender,null);addPoint(c,sender);return "✅ إجابة صحيحة! +1 نقطة\nابعت !games للعب لعبة تانية."}
-        putState(c,sender,null);return "❌ مش دي الإجابة. الإجابة الصحيحة: $answer\nابعت !games للعب من جديد."
+        if(normalized==expected || (type=="tf"&&((normalized=="صح"&&expected=="صح")||(normalized=="غلط"&&expected=="غلط")))) {putState(c,sender,null);addPoint(c,sender);return "✅ إجابة صحيحة! +1 نقطة\nابعت !g للعب لعبة تانية."}
+        putState(c,sender,null);return "❌ مش دي الإجابة. الإجابة الصحيحة: $answer\nابعت !g للعب من جديد."
     }
     private fun help(c:Context)=GameExtras.menu(c)
     private fun board(b:String)="1️⃣ ${b[0]} | 2️⃣ ${b[1]} | 3️⃣ ${b[2]}\n4️⃣ ${b[3]} | 5️⃣ ${b[4]} | 6️⃣ ${b[5]}\n7️⃣ ${b[6]} | 8️⃣ ${b[7]} | 9️⃣ ${b[8]}"

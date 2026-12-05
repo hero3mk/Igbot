@@ -22,8 +22,6 @@ import java.security.SecureRandom
 object Bridge {
 
     const val PORT = 8765
-    /** Seconds between the slow safety checks while realtime is connected. */
-    const val SAFETY = 120
     private const val ASSET = "bridge.py"
 
     private val pool = java.util.concurrent.Executors.newCachedThreadPool()
@@ -36,6 +34,12 @@ object Bridge {
 
     /** How often the Termux script checks the conversations. He changes it in the bridge card. */
     fun poll(c: Context): Int = Store.getI(c, "bridgePoll", 30).coerceIn(3, 600)
+
+    /**
+     * Minutes between the light safety checks while the live connection is on.
+     * Ten by default: the live connection is the primary path, this only catches what it missed.
+     */
+    fun safetyMinutes(c: Context): Int = Store.getI(c, "bridgeSafety", 10).coerceIn(1, 60)
     fun error(): String = lastError
 
     fun token(c: Context): String {
@@ -138,13 +142,21 @@ object Bridge {
             if (path == "/config") {
                 val out = JSONObject()
                     .put("poll", poll(app))
-                    .put("safety", SAFETY)
+                    .put("safety", safetyMinutes(app))
                     .put("realtime", Store.getB(app, "bridgeRealtime", true))
                     .toString()
                 respond(s, 200, "application/json", out.toByteArray(Charsets.UTF_8))
                 return
             }
             if (path == "/ping") {
+                respond(s, 200, "application/json", "{\"ok\":true}".toByteArray(Charsets.UTF_8))
+                return
+            }
+            if (path == "/stats" && method == "POST") {
+                // the script measured what it moved today; the card shows this number
+                val body = readBody(input, length)
+                val json = try { JSONObject(body) } catch (t: Throwable) { JSONObject() }
+                Store.noteStats(app, json.optString("day", ""), json.optLong("rx", 0L), json.optLong("tx", 0L))
                 respond(s, 200, "application/json", "{\"ok\":true}".toByteArray(Charsets.UTF_8))
                 return
             }

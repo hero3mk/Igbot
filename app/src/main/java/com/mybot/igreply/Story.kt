@@ -88,7 +88,7 @@ object Story {
         if (node.choices.isEmpty()) {
             return body + "\n\n" + t(c, "نهايات لقيتها: " + found(c).size + " من " + total,
                 "Endings found: " + found(c).size + " of " + total) +
-                "\n" + t(c, "من الأول: ", "From the start: ") + cmd("!story")
+                "\n" + t(c, "من الأول: ", "From the start: ") + cmd("!s")
         }
         val opts = node.choices.joinToString("\n") { ch ->
             cmd("!s" + ch.n) + "  " + (if (lang(c) == "ar") ch.ar else ch.en)
