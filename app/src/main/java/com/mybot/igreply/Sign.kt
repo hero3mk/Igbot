@@ -24,8 +24,11 @@ import java.security.MessageDigest
  */
 object Sign {
 
-    /** SHA-256 of the signing certificate, from keystore/replix.jks. */
-    private const val SHA256 = "DEB2A368EC4B352FFC587F8374272E0E7A67FA7D4E0DDA3B66BDB2194DCA5F55"
+    /**
+     * SHA-256 of the release certificate. The key itself is not in this repository: CI signs
+     * with it from an encrypted Actions secret.
+     */
+    private const val SHA256 = "1CD6F0F1E294E3DEA1A3A237E621756981808A53E881F8D957DFE87B9348B832"
 
     private fun debuggable(c: Context): Boolean =
         (c.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
