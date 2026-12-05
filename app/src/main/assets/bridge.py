@@ -10,17 +10,16 @@
 #   2. safety    - a slow HTTP check every couple of minutes, in case realtime missed something
 #   3. polling   - the fallback if realtime is not available in the installed version
 #
+# Written to survive instagrapi renames: every attribute of a thread, message or user is read
+# with getattr and a fallback, so a field that moved does not stop the bot.
+#
 # First run:  python ~/bridge.py      (it asks for the username and password once)
 # Later runs: python ~/bridge.py
 # Stop:       Ctrl+C
-#
-# Optional: to start it without typing the password, put the password alone in
-# ~/.replix_pass and run:  chmod 600 ~/.replix_pass
 
 import json
 import os
 import queue
-import socket
 import sys
 import time
 import getpass
@@ -44,6 +43,7 @@ REALTIME_ON = True
 MIN_GAP = 3.0           # seconds between two replies
 BACKOFF_SECONDS = 900   # pause after Instagram refuses a send
 SOCKET_TIMEOUT = 5.0    # realtime read timeout, so pings and safety checks still happen
+THREADS_TO_LIST = 30    # how many conversations to show when picking
 
 work_q = queue.Queue()
 names = {}
@@ -64,6 +64,104 @@ def save_json(path, data):
             json.dump(data, f)
     except Exception as e:
         print("could not save", path, ":", e)
+
+
+# ---------- reading instagrapi objects without trusting field names ----------
+
+def pick(obj, *attrs, default=""):
+    for a in attrs:
+        try:
+            v = getattr(obj, a)
+        except Exception:
+            continue
+        if v is None:
+            continue
+        if isinstance(v, str) and not v.strip():
+            continue
+        return v
+    return default
+
+
+def user_name(u):
+    if isinstance(u, str):
+        return u.strip()
+    v = pick(u, "username", "username_str", default="")
+    return str(v).strip()
+
+
+def thread_users(t):
+    users = pick(t, "users", "participants", default=[])
+    if not isinstance(users, (list, tuple)):
+        return []
+    return [x for x in users if x is not None]
+
+
+def thread_id(t):
+    v = pick(t, "id", "thread_id", "pk", default="")
+    return str(v)
+
+
+def thread_title(t):
+    v = pick(t, "thread_title", "title", "name", "thread_name", default="")
+    if isinstance(v, str) and v.strip():
+        return v.strip()
+    people = [user_name(u) for u in thread_users(t)]
+    people = [p for p in people if p]
+    if people:
+        return ", ".join(people[:3])
+    return thread_id(t)
+
+
+def thread_is_group(t):
+    flag = pick(t, "is_group", default=None)
+    if isinstance(flag, bool):
+        return flag
+    return len(thread_users(t)) > 1
+
+
+def thread_meta(t):
+    bits = []
+    people = [user_name(u) for u in thread_users(t)]
+    people = [p for p in people if p]
+    if people:
+        bits.append(", ".join("@" + p for p in people[:3]))
+    if thread_is_group(t):
+        bits.append("group")
+    if pick(t, "muted", default=False) is True:
+        bits.append("muted")
+    when = pick(t, "last_activity_at", "last_activity", default=None)
+    if when:
+        bits.append(str(when)[:16])
+    return "   ".join(bits)
+
+
+def msg_id(m):
+    v = pick(m, "id", "item_id", "pk", default="")
+    return str(v)
+
+
+def msg_text(m):
+    v = pick(m, "text", default="")
+    return str(v).strip() if isinstance(v, str) else ""
+
+
+def msg_user(m):
+    v = pick(m, "user_id", "sender_id", default=None)
+    return None if v is None else str(v)
+
+
+def msg_mine(m):
+    flag = pick(m, "is_sent_by_viewer", default=None)
+    return flag is True
+
+
+def msg_order(m):
+    return str(pick(m, "timestamp", "created_at", default=""))
+
+
+def tid_arg(tid):
+    s = str(tid)
+    return int(s) if s.isdigit() else s
 
 
 # ---------- talking to the app ----------
@@ -109,9 +207,8 @@ def apply_settings():
             print("REPLIX_POLL is not a number, ignoring it")
     try:
         cfg = app_request("/config")
-        if cfg.get("poll"):
-            if not env:
-                POLL_SECONDS = max(3, int(cfg["poll"]))
+        if cfg.get("poll") and not env:
+            POLL_SECONDS = max(3, int(cfg["poll"]))
         if cfg.get("safety"):
             SAFETY_SECONDS = max(30, int(cfg["safety"]))
         REALTIME_ON = bool(cfg.get("realtime", True))
@@ -126,7 +223,6 @@ def realtime_available():
     try:
         from instagrapi.realtime import RealtimeClient  # noqa: F401
         from instagrapi.realtime.mqttot import SocketMQTToTTransport  # noqa: F401
-        from instagrapi.realtime.client import REALTIME_HOST  # noqa: F401
         return True
     except Exception:
         return False
@@ -185,11 +281,20 @@ def connect():
         sys.exit(1)
 
     cl = Client()
-    cl.delay_range = [1, 3]
-    cl.challenge_code_handler = challenge_code_handler
+    try:
+        cl.delay_range = [1, 3]
+    except Exception:
+        pass
+    try:
+        cl.challenge_code_handler = challenge_code_handler
+    except Exception:
+        pass
 
     if os.path.exists(SESSION):
-        cl.load_settings(SESSION)
+        try:
+            cl.load_settings(SESSION)
+        except Exception as e:
+            print("[!] could not load the saved session:", e)
 
     user = ""
     if os.path.exists(USERNAME_FILE):
@@ -226,13 +331,27 @@ def connect():
 # ---------- conversations ----------
 
 def pick_threads(cl):
-    threads = cl.direct_threads(amount=20)
-    print("\nYour conversations:")
+    try:
+        threads = cl.direct_threads(amount=THREADS_TO_LIST)
+    except Exception as e:
+        explain(e)
+        return []
+    if not threads:
+        print("No conversations found on this account.")
+        return []
+
+    print("\nYour conversations, newest first:")
     for i, t in enumerate(threads):
-        people = ", ".join(u.username for u in t.users[:3])
-        title = t.title or people or str(t.id)
-        print("  [%d] %s%s" % (i, title, "   (group)" if len(t.users) > 1 else ""))
-    raw = input("\nNumbers to watch, separated by spaces (e.g. 0 3): ").strip()
+        print("  [%d] %s" % (i, thread_title(t)))
+        meta = thread_meta(t)
+        if meta:
+            print("        " + meta)
+
+    print("\nGroups are the ones marked (group). Pick the ones to watch.")
+    try:
+        raw = input("Numbers separated by spaces (e.g. 0 3): ").strip()
+    except EOFError:
+        return []
     picks = []
     for part in raw.replace(",", " ").split():
         try:
@@ -241,8 +360,9 @@ def pick_threads(cl):
             continue
         if 0 <= i < len(threads):
             t = threads[i]
-            people = ", ".join(u.username for u in t.users[:3])
-            picks.append({"id": str(t.id), "title": t.title or people or str(t.id)})
+            picks.append({"id": thread_id(t), "title": thread_title(t)})
+    if not picks:
+        return []
     return picks
 
 
@@ -256,26 +376,31 @@ def username_of(cl, user_id):
         who = cl.username_from_user_id(key)
     except Exception:
         who = ""
+    who = str(who or "").strip()
     if who:
         names[key] = who
     return who
 
 
-def handle_new(cl, watched, seen, thread_id, item_id, text, user_id):
+def handle_new(cl, watched, seen, thread_id_value, item_id, text, user_id, mine=False):
     """One place where a new message becomes a reply, whatever brought it in."""
-    tid = str(thread_id)
-    if tid not in watched:
+    tid = str(thread_id_value or "")
+    if not tid or tid not in watched:
         return
-    if not text:
+    if not text or mine:
         return
-    if str(user_id or "") == str(cl.user_id):
+    me = str(pick(cl, "user_id", default="") or "")
+    if me and str(user_id or "") == me:
         return
     if text in recent_sent and time.time() - recent_sent[text] < 180:
         return
-    ids = seen.setdefault(tid, [])
-    if str(item_id) in ids:
+    key = str(item_id or "")
+    if not key:
         return
-    ids.append(str(item_id))
+    ids = seen.setdefault(tid, [])
+    if key in ids:
+        return
+    ids.append(key)
     if len(ids) > 400:
         del ids[: len(ids) - 400]
     who = username_of(cl, user_id) or watched[tid]
@@ -295,7 +420,7 @@ def sender_loop(cl):
             print("    (no reply from the app)")
             continue
         try:
-            cl.direct_answer(tid, reply)
+            cl.direct_answer(tid_arg(tid), reply)
             recent_sent[reply] = time.time()
             if len(recent_sent) > 200:
                 for k in [k for k, v in recent_sent.items() if time.time() - v > 600]:
@@ -312,22 +437,29 @@ def sender_loop(cl):
 
 def poll_once(cl, threads, seen):
     for t in threads:
-        tid = t["id"]
+        tid = str(t.get("id", ""))
+        title = t.get("title", tid)
         try:
-            msgs = cl.direct_messages(tid, amount=15)
+            msgs = cl.direct_messages(tid_arg(tid), amount=15)
         except Exception as e:
             if explain(e) == "stop":
                 return False
             continue
         ids = seen.setdefault(tid, [])
-        fresh = [m for m in msgs if str(m.id) not in ids]
-        fresh.sort(key=lambda m: m.timestamp)
+        fresh = []
+        for m in msgs or []:
+            mid = msg_id(m)
+            if not mid or mid in ids:
+                continue
+            fresh.append(m)
+        fresh.sort(key=msg_order)
         first_look = len(ids) == 0
         for m in fresh:
+            mid = msg_id(m)
             if first_look:
-                ids.append(str(m.id))       # do not answer the backlog on the first look
+                ids.append(mid)          # do not answer the backlog on the first look
                 continue
-            handle_new(cl, {tid: t.get("title", tid)}, seen, tid, m.id, (m.text or "").strip(), m.user_id)
+            handle_new(cl, {tid: title}, seen, tid, mid, msg_text(m), msg_user(m), msg_mine(m))
     save_json(SEEN_FILE, seen)
     return True
 
@@ -344,7 +476,10 @@ def poll_session(cl, threads, seen):
 
 def realtime_open(cl, threads, seen, watched):
     from instagrapi.realtime.mqttot import SocketMQTToTTransport
-    from instagrapi.realtime.client import REALTIME_HOST
+    try:
+        from instagrapi.realtime.client import REALTIME_HOST
+    except Exception:
+        REALTIME_HOST = "edge-mqtt.facebook.com"
 
     transport = SocketMQTToTTransport(REALTIME_HOST, timeout=SOCKET_TIMEOUT)
     rt = cl.realtime_connect(transport)
@@ -356,7 +491,8 @@ def realtime_open(cl, threads, seen, watched):
                 return
             handle_new(cl, watched, seen,
                        msg.get("thread_id"), msg.get("item_id") or msg.get("id"),
-                       str(msg.get("text") or "").strip(), msg.get("user_id"))
+                       str(msg.get("text") or "").strip(), msg.get("user_id"),
+                       bool(msg.get("is_sent_by_viewer")))
         except Exception as e:
             print("[!] realtime event:", e)
 
@@ -446,11 +582,11 @@ def main():
             print("Nothing picked, stopping.")
             return
         save_json(THREADS_FILE, threads)
-        print("Watching:", ", ".join(t["title"] for t in threads))
+        print("\nWatching:", ", ".join(t.get("title", t.get("id", "")) for t in threads))
         print("(to change this later, delete ~/.replix_threads.json and start again)")
 
     seen = load_json(SEEN_FILE, {})
-    watched = {str(t["id"]): t.get("title", str(t["id"])) for t in threads}
+    watched = {str(t.get("id", "")): t.get("title", str(t.get("id", ""))) for t in threads}
 
     sender = threading.Thread(target=sender_loop, args=(cl,), daemon=True)
     sender.start()
