@@ -57,9 +57,10 @@ d.polygon([(ax1 - 8, ay - 11), (ax1 - 8, ay + 11), (ax1 + 6, ay)], fill=ICON_BG)
 tx = icon_x + icon_s + 30
 d.text((tx, 104), "Replix", font=f_title, fill=WHITE)
 d.text((tx + 3, 206), "Instagram auto-reply bot for Android", font=f_sub, fill=SOFT)
-small = "no server  ·  no login  ·  runs on your phone"
-f_small = ImageFont.truetype(DEJAVU, 19)   # same size and place as the line it replaced
-d.text((tx + 3, 250), small, font=f_small, fill=DIM)
+# the line under the Android subtitle: Arabic, so it is drawn right-to-left
+ar_short = "وأشياء كثيرة أخرى"
+f_ar_short = ImageFont.truetype(ARABIC, 19)   # same size and place as the line it replaced
+d.text((tx + 3, 250), ar_short, font=f_ar_short, fill=SOFT, direction="rtl", language="ar")
 
 # the Arabic line, shrunk until it fits left of the chips
 ar = "بوت ردود تلقائية على إنستجرام، ألعاب وقصة، عربي وإنجليزي"
@@ -98,6 +99,15 @@ d.text((vx0 + 20, vy0 + (vh - 26) // 2), ver, font=f_ver, fill=SOFT)
 
 # the rule, inset on both sides so it cannot look cut off
 d.rounded_rectangle([M, BOTTOM_RULE_Y, W - M, BOTTOM_RULE_Y + 5], radius=2, fill=ACCENT)
+
+# nothing may cross into the chips column, and nothing may leave the safe margin
+chips_left = 942
+for label, box in [("arabic short", d.textbbox((tx + 3, 250), ar_short, font=f_ar_short, direction="rtl", language="ar")),
+                   ("arabic long", d.textbbox((tx + 3, 288), ar, font=f_ar, direction="rtl", language="ar"))]:
+    assert box[0] >= M, f"{label} leaves the left margin: {box}"
+    assert box[2] < chips_left, f"{label} runs into the chips: {box}"
+    assert box[1] >= 0 and box[3] <= H, f"{label} leaves the canvas: {box}"
+    print(f"{label}: x {box[0]}..{box[2]}  y {box[1]}..{box[3]}  (chips start at {chips_left})")
 
 img.save("docs/banner.png")
 print("banner", img.size)
