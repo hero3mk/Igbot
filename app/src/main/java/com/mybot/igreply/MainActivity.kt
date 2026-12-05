@@ -85,7 +85,6 @@ fun ReplixApp(c: Context, tick: Int) {
         Triple("🩺", "التشخيص", "Diagnostics"),
         Triple("🔋", "فحص الإشعارات", "Notification checkup"),
         Triple("🔌", "الربط المباشر", "Direct bridge")
-        Triple("🔌", "الربط المباشر", "Direct bridge")
     )
 
     CompositionLocalProvider(
