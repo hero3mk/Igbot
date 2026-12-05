@@ -55,8 +55,8 @@ fun cmdPage(title: String, rows: List<Pair<String, String>>): String =
 @Composable
 fun tr(ar: String, en: String): String = if (LocalLang.current == "ar") ar else en
 
-val OkGreen = Color(0xFF22C55E)
-val ErrRed = Color(0xFFEF4444)
+val OkGreen = Color(0xFF3DDC84)
+val ErrRed = Color(0xFFFF5A5A)
 
 // state shared between the top bar and the settings screens
 object Ui {
@@ -71,32 +71,42 @@ fun AppCard(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val look = LocalCardLook.current
+    val d2 = isD2()
+    val edge = if (d2 && borderColor == MaterialTheme.colorScheme.outline) D2.LINE else borderColor
     Card(
         modifier.fillMaxWidth().animateContentSize(),
         shape = RoundedCornerShape(look.radius.dp),
         colors = CardDefaults.cardColors(
             containerColor = if (look.filled) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = if (look.elevated) 6.dp else 0.dp),
-        border = if (look.border) BorderStroke(1.dp, borderColor) else null
+        elevation = CardDefaults.cardElevation(defaultElevation = if (look.elevated && !d2) 6.dp else 0.dp),
+        border = if (look.border || d2) BorderStroke(1.dp, edge) else null
     ) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp), content = content)
+        Column(Modifier.padding(if (d2) 16.dp else 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp), content = content)
     }
 }
 
 @Composable
 fun Pill(label: String, on: Boolean, onClick: () -> Unit) {
     val shape = RoundedCornerShape(50)
-    val bg by animateColorAsState(if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface, label = "pillBg")
-    val fg by animateColorAsState(if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface, label = "pillFg")
+    val d2 = isD2()
+    val bg by animateColorAsState(
+        if (on) (if (d2) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f) else MaterialTheme.colorScheme.primary)
+        else MaterialTheme.colorScheme.surface, label = "pillBg")
+    val fg by animateColorAsState(
+        if (on) (if (d2) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onPrimary)
+        else MaterialTheme.colorScheme.onSurface, label = "pillFg")
+    val edge by animateColorAsState(
+        if (on && d2) MaterialTheme.colorScheme.primary.copy(alpha = 0.55f) else MaterialTheme.colorScheme.outline,
+        label = "pillEdge")
     Box(
-        Modifier.clip(shape).background(bg).border(1.dp, MaterialTheme.colorScheme.outline, shape)
+        Modifier.clip(shape).background(bg).border(1.dp, edge, shape)
             .clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 6.dp)
     ) { Text(label, color = fg, fontSize = 12.sp) }
 }
 
 @Composable
-fun Title(text: String) = Text(text, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+fun Title(text: String) = Text(text, fontWeight = FontWeight.Bold, fontSize = 15.sp)
 
 @Composable
 fun Hint(text: String) =

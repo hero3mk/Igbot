@@ -7,6 +7,7 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -14,13 +15,56 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+
+/**
+ * The D2 identity: one palette, one set of shapes, one motion language.
+ *
+ * Everything on screen comes from these values, so the look can be changed in one place
+ * instead of per screen. The palette is also what the banner, the launcher icon and the
+ * README pictures are drawn from.
+ */
+object D2 {
+    val BG = Color(0xFF0A0910)
+    val SURF = Color(0xFF13111B)
+    val RAISED = Color(0xFF1D1A27)
+    val LINE = Color(0xFF2E2942)
+    val MAG = Color(0xFFFF2D95)
+    val CY = Color(0xFF22E1FF)
+    val LIME = Color(0xFFC6FF3D)
+    val INK = Color(0xFFF7F5FF)
+    val INK2 = Color(0xFFC4BED8)
+    val MUT = Color(0xFF8F89A8)
+    val OK = Color(0xFF3DDC84)
+    val ERR = Color(0xFFFF5A5A)
+
+    // the light page, same accent family
+    val L_BG = Color(0xFFFBFAFF)
+    val L_SURF = Color(0xFFFFFFFF)
+    val L_RAISED = Color(0xFFF2EFF8)
+    val L_LINE = Color(0xFFE4E0EE)
+    val L_INK = Color(0xFF17141F)
+    val L_MUT = Color(0xFF6B6580)
+    val L_CY = Color(0xFF0E9EBA)
+}
+
+/** Noto Sans Arabic, bundled so Arabic looks the same on every phone instead of the system Naskh. */
+val ArabicSans = FontFamily(
+    Font(R.font.noto_sans_arabic_regular, FontWeight.Normal),
+    Font(R.font.noto_sans_arabic_medium, FontWeight.Medium),
+    Font(R.font.noto_sans_arabic_bold, FontWeight.Bold)
+)
 
 /** A colour theme: one seed colour drives the whole app. */
 data class Palette(val ar: String, val en: String, val primary: Color, val secondary: Color, val accent: Color)
 
+val D2_THEME = 0
+
 val Palettes = listOf(
+    Palette("D2 نيون", "D2 Neon", D2.MAG, D2.CY, D2.LIME),
     Palette("أزرق", "Blue", Color(0xFF4F8CFF), Color(0xFF3B82F6), Color(0xFF22D3EE)),
     Palette("بنفسجي", "Violet", Color(0xFF9B6BFF), Color(0xFF7C3AED), Color(0xFFE879F9)),
     Palette("زمردي", "Emerald", Color(0xFF2ED47A), Color(0xFF10B981), Color(0xFF34D399)),
@@ -33,6 +77,9 @@ val Palettes = listOf(
     Palette("نيون", "Neon", Color(0xFF00E5A0), Color(0xFFFF2D95), Color(0xFF7CFFCB))
 )
 
+/** True when the D2 look is the one selected. */
+fun isD2(): Boolean = Look.themeId == D2_THEME
+
 /** Card shape and fill, chosen in appearance settings. */
 data class CardLook(val radius: Int, val filled: Boolean, val border: Boolean, val elevated: Boolean)
 
@@ -40,7 +87,7 @@ val LocalCardLook = compositionLocalOf { CardLook(16, false, true, false) }
 val LocalAnimations = compositionLocalOf { true }
 
 object Look {
-    var themeId by mutableIntStateOf(0)
+    var themeId by mutableIntStateOf(D2_THEME)
     var mode by mutableIntStateOf(0)        // 0 dark, 1 light, 2 follow the phone
     var cardStyle by mutableIntStateOf(0)   // 0 soft, 1 sharp, 2 round, 3 filled
     var fontScale by mutableIntStateOf(1)   // 0 small, 1 normal, 2 large, 3 largest
@@ -51,7 +98,7 @@ object Look {
 
     fun load(c: Context) {
         if (loaded) return
-        themeId = Store.getI(c, "lookTheme", 0).coerceIn(0, Palettes.size - 1)
+        themeId = Store.getI(c, "lookTheme", D2_THEME).coerceIn(0, Palettes.size - 1)
         mode = Store.getI(c, "lookMode", 0).coerceIn(0, 2)
         cardStyle = Store.getI(c, "lookCard", 0).coerceIn(0, 3)
         fontScale = Store.getI(c, "lookFont", 1).coerceIn(0, 3)
@@ -68,46 +115,74 @@ object Look {
     }
 
     fun card() = when (cardStyle) {
-        1 -> CardLook(4, false, true, false)
+        1 -> CardLook(6, false, true, false)
         2 -> CardLook(28, false, false, true)
-        3 -> CardLook(18, true, false, false)
-        else -> CardLook(16, false, true, false)
+        3 -> CardLook(20, true, false, false)
+        else -> CardLook(20, false, true, false)
     }
 }
 
-private fun darkFor(p: Palette) = darkColorScheme(
-    primary = p.primary, onPrimary = Color(0xFF07111C), secondary = p.secondary,
-    background = Color(0xFF05080C), onBackground = Color(0xFFF1F5F9),
-    surface = Color(0xFF0B1017), onSurface = Color(0xFFF1F5F9),
-    surfaceVariant = Color(0xFF111826), onSurfaceVariant = Color(0xFF9AA7B8),
-    outline = Color(0xFF2C3646), error = ErrRed,
-    secondaryContainer = p.secondary.copy(alpha = 0.22f), onSecondaryContainer = Color(0xFFEAF1FF),
-    tertiary = p.accent, onTertiary = Color(0xFF04121A)
-)
+private fun darkFor(p: Palette) =
+    if (p.primary == D2.MAG) darkColorScheme(
+        primary = D2.MAG, onPrimary = Color(0xFF1A0710),
+        secondary = D2.CY, onSecondary = Color(0xFF04121A),
+        tertiary = D2.LIME, onTertiary = Color(0xFF131A04),
+        background = D2.BG, onBackground = D2.INK,
+        surface = D2.SURF, onSurface = D2.INK,
+        surfaceVariant = D2.RAISED, onSurfaceVariant = D2.MUT,
+        outline = D2.LINE, error = D2.ERR,
+        secondaryContainer = D2.MAG.copy(alpha = 0.16f), onSecondaryContainer = D2.INK,
+        tertiaryContainer = D2.CY.copy(alpha = 0.14f), onTertiaryContainer = D2.CY
+    ) else darkColorScheme(
+        primary = p.primary, onPrimary = Color(0xFF07111C), secondary = p.secondary,
+        background = Color(0xFF05080C), onBackground = Color(0xFFF1F5F9),
+        surface = Color(0xFF0B1017), onSurface = Color(0xFFF1F5F9),
+        surfaceVariant = Color(0xFF111826), onSurfaceVariant = Color(0xFF9AA7B8),
+        outline = Color(0xFF2C3646), error = D2.ERR,
+        secondaryContainer = p.secondary.copy(alpha = 0.22f), onSecondaryContainer = Color(0xFFEAF1FF),
+        tertiary = p.accent, onTertiary = Color(0xFF04121A)
+    )
 
-private fun lightFor(p: Palette) = lightColorScheme(
-    primary = p.secondary, onPrimary = Color.White, secondary = p.primary,
-    background = Color(0xFFF5F7FB), onBackground = Color(0xFF0F172A),
-    surface = Color.White, onSurface = Color(0xFF0F172A),
-    surfaceVariant = Color(0xFFF1F5F9), onSurfaceVariant = Color(0xFF64748B),
-    outline = Color(0xFFD3DCE8), error = ErrRed,
-    secondaryContainer = p.primary.copy(alpha = 0.16f), onSecondaryContainer = Color(0xFF0F172A),
-    tertiary = p.accent, onTertiary = Color(0xFF07111C)
-)
+private fun lightFor(p: Palette) =
+    if (p.primary == D2.MAG) lightColorScheme(
+        primary = D2.MAG, onPrimary = Color.White,
+        secondary = D2.L_CY, onSecondary = Color.White,
+        tertiary = Color(0xFF7FA300), onTertiary = Color.White,
+        background = D2.L_BG, onBackground = D2.L_INK,
+        surface = D2.L_SURF, onSurface = D2.L_INK,
+        surfaceVariant = D2.L_RAISED, onSurfaceVariant = D2.L_MUT,
+        outline = D2.L_LINE, error = Color(0xFFD93A3A),
+        secondaryContainer = D2.MAG.copy(alpha = 0.12f), onSecondaryContainer = D2.L_INK,
+        tertiaryContainer = D2.L_CY.copy(alpha = 0.12f), onTertiaryContainer = D2.L_CY
+    ) else lightColorScheme(
+        primary = p.secondary, onPrimary = Color.White, secondary = p.primary,
+        background = Color(0xFFF5F7FB), onBackground = Color(0xFF0F172A),
+        surface = Color.White, onSurface = Color(0xFF0F172A),
+        surfaceVariant = Color(0xFFF1F5F9), onSurfaceVariant = Color(0xFF64748B),
+        outline = Color(0xFFD3DCE8), error = D2.ERR,
+        secondaryContainer = p.primary.copy(alpha = 0.16f), onSecondaryContainer = Color(0xFF0F172A),
+        tertiary = p.accent, onTertiary = Color(0xFF07111C)
+    )
 
 @Composable
 fun ReplixTheme(content: @Composable () -> Unit) {
     val dark = when (Look.mode) { 0 -> true; 1 -> false; else -> isSystemInDarkTheme() }
-    val p = Palettes.getOrElse(Look.themeId) { Palettes[0] }
+    val p = Palettes.getOrElse(Look.themeId) { Palettes[D2_THEME] }
     val s = Look.scales.getOrElse(Look.fontScale) { 1f }
     val type = Typography(
-        bodyLarge = TextStyle(fontSize = (14 * s).sp, lineHeight = (19 * s).sp),
-        bodyMedium = TextStyle(fontSize = (13 * s).sp, lineHeight = (18 * s).sp),
-        bodySmall = TextStyle(fontSize = (11 * s).sp, lineHeight = (15 * s).sp),
-        titleMedium = TextStyle(fontSize = (15 * s).sp, fontWeight = FontWeight.Medium),
-        labelLarge = TextStyle(fontSize = (13 * s).sp, fontWeight = FontWeight.Medium)
+        bodyLarge = TextStyle(fontFamily = ArabicSans, fontSize = (14 * s).sp, lineHeight = (20 * s).sp),
+        bodyMedium = TextStyle(fontFamily = ArabicSans, fontSize = (13 * s).sp, lineHeight = (19 * s).sp),
+        bodySmall = TextStyle(fontFamily = ArabicSans, fontSize = (11 * s).sp, lineHeight = (16 * s).sp),
+        titleLarge = TextStyle(fontFamily = ArabicSans, fontSize = (19 * s).sp, fontWeight = FontWeight.Bold),
+        titleMedium = TextStyle(fontFamily = ArabicSans, fontSize = (15 * s).sp, fontWeight = FontWeight.Medium),
+        titleSmall = TextStyle(fontFamily = ArabicSans, fontSize = (13 * s).sp, fontWeight = FontWeight.Medium),
+        labelLarge = TextStyle(fontFamily = ArabicSans, fontSize = (13 * s).sp, fontWeight = FontWeight.Medium),
+        labelMedium = TextStyle(fontFamily = ArabicSans, fontSize = (11 * s).sp),
+        labelSmall = TextStyle(fontFamily = ArabicSans, fontSize = (10 * s).sp),
+        headlineSmall = TextStyle(fontFamily = ArabicSans, fontSize = (20 * s).sp, fontWeight = FontWeight.Bold),
+        headlineMedium = TextStyle(fontFamily = ArabicSans, fontSize = (24 * s).sp, fontWeight = FontWeight.Bold)
     )
-    androidx.compose.runtime.CompositionLocalProvider(
+    CompositionLocalProvider(
         LocalCardLook provides Look.card(),
         LocalAnimations provides Look.anim
     ) {

@@ -4,14 +4,25 @@ import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.animation.Crossfade
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -19,8 +30,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -58,6 +69,8 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+private data class NavItem(val index: Int, val ar: String, val en: String, val emoji: String)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReplixApp(c: Context, tick: Int) {
@@ -65,7 +78,8 @@ fun ReplixApp(c: Context, tick: Int) {
     var screen by remember { mutableStateOf(12) }
     val drawer = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
-    val dark = when (Look.mode) { 0 -> true; 1 -> false; else -> androidx.compose.foundation.isSystemInDarkTheme() }
+    val d2 = isD2()
+    val anim = Look.anim
 
     val items = listOf(
         Triple("📋", "القواعد", "Rules"),
@@ -88,6 +102,7 @@ fun ReplixApp(c: Context, tick: Int) {
         Triple("🔋", "فحص الإشعارات", "Notification checkup"),
         Triple("🔌", "الربط المباشر", "Direct bridge")
     )
+    val title = if (lang == "ar") items[screen].second else items[screen].third
 
     CompositionLocalProvider(
         LocalLang provides lang,
@@ -96,14 +111,24 @@ fun ReplixApp(c: Context, tick: Int) {
         ReplixTheme {
             ModalNavigationDrawer(
                 drawerState = drawer,
+                scrimColor = Color.Black.copy(alpha = 0.55f),
                 drawerContent = {
-                    ModalDrawerSheet(Modifier.width(250.dp)) {
+                    ModalDrawerSheet(
+                        Modifier.width(264.dp),
+                        drawerContainerColor = MaterialTheme.colorScheme.surface
+                    ) {
                         Column(Modifier.verticalScroll(rememberScrollState())) {
-                            Text(if (Ui.winter) "Replix ❄️" else "Replix", fontSize = 22.sp, fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(16.dp, 14.dp, 16.dp, 0.dp))
-                            Text("Smart Auto Reply Assistant • v2.0", style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(16.dp, 0.dp, 16.dp, 8.dp))
+                            Row(Modifier.fillMaxWidth().padding(18.dp, 18.dp, 18.dp, 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text("REPLIX", fontSize = 20.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp,
+                                    color = MaterialTheme.colorScheme.onSurface)
+                                Spacer(Modifier.width(8.dp))
+                                Box(Modifier.height(4.dp).width(4.dp).clip(RoundedCornerShape(50))
+                                    .background(MaterialTheme.colorScheme.primary))
+                            }
+                            Text("v2.8.0  ·  " + tr("رد تلقائي على إنستجرام", "Instagram auto-reply"),
+                                fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(18.dp, 0.dp, 18.dp, 10.dp))
+                            Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outline))
                             val heads = mapOf(
                                 0 to tr("الردود", "Replies"),
                                 6 to tr("الإعدادات", "Settings"),
@@ -112,50 +137,51 @@ fun ReplixApp(c: Context, tick: Int) {
                             )
                             items.forEachIndexed { i, it ->
                                 heads[i]?.let { h ->
-                                    Text(h, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.padding(18.dp, 10.dp, 18.dp, 2.dp))
+                                    Text(h.uppercase(), fontSize = 10.sp, letterSpacing = 1.sp,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(20.dp, 14.dp, 20.dp, 4.dp))
                                 }
+                                val on = screen == i
+                                val rowBg by animateColorAsState(
+                                    if (on) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f) else Color.Transparent,
+                                    animationSpec = tween(if (anim) 200 else 0), label = "rowBg")
                                 Row(
-                                    Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 1.dp)
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(if (screen == i) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
+                                    Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 1.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(rowBg)
                                         .clickable { screen = i; scope.launch { drawer.close() } }
-                                        .padding(horizontal = 12.dp, vertical = 9.dp),
+                                        .padding(horizontal = 12.dp, vertical = 10.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text(it.first, fontSize = 15.sp)
+                                    Text(it.first, fontSize = 14.sp)
                                     Spacer(Modifier.width(10.dp))
-                                    Text(if (lang == "ar") it.second else it.third, fontSize = 14.sp)
+                                    Text(
+                                        if (lang == "ar") it.second else it.third,
+                                        fontSize = 13.sp,
+                                        fontWeight = if (on) FontWeight.Medium else FontWeight.Normal,
+                                        color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                                    )
                                 }
                             }
+                            Spacer(Modifier.height(16.dp))
                         }
                     }
                 }
             ) {
-                val winterBg = Brush.verticalGradient(
-                    if (dark) listOf(Color(0xFF05080C), Color(0xFF0B2236)) else listOf(Color(0xFFF1F5F9), Color(0xFFD7E8F8))
-                )
-                Column(Modifier.fillMaxSize().then(
-                    if (Ui.winter) Modifier.background(winterBg) else Modifier.background(MaterialTheme.colorScheme.background)
-                )) {
-                    val bar = Brush.horizontalGradient(
-                        if (Ui.winter) listOf(Color(0xFF8B1E2D), Color(0xFF1F6B45))
-                        else if (dark) listOf(Color(0xFF2A3947), Color(0xFF46607A)) else listOf(Color(0xFF2F5F96), Color(0xFF5B8FC9))
-                    )
-                    Row(
-                        Modifier.fillMaxWidth().background(bar).padding(horizontal = 6.dp, vertical = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        TextButton({ scope.launch { drawer.open() } }) { Text("☰", fontSize = 22.sp, color = Color.White) }
-                        Text(
-                            (if (Ui.winter) "🎄 " else "") + (if (lang == "ar") items[screen].second else items[screen].third),
-                            Modifier.weight(1f), color = Color.White, fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold, maxLines = 1
-                        )
-                        Switch(Ui.masterOn, { Ui.masterOn = it; Store.setB(c, "enabled", it) })
+                Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                    TopBar(title, d2, { scope.launch { drawer.open() } }) {
+                        Ui.masterOn = it; Store.setB(c, "enabled", it)
                     }
                     Box(Modifier.weight(1f).fillMaxWidth()) {
-                        Crossfade(targetState = screen, animationSpec = tween(250), label = "screen") { current ->
+                        AnimatedContent(
+                            targetState = screen,
+                            transitionSpec = {
+                                val d = if (anim) 260 else 0
+                                (fadeIn(tween(d)) + slideInVertically(tween(d)) { it / 22 })
+                                    .togetherWith(fadeOut(tween(if (anim) 150 else 0)))
+                            },
+                            label = "screen"
+                        ) { current ->
                             when (current) {
                                 0 -> RulesListScreen(c, tick) { screen = 4 }
                                 1 -> GamesScreen(c)
@@ -181,18 +207,92 @@ fun ReplixApp(c: Context, tick: Int) {
                         }
                         if (Ui.winter) SnowOverlay()
                     }
-                    NavigationBar {
-                        val tabs = listOf(Triple(12, "🏠", tr("الرئيسية", "Home")), Triple(0, "📋", tr("القواعد", "Rules")),
-                            Triple(1, "🎮", tr("الألعاب", "Games")), Triple(4, "🕘", tr("السجل", "History")))
-                        tabs.forEach { tab ->
-                            NavigationBarItem(selected = screen == tab.first, onClick = { screen = tab.first },
-                                icon = { Text(tab.second, fontSize = 18.sp) }, label = { Text(tab.third, fontSize = 11.sp) })
-                        }
-                        NavigationBarItem(selected = false, onClick = { scope.launch { drawer.open() } },
-                            icon = { Text("☰", fontSize = 18.sp) }, label = { Text(tr("المزيد", "More"), fontSize = 11.sp) })
-                    }
+                    BottomBar(screen, anim, { screen = it }) { scope.launch { drawer.open() } }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun d2Switch() = SwitchDefaults.colors(
+    checkedThumbColor = Color.White,
+    checkedTrackColor = MaterialTheme.colorScheme.primary,
+    checkedBorderColor = Color.Transparent,
+    uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
+    uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant,
+    uncheckedBorderColor = MaterialTheme.colorScheme.outline
+)
+
+@Composable
+private fun TopBar(title: String, d2: Boolean, onMenu: () -> Unit, onMaster: (Boolean) -> Unit) {
+    Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)) {
+        Row(
+            Modifier.fillMaxWidth().padding(start = 4.dp, end = 14.dp, top = 6.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onMenu) {
+                Icon(Icons.Filled.Menu, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
+            }
+            Column(Modifier.weight(1f)) {
+                Text(title, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                    color = MaterialTheme.colorScheme.onSurface)
+                Text("REPLIX", fontSize = 9.sp, letterSpacing = 2.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Switch(Ui.masterOn, onMaster, colors = d2Switch())
+                Text(
+                    if (Ui.masterOn) tr("شغال", "on") else tr("مقفول", "off"),
+                    fontSize = 9.sp,
+                    color = if (Ui.masterOn) OkGreen else ErrRed
+                )
+            }
+        }
+        if (d2) Box(
+            Modifier.fillMaxWidth().height(1.dp)
+                .background(Brush.horizontalGradient(listOf(D2.MAG, D2.CY.copy(alpha = 0.85f), Color.Transparent)))
+        ) else Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outline))
+    }
+}
+
+@Composable
+private fun BottomBar(screen: Int, anim: Boolean, onPick: (Int) -> Unit, onMore: () -> Unit) {
+    Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outline))
+        Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(vertical = 5.dp)) {
+            val tabs = listOf(
+                Triple(12, Icons.Filled.Home, tr("الرئيسية", "Home")),
+                Triple(0, Icons.Filled.List, tr("القواعد", "Rules")),
+                Triple(1, Icons.Filled.PlayArrow, tr("الألعاب", "Games")),
+                Triple(4, Icons.Filled.DateRange, tr("السجل", "History"))
+            )
+            tabs.forEach { tab ->
+                Tab(selected = screen == tab.first, icon = tab.second, label = tab.third, anim = anim) {
+                    onPick(tab.first)
+                }
+            }
+            Tab(selected = false, icon = Icons.Filled.Menu, label = tr("المزيد", "More"), anim = anim, onClick = onMore)
+        }
+    }
+}
+
+@Composable
+private fun RowScope.Tab(selected: Boolean, icon: ImageVector, label: String, anim: Boolean, onClick: () -> Unit) {
+    val tint by animateColorAsState(
+        if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+        animationSpec = tween(if (anim) 220 else 0), label = "tabTint")
+    val pill by animateColorAsState(
+        if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.15f) else Color.Transparent,
+        animationSpec = tween(if (anim) 220 else 0), label = "tabPill")
+    Column(
+        Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick).padding(vertical = 3.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(
+            Modifier.height(26.dp).width(44.dp).clip(RoundedCornerShape(50)).background(pill),
+            contentAlignment = Alignment.Center
+        ) { Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp)) }
+        Text(label, fontSize = 10.sp, color = tint, maxLines = 1)
     }
 }
