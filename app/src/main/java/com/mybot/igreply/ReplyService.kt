@@ -32,6 +32,7 @@ class ReplyService : NotificationListenerService() {
 
     override fun onListenerConnected() {
         inst = this
+        if (Store.getB(this, "bridgeOn", false)) Bridge.start(this)
         Store.setS(this, "listenerAt", System.currentTimeMillis().toString())
     }
 

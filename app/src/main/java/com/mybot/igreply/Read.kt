@@ -164,33 +164,7 @@ class Read : AccessibilityService() {
         }
     }
 
-    private fun answer(who: String, text: String): String? {
-        val c: Context = this
-        if (!Store.getB(c, "enabled", true)) return null
-        if (Engine.contactMatch(Store.getS(c, "ignoredGlobal", ""), who)) return null
-        if (Engine.contactMatch(Store.getS(c, "muteChats", ""), who)) return null
-        val snooze = Store.getS(c, "snoozeUntil", "0").toLongOrNull() ?: 0L
-        if (snooze > System.currentTimeMillis()) return null
-
-        val game = try { GameEngine.handle(c, who, text, who) } catch (t: Throwable) { Crash.note(c, "read", t); null }
-        if (!game.isNullOrBlank()) return game
-
-        val rules = Store.rules(c)
-        if (rules.isNotEmpty()) {
-            val r = Engine.candidates(c, rules, text, who, false, false, emptyMap(), false).firstOrNull()
-            if (r != null) {
-                val rep = Engine.buildReplies(c, r, who, text).firstOrNull()
-                if (!rep.isNullOrBlank()) return rep
-            }
-        }
-
-        if (!Store.getB(c, "aiOn", false)) return null
-        if (!Store.getB(c, "replyInd", true)) return null
-        if (!Ai.hasKey(c) || !Ai.underLimit(c)) return null
-        Ai.bumpDaily(c)
-        val res = Ai.chat(c, who, text)
-        return if (res.ok && res.text.isNotBlank()) res.text else null
-    }
+    private fun answer(who: String, text: String): String? = Pipe.answer(this, who, text, who, false)
 
     // ---------- typing the reply into the open chat ----------
 

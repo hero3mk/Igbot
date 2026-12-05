@@ -50,6 +50,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         Ui.masterOn = Store.getB(this, "enabled", true)
         Ui.winter = Store.getB(this, "winter", true)
+        if (Store.getB(this, "bridgeOn", false)) Bridge.start(this)
         Look.load(this)
         setContent { ReplixApp(this, tick) }
     }
@@ -82,7 +83,9 @@ fun ReplixApp(c: Context, tick: Int) {
         Triple("🎨", "المظهر والثيمات", "Appearance & themes"),
         Triple("✍️", "محتواي", "My content"),
         Triple("🩺", "التشخيص", "Diagnostics"),
-        Triple("🔋", "فحص الإشعارات", "Notification checkup")
+        Triple("🔋", "فحص الإشعارات", "Notification checkup"),
+        Triple("🔌", "الربط المباشر", "Direct bridge")
+        Triple("🔌", "الربط المباشر", "Direct bridge")
     )
 
     CompositionLocalProvider(
@@ -171,6 +174,7 @@ fun ReplixApp(c: Context, tick: Int) {
                                 15 -> MineScreen(c)
                                 16 -> DiagScreen(c) { screen = it }
                                 17 -> CheckScreen(c)
+                                18 -> BridgeScreen(c)
                                 else -> AboutScreen()
                             }
                         }
