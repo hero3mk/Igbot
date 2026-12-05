@@ -27,7 +27,7 @@ fun PlayTestScreen(c: Context) {
     var input by remember { mutableStateOf("") }
     val msgs = remember { mutableStateListOf<Msg>() }
     val listState = rememberLazyListState()
-    val quick = listOf("!games", "!games solo", "!games tools", "!howto hangman", "!hangman", "!riddle", "!hilo", "!seq", "!capital", "!party help", "!mafia help", "!profile", "!top", "!daily", "!truth", "!fact")
+    val quick = listOf("!g", "!gs", "!gt", "!h hm", "!hm", "!rd", "!hl", "!sq", "!cp", "!pa help", "!m help", "!pr", "!tp", "!dy", "!tu", "!fc")
 
     val noReply = tr("(مفيش رد: ده مش أمر لعبة ومفيش لعبة شغالة)", "(no reply: not a game command and no game is running)")
     fun send(text: String) {
@@ -67,7 +67,7 @@ fun PlayTestScreen(c: Context) {
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             OutlinedTextField(input, { input = it }, Modifier.weight(1f), singleLine = true,
-                placeholder = { Text("!games") })
+                placeholder = { Text("!g") })
             Button({ send(input); input = "" }) { Text(tr("إرسال", "Send")) }
         }
     }

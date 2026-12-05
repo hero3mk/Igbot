@@ -34,14 +34,14 @@ fun HomeScreen(c: Context, tick: Int, go: (Int) -> Unit) {
     val noAction = remember(tick) { Store.getI(c, "notifNoAction_" + Store.today(), 0) }
     val tipsAr = listOf(
         "جرّب شاشة تجربة الألعاب عشان تلعب من غير إنستجرام.",
-        "اكتب !howto اسم_اللعبة في الدايركت عشان تشرحها للاعبين.",
+        "اكتب !h اسم_اللعبة في الدايركت عشان تشرحها للاعبين.",
         "حط تأخير عشوائي بين الردود عشان الرد يبان طبيعي.",
         "!daily كل يوم بتزود المكافأة مع الأيام المتتالية.",
         "اعمل نسخة احتياطية من قواعدك من شاشة النسخ الاحتياطي."
     )
     val tipsEn = listOf(
         "Try the Play-test screen to play games without Instagram.",
-        "Send !howto GAME in a DM to explain a game to players.",
+        "Send !h GAME in a DM to explain a game to players.",
         "Use a random delay between replies so they look natural.",
         "!daily grows the bonus with each day in a row.",
         "Back up your rules from the Backup screen."
@@ -123,7 +123,7 @@ fun HomeScreen(c: Context, tick: Int, go: (Int) -> Unit) {
             FadeIn(270) {
             AppCard {
                 Title(tr("المتصدرين 🏆", "Leaderboard 🏆"))
-                if (players.isEmpty()) Hint(tr("لسه مفيش نقاط. ابعت !games.", "No points yet. Send !games."))
+                if (players.isEmpty()) Hint(tr("لسه مفيش نقاط. ابعت !g.", "No points yet. Send !g."))
                 players.take(3).forEachIndexed { i, e ->
                     Text(listOf("🥇", "🥈", "🥉")[i] + " " + Users.at(c, e.key) + " — ${e.value}")
                 }

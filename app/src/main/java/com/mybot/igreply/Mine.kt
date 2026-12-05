@@ -22,7 +22,7 @@ object Mine {
     private const val CMD = "mine_cmd_v1"
     private const val STATE = "mine_state_v1"
 
-    private fun lang(c: Context) = Store.getS(c, "lang", "ar")
+    private fun lang(c: Context) = Lang.code(c)
     private fun t(c: Context, ar: String, en: String) = if (lang(c) == "ar") ar else en
 
     data class Qa(val q: String, val a: String)

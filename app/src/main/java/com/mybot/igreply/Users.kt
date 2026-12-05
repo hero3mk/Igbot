@@ -12,10 +12,11 @@ import org.json.JSONObject
 object Users {
     private const val KEY = "replix_users_v1"
 
-    private fun lang(c: Context) = Store.getS(c, "lang", "ar")
+    private fun lang(c: Context) = Lang.code(c)
     private fun t(c: Context, ar: String, en: String) = if (lang(c) == "ar") ar else en
 
     private const val GROUPS = "replix_groups_v1"
+    private const val NAMES = "replix_names_v1"
 
     private fun all(c: Context) = try { JSONObject(Store.getS(c, KEY, "{}")) } catch (e: Exception) { JSONObject() }
     private fun key(name: String) = name.trim().lowercase()
@@ -49,12 +50,38 @@ object Users {
         return if (u.isBlank()) null else u
     }
 
-    /** "@username" when the player registered, otherwise "@DisplayName" exactly as Instagram sent it. */
+    /**
+     * The name a person shows in the chat (display name or the group nickname).
+     * Stored per player key so the leaderboard can show it next to the username.
+     */
+    fun noteName(c: Context, key: String, display: String) {
+        val k = key.trim().lowercase()
+        val d = display.trim()
+        if (k.isEmpty() || d.isEmpty() || d.equals(k, true) || d.startsWith("@")) return
+        val o = try { JSONObject(Store.getS(c, NAMES, "{}")) } catch (e: Exception) { JSONObject() }
+        val cur = o.optJSONObject(k)
+        if (cur != null && cur.optString("n") == d) return
+        o.put(k, JSONObject().put("n", d).put("t", System.currentTimeMillis()))
+        if (o.length() > 300) {
+            val oldest = o.keys().asSequence().minByOrNull { o.optJSONObject(it)?.optLong("t") ?: 0L }
+            if (oldest != null) o.remove(oldest)
+        }
+        Store.setS(c, NAMES, o.toString())
+    }
+
+    fun displayOf(c: Context, keyOrName: String): String? {
+        val o = try { JSONObject(Store.getS(c, NAMES, "{}")) } catch (e: Exception) { JSONObject() }
+        val d = o.optJSONObject(keyOrName.trim().lowercase())?.optString("n", "") ?: ""
+        return if (d.isBlank()) null else d
+    }
+
+    /** "Display name (@username)" when both are known, "@username" otherwise, exactly as Instagram sent it. */
     fun at(c: Context, name: String): String {
         val n = name.trim()
         if (n.isBlank()) return n
-        val u = usernameOf(c, n) ?: return if (n.startsWith("@")) n else "@$n"
-        return "@$u"
+        val u = usernameOf(c, n) ?: n.removePrefix("@")
+        val d = displayOf(c, u) ?: displayOf(c, n)
+        return if (d != null && !d.equals(u, ignoreCase = true)) "$d (@$u)" else "@$u"
     }
 
     fun register(c: Context, name: String, raw: String): String {
@@ -89,5 +116,8 @@ object Users {
         t(c, "سجّل يوزرك مرة واحدة وهفضل أفتكره وأعملك منشن بيه", "Register once and I keep it and mention you with it"),
         t(c, "تكتب: ", "Type: ") + cmd("!me your.username"),
         t(c, "تشوف المسجّل: ", "See what is saved: ") + cmd("!me"),
-        t(c, "تمسحه: ", "Remove it: ") + cmd("!me reset"))
+        t(c, "تمسحه: ", "Remove it: ") + cmd("!me reset"),
+        "",
+        t(c, "في الترتيب هتلاقي اسمك اللي في الشات وبعده اليوزر: مثال «يوسف (@uv.rc)»",
+            "In the leaderboard your chat name shows first, then the username: \"Youssef (@uv.rc)\""))
 }

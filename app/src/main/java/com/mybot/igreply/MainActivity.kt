@@ -30,12 +30,27 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity() {
     private var tick by mutableIntStateOf(0)
 
-    override fun onResume() { super.onResume(); tick++ }
+    override fun onResume() {
+        super.onResume(); tick++
+        // after a reinstall the listener can stay enabled but not connected until a rebind
+        try {
+            if (hasAccess(this)) {
+                android.service.notification.NotificationListenerService.requestRebind(
+                    android.content.ComponentName(this, ReplyService::class.java))
+            }
+        } catch (_: Throwable) { }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        val prevHandler = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { th, e ->
+            Crash.note(this, "app", e)
+            prevHandler?.uncaughtException(th, e)
+        }
         super.onCreate(savedInstanceState)
         Ui.masterOn = Store.getB(this, "enabled", true)
         Ui.winter = Store.getB(this, "winter", true)
+        if (Store.getB(this, "bridgeOn", false)) BridgeService.start(this)
         Look.load(this)
         setContent { ReplixApp(this, tick) }
     }
@@ -66,7 +81,10 @@ fun ReplixApp(c: Context, tick: Int) {
         Triple("🏠", "الرئيسية", "Home"),
         Triple("ℹ️", "عن التطبيق", "About"),
         Triple("🎨", "المظهر والثيمات", "Appearance & themes"),
-        Triple("✍️", "محتواي", "My content")
+        Triple("✍️", "محتواي", "My content"),
+        Triple("🩺", "التشخيص", "Diagnostics"),
+        Triple("🔋", "فحص الإشعارات", "Notification checkup"),
+        Triple("🔌", "الربط المباشر", "Direct bridge")
     )
 
     CompositionLocalProvider(
@@ -153,6 +171,9 @@ fun ReplixApp(c: Context, tick: Int) {
                                 12 -> HomeScreen(c, tick) { screen = it }
                                 14 -> AppearanceScreen(c)
                                 15 -> MineScreen(c)
+                                16 -> DiagScreen(c) { screen = it }
+                                17 -> CheckScreen(c)
+                                18 -> BridgeScreen(c)
                                 else -> AboutScreen()
                             }
                         }

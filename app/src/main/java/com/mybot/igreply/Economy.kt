@@ -18,7 +18,7 @@ object Economy {
     private const val QUEST = "eco_quest_v1"
     private const val CHAL = "eco_chal_v1"
 
-    private fun lang(c: Context) = Store.getS(c, "lang", "ar")
+    private fun lang(c: Context) = Lang.code(c)
     private fun t(c: Context, ar: String, en: String) = if (lang(c) == "ar") ar else en
 
     private fun obj(c: Context, key: String) = try { JSONObject(Store.getS(c, key, "{}")) } catch (e: Exception) { JSONObject() }
