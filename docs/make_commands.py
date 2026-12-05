@@ -214,49 +214,60 @@ heights = [col_h(cols[0]), col_h(cols[1])]
 print(f"split after {best} groups: left {heights[0]}px, right {heights[1]}px")
 
 H = TOP + max(heights) + 64
-img = Image.new("RGB", (W, H), (13, 20, 36))
+BG = (10, 9, 16)          # D2 background
+SURF = (19, 17, 27)       # D2 card surface
+EDGE = (46, 41, 66)
+MAG = (255, 45, 149)
+CY = (34, 225, 255)
+INK = (247, 245, 255)
+INK2 = (196, 190, 216)
+MUT = (143, 137, 168)
+
+def ramp(w, h):
+    im = Image.new("RGB", (w, h))
+    dd = ImageDraw.Draw(im)
+    for x in range(w):
+        t = x / max(1, w - 1)
+        c = tuple(int(MAG[i] * (1 - t) + CY[i] * t) for i in range(3))
+        dd.line([(x, 0), (x, h - 1)], fill=c)
+    return im
+
+img = Image.new("RGB", (W, H), BG)
 glow = Image.new("RGB", (W, H), (0, 0, 0))
 gd = ImageDraw.Draw(glow)
-gd.ellipse([-200, -260, 700, 220], fill=(24, 48, 100))
-gd.ellipse([760, -300, 1500, 160], fill=(20, 40, 84))
-img = Image.blend(img, glow.filter(ImageFilter.GaussianBlur(110)), 0.55)
+gd.ellipse([-260, -300, 620, 240], fill=(74, 10, 42))
+gd.ellipse([700, -340, 1560, 200], fill=(4, 48, 64))
+img = Image.blend(img, glow.filter(ImageFilter.GaussianBlur(130)), 0.85)
 d = ImageDraw.Draw(img)
 
-d.text((PADX, 58), "Command cheat sheet", font=f_title, fill=(255, 255, 255))
-d.text((PADX + 2, 124), "The short form on the left, the full command in grey. Both work, and every one of them takes an argument.",
-       font=f_sub, fill=(150, 176, 216))
-d.text((PADX + 2, 152), "الأمر القصير الأول، والأمر الطويل بعده. الاتنين شغالين.",
-       font=ImageFont.truetype(arR, 20), fill=(140, 168, 210), direction="rtl", language="ar")
-d.rectangle([PADX, 186, W - PADX, 187], fill=(34, 52, 84))
-
-CARD = (17, 26, 45)
-EDGE = (32, 48, 78)
-ACC = (124, 176, 255)
-LBL = (206, 218, 238)
-DIM = (122, 146, 184)
-CATAR = (124, 152, 200)
+d.text((PADX, 50), "Command cheat sheet", font=f_title, fill=INK)
+d.text((PADX + 2, 116), "The short form on the left, the full command in grey. Both work, and every one of them takes an argument.",
+       font=f_sub, fill=INK2)
+d.text((PADX + 2, 144), "الأمر القصير الأول، والأمر الطويل بعده. الاتنين شغالين.",
+       font=ImageFont.truetype(arR, 20), fill=MUT, direction="rtl", language="ar")
+img.paste(ramp(W - 2 * PADX, 2), (PADX, 188))
 
 for ci, col in enumerate(cols):
     x = PADX + ci * (COLW + COLGAP)
     y = TOP
     for en, ar, rows in col:
         h = block_h(rows)
-        d.rounded_rectangle([x, y, x + COLW, y + h], radius=16, fill=CARD, outline=EDGE, width=1)
-        d.text((x + CARD_PAD, y + CARD_PAD + 2), en.upper(), font=f_cat, fill=ACC)
+        d.rounded_rectangle([x, y, x + COLW, y + h], radius=16, fill=SURF, outline=EDGE, width=1)
+        d.text((x + CARD_PAD, y + CARD_PAD + 2), en.upper(), font=f_cat, fill=MAG)
         arw = measure.textlength(ar, font=f_catAr)
-        d.text((x + COLW - CARD_PAD - RIGHT_PAD - arw, y + CARD_PAD + 6), ar, font=f_catAr, fill=CATAR,
+        d.text((x + COLW - CARD_PAD - RIGHT_PAD - arw, y + CARD_PAD + 6), ar, font=f_catAr, fill=INK2,
                direction="rtl", language="ar")
         ry = y + CARD_PAD + HEADH
         for short, long, lbl_en, lbl_ar in rows:
-            d.text((x + CARD_PAD, ry + 3), short, font=f_short, fill=(150, 196, 255))
-            d.text((x + CARD_PAD + SHORT_SLOT, ry + 6), lbl_ar, font=f_lbl, fill=LBL, direction="rtl", language="ar")
+            d.text((x + CARD_PAD, ry + 3), short, font=f_short, fill=CY)
+            d.text((x + CARD_PAD + SHORT_SLOT, ry + 6), lbl_ar, font=f_lbl, fill=INK, direction="rtl", language="ar")
             lw = measure.textlength(long, font=f_long)
-            d.text((x + LONG_RIGHT - lw, ry + 7), long, font=f_long, fill=DIM)
+            d.text((x + LONG_RIGHT - lw, ry + 7), long, font=f_long, fill=MUT)
             ry += ROW
         y += h + GAP
 
 d.text((PADX, H - 44), "Replix  ·  the full command works too, in Arabic or English chats",
-       font=ImageFont.truetype(qm, 16), fill=(96, 120, 158))
-d.rectangle([0, H - 5, W, H], fill=(37, 99, 235))
+       font=ImageFont.truetype(qm, 16), fill=MUT)
+img.paste(ramp(W, 4), (0, H - 4))
 img.save(os.path.join(os.path.dirname(os.path.abspath(__file__)), "commands.png"))
 print("saved", img.size)

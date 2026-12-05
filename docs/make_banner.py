@@ -1,101 +1,160 @@
-#!/usr/bin/env python3
-"""Draw docs/banner.png.
+"""Draw docs/banner.png: the D2 banner.
 
-GitHub shows the banner about 830 px wide, so the canvas is drawn at 1280x400 and
-nothing that matters sits inside the outer 10%: the icon, the text, the chips and the
-version pill all start at x=128 or further in, and the blue rule is inset so it cannot
-look like it runs off the edge.
+The launcher mark and the banner share one palette and one grid: a magenta light from the
+top right, a cyan hint at the bottom left, a halftone that fades out under the text column,
+and every element on a measured edge. The canvas is 1280x400 so the banner stays sharp on a
+2x screen after GitHub scales it down to the content width.
+
+Run it from the repository root:  python3 docs/make_banner.py
+Requires Pillow and the Noto Sans, Noto Sans Arabic and Noto Sans Mono fonts.
 """
-from PIL import Image, ImageDraw, ImageFont
+import os
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
+import math
 
-W, H = 1280, 400
-M = 128                      # 10% safe margin, left and right
-TOP_MARGIN = 44              # > 10% of the height
-BOTTOM_RULE_Y = H - 52       # 47 px from the bottom edge
+BGC = (10, 9, 16)
+SURF = (19, 17, 27)
+INK = (247, 245, 255)
+MUT = (150, 144, 172)
+MAG = (255, 45, 149)
+CY = (34, 225, 255)
+LIME = (198, 255, 61)
+RED = (226, 58, 58)
+RED_D = (150, 24, 30)
+NB = "/usr/share/fonts/truetype/noto/"
+LATB = NB + "NotoSans-Bold.ttf"                 # wordmark, one Latin family across banner + UI
+LAT = NB + "NotoSans-Regular.ttf"
+LATM = NB + "NotoSans-Medium.ttf"
+MONO = NB + "NotoSansMono-Regular.ttf"
+MONOB = NB + "NotoSansMono-Bold.ttf"
+AR_B = NB + "NotoSansArabic-Bold.ttf"           # same family as the app's Arabic headlines
+AR_M = NB + "NotoSansArabic-Medium.ttf"
 
-BG_TOP = (17, 33, 66)
-BG_BOTTOM = (9, 18, 38)
-ACCENT = (37, 99, 235)
-ICON_BG = (30, 58, 138)
-CHIP_FILL = (18, 34, 68)
-CHIP_BORDER = (44, 78, 148)
-WHITE = (255, 255, 255)
-SOFT = (199, 210, 229)
-DIM = (150, 168, 196)
+# the mark's geometry, in the 108-unit adaptive-icon viewport
+BUBBLE = (33, 37, 75, 65)
+TAIL = [(44, 63), (44, 73.5), (56, 63)]
+SHAFT = (42, 49, 60, 53)
+HEAD = [(60, 45), (60, 57), (68, 51)]
+CONE = [(41.0, 33.0), (67.0, 31.0), (60.0, 23.5)]
+FOLD = [(56.0, 30.6), (67.0, 31.0), (60.0, 23.5)]
+BAND = [(37.5, 30.6), (69.5, 28.8), (69.9, 36.2), (37.9, 38.0)]
+POM = (60.0, 24.6, 2.4)
 
-DEJAVU = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
-DEJAVU_BOLD = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
-DEJAVU_MONO_BOLD = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf"
-ARABIC = "/usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf"
 
-f_title = ImageFont.truetype(DEJAVU_BOLD, 88)
-f_sub = ImageFont.truetype(DEJAVU, 30)
-f_small = ImageFont.truetype(DEJAVU, 21)
-f_chip_cmd = ImageFont.truetype(DEJAVU_MONO_BOLD, 24)
-f_chip_label = ImageFont.truetype(DEJAVU, 22)
-f_ver = ImageFont.truetype(DEJAVU, 22)
+def icon(size, with_hat=True, ss=6):
+    big = size * ss
+    u = big / 108.0
+    img = Image.new("RGBA", (big, big), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle([0, 0, big - 1, big - 1], radius=round(big * 0.235), fill=BGC)
+    # magenta bloom bottom right, clipped to the tile
+    glow = Image.new("RGBA", (big, big), (0, 0, 0, 0))
+    gd = ImageDraw.Draw(glow)
+    gd.ellipse([big * 0.35, big * 0.35, big * 1.25, big * 1.25], fill=MAG + (90,))
+    glow = glow.filter(ImageFilter.GaussianBlur(big * 0.16))
+    mask = Image.new("L", (big, big), 0)
+    ImageDraw.Draw(mask).rounded_rectangle([0, 0, big - 1, big - 1], radius=round(big * 0.235), fill=255)
+    img.alpha_composite(Image.composite(glow, Image.new("RGBA", (big, big), (0, 0, 0, 0)), mask))
+    # faint halftone, clipped
+    ht = Image.new("RGBA", (big, big), (0, 0, 0, 0))
+    hd = ImageDraw.Draw(ht)
+    step = max(2, int(big * 0.055))
+    for y in range(0, big, step):
+        for x in range(0, big, step):
+            hd.ellipse([x, y, x + step * 0.16, y + step * 0.16], fill=(255, 255, 255, 26))
+    img.alpha_composite(Image.composite(ht, Image.new("RGBA", (big, big), (0, 0, 0, 0)), mask))
+    d.rounded_rectangle([1, 1, big - 2, big - 2], radius=round(big * 0.235), outline=(255, 255, 255, 46),
+                        width=max(1, big // 160))
 
-img = Image.new("RGB", (W, H))
-d = ImageDraw.Draw(img)
+    def px(x, y):
+        return (x * u, y * u)
 
-# background: vertical gradient
-for y in range(H):
-    t = y / (H - 1)
-    d.line([(0, y), (W, y)], fill=tuple(round(BG_TOP[i] + (BG_BOTTOM[i] - BG_TOP[i]) * t) for i in range(3)))
+    d.rounded_rectangle([*px(BUBBLE[0], BUBBLE[1]), *px(BUBBLE[2], BUBBLE[3])], radius=7 * u, fill=MAG)
+    d.polygon([px(*q) for q in TAIL], fill=MAG)
+    d.rectangle([*px(SHAFT[0], SHAFT[1]), *px(SHAFT[2], SHAFT[3])], fill=BGC)
+    d.polygon([px(*q) for q in HEAD], fill=BGC)
+    if with_hat:
+        d.polygon([px(*q) for q in CONE], fill=RED)
+        d.polygon([px(*q) for q in FOLD], fill=RED_D)
+        x, y, r = POM
+        d.ellipse([*px(x - r, y - r), *px(x + r, y + r)], fill=(255, 255, 255))
+        # brim: a stadium band following the bubble's top edge
+        band = Image.new("RGBA", (big, big), (0, 0, 0, 0))
+        bd = ImageDraw.Draw(band)
+        bd.rounded_rectangle([px(BAND[0][0], BAND[0][1]), px(BAND[2][0], BAND[2][1])],
+                             radius=3.9 * u, fill=(255, 255, 255))
+        band = band.rotate(-3.2, center=px(54, 34), resample=Image.BICUBIC)
+        img.alpha_composite(band)
+    return img.resize((size, size), Image.LANCZOS)
 
-# app icon: white chat bubble with a reply arrow, on the brand blue
-icon_x, icon_y, icon_s = M, 136, 128
-d.rounded_rectangle([icon_x, icon_y, icon_x + icon_s, icon_y + icon_s], radius=30, fill=ICON_BG)
-bx0, by0, bx1, by1 = icon_x + 26, icon_y + 34, icon_x + icon_s - 26, icon_y + 84
-d.rounded_rectangle([bx0, by0, bx1, by1], radius=12, fill=WHITE)
-d.polygon([(bx0 + 20, by1 - 2), (bx0 + 20, by1 + 16), (bx0 + 42, by1 - 2)], fill=WHITE)
-ax0, ax1, ay = bx0 + 16, bx1 - 20, (by0 + by1) // 2
-d.line([(ax0, ay), (ax1 - 6, ay)], fill=ICON_BG, width=7)
-d.polygon([(ax1 - 8, ay - 11), (ax1 - 8, ay + 11), (ax1 + 6, ay)], fill=ICON_BG)
 
-# title and lines
-tx = icon_x + icon_s + 30
-d.text((tx, 104), "Replix", font=f_title, fill=WHITE)
-d.text((tx + 3, 206), "Instagram auto-reply bot for Android", font=f_sub, fill=SOFT)
-# one Arabic line under the English subtitle, drawn right-to-left
-ar = "بوت ردود تلقائية على إنستجرام، وأشياء أخرى"
-f_ar = ImageFont.truetype(ARABIC, 28)
-d.text((tx + 3, 288), ar, font=f_ar, fill=SOFT, direction="rtl", language="ar")
+def ft(p, s):
+    return ImageFont.truetype(p, s)
 
-# command chips, right aligned, each pill sized to its own text
-chips = [("!g", "games"), ("!gs", "solo"), ("!hm", "hangman"), ("!m", "mafia"), ("!s", "story")]
-right = W - M
-chip_h, gap, pad = 38, 12, 18
-y = 96
-for cmd, label in chips:
-    cw = d.textlength(cmd, font=f_chip_cmd)
-    lw = d.textlength(label, font=f_chip_label)
-    w = pad + cw + 14 + lw + pad
-    x0 = right - w
-    d.rounded_rectangle([x0, y, x0 + w, y + chip_h], radius=chip_h // 2, fill=CHIP_FILL, outline=CHIP_BORDER, width=2)
-    ty = y + (chip_h - 26) // 2
-    d.text((x0 + pad, ty), cmd, font=f_chip_cmd, fill=WHITE)
-    d.text((x0 + pad + cw + 14, ty + 1), label, font=f_chip_label, fill=(169, 188, 218))
-    y += chip_h + gap
 
-# version pill, inside the top margin
-ver = "v2.7.5"
-vw = d.textlength(ver, font=f_ver)
-vx1, vy0, vh = W - M, TOP_MARGIN, 38
-vx0 = vx1 - (vw + 40)
-d.rounded_rectangle([vx0, vy0, vx1, vy0 + vh], radius=vh // 2, fill=(16, 31, 62), outline=CHIP_BORDER, width=2)
-d.text((vx0 + 20, vy0 + (vh - 26) // 2), ver, font=f_ver, fill=SOFT)
+def tracked(d, x, y, s, font, fill, track=0, last_fill=None):
+    cx = x
+    for i, ch in enumerate(s):
+        d.text((cx, y), ch, font=font, fill=(last_fill if (last_fill and i == len(s) - 1) else fill))
+        cx += d.textlength(ch, font=font) + track
+    return cx - track
 
-# the rule, inset on both sides so it cannot look cut off
-d.rounded_rectangle([M, BOTTOM_RULE_Y, W - M, BOTTOM_RULE_Y + 5], radius=2, fill=ACCENT)
 
-# nothing may cross into the chips column, and nothing may leave the safe margin
-chips_left = 942
-for label, box in [("arabic line", d.textbbox((tx + 3, 288), ar, font=f_ar, direction="rtl", language="ar"))]:
-    assert box[0] >= M, f"{label} leaves the left margin: {box}"
-    assert box[2] < chips_left, f"{label} runs into the chips: {box}"
-    assert box[1] >= 0 and box[3] <= H, f"{label} leaves the canvas: {box}"
-    print(f"{label}: x {box[0]}..{box[2]}  y {box[1]}..{box[3]}  (chips start at {chips_left})")
+def banner(W=1280, H=400, path="docs/banner.png"):
+    img = Image.new("RGBA", (W, H), BGC + (255,))
+    # background light: one magenta source top right, one cyan hint bottom left
+    glow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    gd = ImageDraw.Draw(glow)
+    gd.ellipse([W - 560, -260, W + 120, 260], fill=MAG + (60,))
+    gd.ellipse([-160, H - 150, 260, H + 210], fill=CY + (26,))
+    img.alpha_composite(glow.filter(ImageFilter.GaussianBlur(90)))
+    # halftone: visible, and it fades out over the text column
+    ht = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    hd = ImageDraw.Draw(ht)
+    for y in range(0, H + 10, 10):
+        for x in range(0, W + 10, 10):
+            hd.ellipse([x, y, x + 2.6, y + 2.6], fill=MAG + (30,))
+    m = Image.new("L", (W, H), 0)
+    md = ImageDraw.Draw(m)
+    md.ellipse([W - 620, -300, W + 100, 300], fill=255)
+    md.ellipse([-200, H - 200, 300, H + 220], fill=150)
+    md.rectangle([60, 60, 700, 340], fill=0)
+    m = m.filter(ImageFilter.GaussianBlur(70))
+    img.alpha_composite(Image.composite(ht, Image.new("RGBA", (W, H), (0, 0, 0, 0)), m))
 
-img.save("docs/banner.png")
-print("banner", img.size)
+    d = ImageDraw.Draw(img)
+    M = 96
+    # ---- left column: mark, wordmark, Arabic headline, two Latin lines
+    ic = icon(104)
+    img.alpha_composite(ic, (M, 104))
+    wf = ft(LATB, 96)
+    wtop, wbase = 104 + wf.getbbox("R")[1], 104 + wf.getbbox("R")[3]   # cap top / baseline
+    wend = tracked(d, M + 132, 104, "REPLIX", wf, (255, 255, 255), track=-2.0, last_fill=MAG)
+    # version tag: opt-in detail, so it hangs on the wordmark's cap centre, not the baseline
+    vf = ft(MONO, 16)
+    vw = d.textlength("v2.7.7", font=vf) + 34
+    vy = (wtop + wbase) / 2 - 16
+    d.rounded_rectangle([wend + 24, vy, wend + 24 + vw, vy + 32], radius=16, outline=(255, 255, 255, 46), width=1)
+    d.text((wend + 24 + vw / 2, vy + 8), "v2.7.7", font=vf, fill=MUT, anchor="ma")
+    # Arabic headline: Noto Sans Arabic Bold, one RTL run, left edge on the lockup's axis
+    d.text((M, 210), "بوت ردود تلقائية على إنستجرام، وأشياء أخرى", font=ft(AR_B, 30), fill=INK,
+           anchor="la", direction="rtl", language="ar")
+    # two Latin lines under it: what it is, then how it runs
+    d.text((M, 272), "Instagram auto-reply bot for Android", font=ft(LAT, 19), fill=MUT)
+    d.text((M, 297), "on-device  ·  no server", font=ft(LAT, 19), fill=MUT)
+
+    # ---- right column: one edge, one rhythm
+    R = W - M
+    CW_ = 286
+    y = 80
+    for cmd, label in [("!g", "games"), ("!gs", "solo"), ("!hm", "hangman"), ("!m", "mafia"), ("!s", "story")]:
+        x0 = R - CW_
+        d.rounded_rectangle([x0, y, x0 + CW_, y + 40], radius=10, fill=SURF, outline=(255, 255, 255, 26), width=1)
+        d.text((x0 + 16, y + 9), cmd, font=ft(MONOB, 19), fill=CY)          # command, Latin, LTR
+        d.text((x0 + CW_ - 16, y + 9), label, font=ft(LATM, 19), fill=INK, anchor="ra")  # English word
+        y += 50
+    img.convert("RGB").save(path)
+
+if __name__ == "__main__":
+    here = os.path.dirname(os.path.abspath(__file__))
+    banner(path=os.path.join(here, "banner.png"))

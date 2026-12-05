@@ -4,7 +4,7 @@
 
 **An Instagram auto-reply bot that runs on your own phone.** No server, no dashboard, no password handed to a website: the app reads the messages, decides the answer, and sends it back through Instagram itself.
 
-![version](https://img.shields.io/badge/version-2.7.5-2563eb?style=flat-square)
+![version](https://img.shields.io/badge/version-2.7.7-2563eb?style=flat-square)
 ![android](https://img.shields.io/badge/Android-7.0%2B-3ddc84?style=flat-square)
 ![kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7f52ff?style=flat-square)
 ![server](https://img.shields.io/badge/server-none-0f172a?style=flat-square)
@@ -35,12 +35,14 @@ Real screenshots from the phone that runs the bot. How to take them is in [`docs
 
 <!-- SCREENSHOT SLOT 1: docs/screenshots/01-home-ar.png -->
 <!-- SCREENSHOT SLOT 1: docs/screenshots/01-home-en.png -->
-<!-- SCREENSHOT SLOT 3: docs/screenshots/03-games-en.png -->
 <!-- SCREENSHOT SLOT 3: docs/screenshots/03-games-ar.png -->
+<!-- SCREENSHOT SLOT 3: docs/screenshots/03-games-en.png -->
 
-| <img src="docs/screenshots/01-home-ar.png" width="170" alt="Home in Arabic"> | <img src="docs/screenshots/01-home-en.png" width="170" alt="Home in English"> | <img src="docs/screenshots/03-games-en.png" width="170" alt="Games in English"> | <img src="docs/screenshots/03-games-ar.png" width="170" alt="Games in Arabic"> |
-|:--:|:--:|:--:|:--:|
-| Home, Arabic | Home, English | Games, English | Games, Arabic |
+| <img src="docs/screenshots/01-home-ar.png" width="380" alt="Home screen in Arabic: the main switch, today's message and reply counts, the setup checklist, and the bottom bar"> | <img src="docs/screenshots/01-home-en.png" width="380" alt="Home screen in English: notification access, today's counts, the quick start checklist, and the leaderboard"> |
+|:--:|:--:|
+| Home, Arabic | Home, English |
+| <img src="docs/screenshots/03-games-ar.png" width="380" alt="Games list in Arabic: every game with its icon and its short command"> | <img src="docs/screenshots/03-games-en.png" width="380" alt="Games list in English: every game with its short command and a copy button"> |
+| Games, Arabic | Games, English |
 
 ## Features
 
