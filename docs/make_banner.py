@@ -58,7 +58,7 @@ tx = icon_x + icon_s + 30
 d.text((tx, 104), "Replix", font=f_title, fill=WHITE)
 d.text((tx + 3, 206), "Instagram auto-reply bot for Android", font=f_sub, fill=SOFT)
 # one Arabic line under the English subtitle, drawn right-to-left
-ar = "وأشياء كثيرة أخرى"
+ar = "بوت ردود تلقائية على إنستجرام، وأشياء أخرى"
 f_ar = ImageFont.truetype(ARABIC, 28)
 d.text((tx + 3, 288), ar, font=f_ar, fill=SOFT, direction="rtl", language="ar")
 
