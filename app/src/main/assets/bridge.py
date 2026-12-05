@@ -290,11 +290,23 @@ def connect():
     except Exception:
         pass
 
+    have_session = False
     if os.path.exists(SESSION):
         try:
             cl.load_settings(SESSION)
+            have_session = True
         except Exception as e:
             print("[!] could not load the saved session:", e)
+
+    if have_session:
+        # the session already carries the device fingerprint and cookies: prove it still works
+        # before asking for a password, so a crash later never costs another login
+        try:
+            cl.account_info()
+            print("Reusing the saved session, no password needed.")
+            return cl
+        except Exception as e:
+            print("Saved session did not work (%s), logging in again." % e.__class__.__name__)
 
     user = ""
     if os.path.exists(USERNAME_FILE):
@@ -322,6 +334,7 @@ def connect():
     cl.login(user, password)
     try:
         cl.dump_settings(SESSION)
+        print("Session saved in", SESSION, "- next time no password is needed.")
     except Exception as e:
         print("[!] could not save the session:", e)
     print("Logged in as", user)
@@ -404,6 +417,7 @@ def handle_new(cl, watched, seen, thread_id_value, item_id, text, user_id, mine=
     if len(ids) > 400:
         del ids[: len(ids) - 400]
     who = username_of(cl, user_id) or watched[tid]
+    save_json(SEEN_FILE, seen)
     work_q.put((tid, who, text, watched[tid]))
 
 
