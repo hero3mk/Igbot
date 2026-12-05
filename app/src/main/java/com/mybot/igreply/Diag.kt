@@ -94,7 +94,7 @@ fun DiagScreen(c: Context, go: (Int) -> Unit = {}) {
                 }
                 Text(tr("الزرار الرئيسي: ", "Master switch: ") + if (Ui.masterOn) tr("شغال", "on") else tr("مقفول", "off"))
                 Text(tr("الألعاب: ", "Games: ") + if (Store.getB(c, "gamesOn", true)) tr("شغالة", "on") else tr("مقفولة", "off"))
-                Text(tr("النسخة: ", "Version: ") + "2.7.5")
+                Text(tr("النسخة: ", "Version: ") + "2.7.6")
                 if (!access) {
                     Button({ c.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }) {
                         Text(tr("افتح إعدادات الإشعارات وفعّل Replix", "Open notification access and turn Replix on"))
