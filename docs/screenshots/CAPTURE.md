@@ -14,7 +14,7 @@ These are in the README now, taken on the phone that runs the bot. Keep them in 
 ## How
 
 1. Phone screenshot: hold Power and Volume Down together (Samsung: Power and Volume Down; most others the same).
-2. Crop nothing. Portrait, full screen, no status bar clock needed but leave it in, it looks real.
+2. Crop the phone's own strips: the status bar at the top (clock, battery, wifi) and the gesture bar at the bottom. Keep the app's own top bar and bottom tabs.
 3. Save as PNG, keep the phone's own resolution. Do not resize or compress.
 
 ## Before you post them

@@ -4,7 +4,7 @@
 
 **An Instagram auto-reply bot that runs on your own phone.** No server, no dashboard, no password handed to a website: the app reads the messages, decides the answer, and sends it back through Instagram itself.
 
-![version](https://img.shields.io/badge/version-2.7.4-2563eb?style=flat-square)
+![version](https://img.shields.io/badge/version-2.7.5-2563eb?style=flat-square)
 ![android](https://img.shields.io/badge/Android-7.0%2B-3ddc84?style=flat-square)
 ![kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7f52ff?style=flat-square)
 ![server](https://img.shields.io/badge/server-none-0f172a?style=flat-square)
@@ -38,7 +38,7 @@ Real screenshots from the phone that runs the bot. How to take them is in [`docs
 <!-- SCREENSHOT SLOT 2: docs/screenshots/02-chat-menu-en.png -->
 <!-- SCREENSHOT SLOT 3: docs/screenshots/03-games.png -->
 
-| ![Home](docs/screenshots/01-home.png) | ![The menu in an Arabic chat](docs/screenshots/02-chat-menu-ar.png) | ![The menu in an English chat](docs/screenshots/02-chat-menu-en.png) | ![Games](docs/screenshots/03-games.png) |
+| <img src="docs/screenshots/01-home.png" width="170" alt="Home"> | <img src="docs/screenshots/02-chat-menu-ar.png" width="170" alt="The menu in an Arabic chat"> | <img src="docs/screenshots/02-chat-menu-en.png" width="170" alt="The menu in an English chat"> | <img src="docs/screenshots/03-games.png" width="170" alt="Games"> |
 |:--:|:--:|:--:|:--:|
 | The switches, today's numbers, the checkup card | `!g` and the menu, Arabic chat | `!g` and the menu, English chat | The game list with points and the play test |
 
