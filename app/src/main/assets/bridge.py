@@ -132,7 +132,9 @@ def connect():
         from instagrapi import Client
     except Exception:
         print("[!] instagrapi is not installed. In Termux run:")
-        print("    pip install instagrapi")
+        print("    pkg install python python-pillow")
+        print("    python -m pip install -U pip setuptools wheel")
+        print("    python -m pip install --extra-index-url https://termux-user-repository.github.io/pypi/ instagrapi")
         sys.exit(1)
 
     cl = Client()
@@ -235,12 +237,23 @@ def watch(cl):
         time.sleep(POLL_SECONDS)
 
 
+def keep_awake():
+    """Termux wake lock, so Android does not freeze the session when the screen goes off."""
+    try:
+        import subprocess
+        subprocess.run(["termux-wake-lock"], check=False)
+        print("Wake lock on.")
+    except Exception:
+        print("(termux-wake-lock not available, that is fine)")
+
+
 def main():
     print("Replix bridge, talking to the app on", BASE)
     if not ping():
         print("[!] Start the app first, and turn on 'Direct bridge' in it.")
         print("    The app must stay running for the bridge to work.")
         sys.exit(1)
+    keep_awake()
     cl = connect()
     watch(cl)
 

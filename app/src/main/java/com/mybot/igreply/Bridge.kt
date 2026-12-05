@@ -52,10 +52,11 @@ object Bridge {
     /** The exact lines he pastes into Termux, with the token already filled in. */
     fun commands(c: Context): String {
         val t = token(c)
-        return "pkg update -y && pkg install -y python curl\n" +
-            "pip install instagrapi\n" +
+        return "pkg update -y && pkg install -y python python-pillow curl\n" +
+            "python -m pip install -U pip setuptools wheel\n" +
+            "python -m pip install --extra-index-url https://termux-user-repository.github.io/pypi/ instagrapi\n" +
             "curl -s \"http://127.0.0.1:$PORT/$ASSET?t=$t\" -o ~/bridge.py\n" +
-            "python ~/bridge.py"
+            "termux-wake-lock && python ~/bridge.py"
     }
 
     fun urlForScript(c: Context): String = "http://127.0.0.1:$PORT/$ASSET?t=" + token(c)
@@ -184,7 +185,8 @@ object Bridge {
 
     private fun respond(s: Socket, code: Int, type: String, body: ByteArray) {
         val out: OutputStream = s.getOutputStream()
-        val head = "HTTP/1.1 $code OK\r\nContent-Type: $type\r\nContent-Length: ${body.size}\r\nConnection: close\r\n\r\n"
+        val reason = when (code) { 200 -> "OK"; 403 -> "Forbidden"; 404 -> "Not Found"; else -> "Error" }
+        val head = "HTTP/1.1 $code $reason\r\nContent-Type: $type\r\nContent-Length: ${body.size}\r\nConnection: close\r\n\r\n"
         out.write(head.toByteArray(Charsets.UTF_8))
         out.write(body)
         out.flush()

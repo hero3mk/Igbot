@@ -70,10 +70,12 @@ fun BridgeScreen(c: Context) {
             AppCard {
                 Title(tr("الخطوات على الموبايل", "Steps on the phone"))
                 Text(tr("1. افتح Termux (انت مركبه عندك).", "1. Open Termux (already installed)."))
-                Text(tr("2. الصق السطر ده مرة واحدة لتجهيز بايثون والمكتبة.", "2. Paste this once to set up Python and the library."))
-                Text(tr("3. الصق السطر التاني لتشغيل الربط.", "3. Paste the next lines to start the bridge."))
+                Text(tr("2. الصق أول 3 سطور مرة واحدة لتجهيز بايثون والمكتبة.", "2. Paste the first 3 lines once to set up Python and the library."))
+                Text(tr("3. بعدها الصق آخر سطرين لتشغيل الربط.", "3. Then paste the last 2 lines to start the bridge."))
                 Text(tr("4. أول مرة هيسألك يوزر وباسورد حساب البوت، وبعدها هيسألك تختار المحادثات اللي يتابعها بالأرقام.",
                     "4. The first time it asks for the bot account's username and password, then which conversations to watch by number."))
+                Text(tr("5. سيب Termux شغال في الخلفية، وموبايلك على الشاحن.",
+                    "5. Leave Termux running in the background, with the phone on the charger."))
                 val cmds = remember(tick) { Bridge.commands(c) }
                 Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = MaterialTheme.shapes.small) {
                     Text(cmds, fontFamily = FontFamily.Monospace, fontSize = 11.sp,
