@@ -56,8 +56,8 @@ fun BridgeScreen(c: Context) {
                 }
                 Text((if (running) "✅ " else "❌ ") + tr("السيرفر شغال على الموبايل", "Server running on the phone"),
                     color = if (running) OkGreen else ErrRed)
-                Hint(tr("البورت 8765، ومحدش يقدر يوصله غير من الموبايل نفسه، ومحتاج التوكن اللي تحت.",
-                    "Port 8765, reachable only from this phone, and it needs the token below."))
+                Hint(tr("البورت 8765، ومحدش يقدر يوصله غير من الموبايل نفسه، ومحتاج التوكن اللي في الأوامر تحت.",
+                    "Port 8765, reachable only from this phone, and it needs the token inside the commands below."))
                 if (err.isNotEmpty()) Hint(tr("آخر خطأ: $err", "Last error: $err"))
                 Text(tr("اتكلم آخر مرة: ${ago(lastAt)}", "Last message: ${ago(lastAt)}"), style = MaterialTheme.typography.bodySmall)
                 Text(tr("رسايل اترد عليها: $handled", "Messages answered: $handled"), style = MaterialTheme.typography.bodySmall)
@@ -68,7 +68,20 @@ fun BridgeScreen(c: Context) {
         }
         item {
             AppCard {
-                Title(tr("كل قد إيه يسأل؟", "How often it checks"))
+                Title(tr("إزاي بيسمع؟", "How it listens"))
+                val rt = remember(tick) { Store.getB(c, "bridgeRealtime", true) }
+                SwitchRow(tr("استخدم الاتصال المباشر (أسرع)", "Use the live connection (faster)"), rt) { v ->
+                    Store.setB(c, "bridgeRealtime", v); tick++
+                }
+                Hint(tr("مفعّل: الرسالة بتوصل في ثانية تقريبًا من غير أي سؤال متكرر. وكل دقيقتين فيه فحص احتياطي بسيط عشان لو حاجة فاتت.",
+                    "On: a message arrives in about a second with no repeated asking. Every 2 minutes there is one light safety check in case something was missed."))
+                Hint(tr("مقفول أو فشل مرتين: يرجع يسأل بنفسه كل الفترة اللي تحت.",
+                    "Off, or after two failures: it goes back to asking on its own at the interval below."))
+            }
+        }
+        item {
+            AppCard {
+                Title(tr("الفاصل الاحتياطي", "Fallback interval"))
                 val cur = remember(tick) { Bridge.poll(c) }
                 Text(tr("كل $cur ثانية", "Every $cur seconds"), style = MaterialTheme.typography.bodyMedium)
                 listOf(5, 10, 15, 30, 60).forEach { v ->
@@ -76,22 +89,21 @@ fun BridgeScreen(c: Context) {
                         Store.setI(c, "bridgePoll", v); tick++
                     }
                 }
-                Hint(tr("بعد ما تغيّر الرقم: ارجع لـ Termux، اضغط Ctrl+C، واكتب python ~/bridge.py تاني. مش محتاج تنزّل السكريبت من جديد.",
-                    "After changing it: go back to Termux, press Ctrl+C, and run python ~/bridge.py again. No need to download the script again."))
-                Hint(tr("كل ما الرقم يقل، الرد يبقى أسرع، وعدد الطلبات على حساب البوت يزيد. الفرق محسوب تحت.",
-                    "The smaller the number, the faster the reply and the more requests against the bot account."))
-                Hint(tr("الحد الأدنى 3 ثواني. 30 ثانية = 120 طلب في الساعة لكل محادثة. 10 ثواني = 360. 5 ثواني = 720.",
-                    "Floor is 3 seconds. 30s = 120 requests an hour per conversation. 10s = 360. 5s = 720."))
+                Hint(tr("بعد ما تغيّر أي إعداد هنا: ارجع لـ Termux، اضغط Ctrl+C، واكتب python ~/bridge.py تاني. مش محتاج تنزّل السكريبت من جديد.",
+                    "After changing anything here: go back to Termux, press Ctrl+C, and run python ~/bridge.py again. No need to download the script again."))
+                Hint(tr("ده مش شغال غير لما الاتصال المباشر يكون مقفول أو فشل. 30 ثانية = 120 طلب في الساعة لكل محادثة، 10 = 360، 5 = 720.",
+                    "This only runs when the live connection is off or failed. 30s = 120 requests an hour per conversation, 10s = 360, 5s = 720."))
             }
         }
         item {
             AppCard {
                 Title(tr("الخطوات على الموبايل", "Steps on the phone"))
-                Text(tr("1. افتح Termux (انت مركبه عندك).", "1. Open Termux (already installed)."))
-                Text(tr("2. الصق أول 3 سطور مرة واحدة لتجهيز بايثون والمكتبة.", "2. Paste the first 3 lines once to set up Python and the library."))
-                Text(tr("3. بعدها الصق آخر سطرين لتشغيل الربط.", "3. Then paste the last 2 lines to start the bridge."))
-                Text(tr("4. أول مرة هيسألك يوزر وباسورد حساب البوت، وبعدها هيسألك تختار المحادثات اللي يتابعها بالأرقام.",
-                    "4. The first time it asks for the bot account's username and password, then which conversations to watch by number."))
+                Text(tr("1. سيب السويتش فوق شغال.", "1. Leave the switch above on."))
+                Text(tr("2. اضغط «انسخ الأوامر» تحت.", "2. Tap \"Copy the commands\" below."))
+                Text(tr("3. افتح Termux والصقهم مرة واحدة. أول سطر بينزّل السكريبت من التطبيق، والتاني بيشغّله.",
+                    "3. Open Termux and paste them once. The first line downloads the script from the app, the last one runs it."))
+                Text(tr("4. أول مرة هيسألك يوزر وباسورد حساب البوت (الباسورد مش بيظهر وانت بتكتبه)، وبعدها بيعرض المحادثات ويطلب أرقام اللي تتابعه.",
+                    "4. The first time it asks for the bot account's username and password (the password is not shown as you type), then lists the conversations and asks for the numbers to watch."))
                 Text(tr("5. سيب Termux شغال في الخلفية، وموبايلك على الشاحن.",
                     "5. Leave Termux running in the background, with the phone on the charger."))
                 val cmds = remember(tick) { Bridge.commands(c) }
@@ -105,6 +117,8 @@ fun BridgeScreen(c: Context) {
                         cm.setPrimaryClip(ClipData.newPlainText("Replix bridge", cmds))
                     } catch (t: Throwable) { }
                 }) { Text(tr("انسخ الأوامر", "Copy the commands")) }
+                Hint(tr("لو السكريبت قال إن نسخة المكتبة قديمة، نفّذ السطر اللي بين علامة # وبعدين شغّله تاني.",
+                    "If the script says the library version is old, run the line starting with # and start it again."))
                 Hint(tr("لو عايز توقف: ارجع لـ Termux واضغط Ctrl+C. ولو عايز تشغله من غير ما تكتب الباسورد كل مرة، حط الباسورد في ملف ~/.replix_pass.",
                     "To stop: go back to Termux and press Ctrl+C. To start it without typing the password, put it in ~/.replix_pass."))
             }
@@ -114,8 +128,8 @@ fun BridgeScreen(c: Context) {
                 Title(tr("المخاطر", "The risk"))
                 Hint(tr("الطريقة دي بتستخدم إنستجرام من غير التطبيق الرسمي، وده ضد شروط إنستجرام. حساب البوت ممكن يتقيد أو يتبند، ولو حصل ده قولي وأنا أرجّعك للطريقة القديمة (الإشعارات وقارئ الشاشة).",
                     "This uses Instagram without the official app, which is against Instagram's terms. The bot account can be restricted or banned. If that happens, tell me and I switch you back to the old way (notifications and the screen reader)."))
-                Hint(tr("عشان تقلل الخطر: سيب الشات مقفول ومتبعتش رسايل كتير، والموبايل على نفس الشبكة، ولو الإرسال اتوقف سيبه 15 دقيقة من غير ما تعيد المحاولة.",
-                    "To keep the risk low: leave the chat closed, do not send in bursts, keep the phone on the same network, and if sending stops leave it 15 minutes instead of retrying."))
+                Hint(tr("عشان تقلل الخطر: سيب الاتصال المباشر شغال بدل السؤال المتكرر، ومتبعتش رسايل كتير، ولو الإرسال اتوقف سيبه 15 دقيقة من غير ما تعيد المحاولة.",
+                    "To keep the risk low: leave the live connection on instead of repeated asking, do not send in bursts, and if sending stops leave it 15 minutes instead of retrying."))
                 Hint(tr("التطبيق بيسجّل كل رسالة وردها في السجل، زي أي رسالة تانية. الباسورد مش بيتخزن في التطبيق خالص، هو في Termux بس.",
                     "The app logs each message and its reply in the history, like any other message. The password is never stored in the app, only in Termux."))
             }

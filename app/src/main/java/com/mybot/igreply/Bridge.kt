@@ -22,6 +22,8 @@ import java.security.SecureRandom
 object Bridge {
 
     const val PORT = 8765
+    /** Seconds between the slow safety checks while realtime is connected. */
+    const val SAFETY = 120
     private const val ASSET = "bridge.py"
 
     @Volatile private var server: ServerSocket? = null
@@ -55,10 +57,8 @@ object Bridge {
     /** The exact lines he pastes into Termux, with the token already filled in. */
     fun commands(c: Context): String {
         val t = token(c)
-        return "pkg update -y && pkg install -y python python-pillow curl\n" +
-            "python -m pip install -U pip setuptools wheel\n" +
-            "python -m pip install --extra-index-url https://termux-user-repository.github.io/pypi/ instagrapi\n" +
-            "curl -s \"http://127.0.0.1:$PORT/$ASSET?t=$t\" -o ~/bridge.py\n" +
+        return "curl -s \"http://127.0.0.1:$PORT/$ASSET?t=$t\" -o ~/bridge.py\n" +
+            "# only if it says the version is old: python -m pip install -U instagrapi\n" +
             "termux-wake-lock && python ~/bridge.py"
     }
 
@@ -135,7 +135,11 @@ object Bridge {
                 return
             }
             if (path == "/config") {
-                val out = JSONObject().put("poll", poll(app)).toString()
+                val out = JSONObject()
+                    .put("poll", poll(app))
+                    .put("safety", SAFETY)
+                    .put("realtime", Store.getB(app, "bridgeRealtime", true))
+                    .toString()
                 respond(s, 200, "application/json", out.toByteArray(Charsets.UTF_8))
                 return
             }
