@@ -1,18 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The banner mark: white chat bubble with the reply arrow, on the blue square.
+     Everything sits inside the 33 dp safe circle so no launcher mask can crop it. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- chat bubble -->
+    <!-- chat bubble with the tail at the bottom left -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M30,34 L78,34 Q84,34 84,40 L84,62 Q84,68 78,68 L52,68 L38,80 L38,68 L30,68 Q24,68 24,62 L24,40 Q24,34 30,34 Z" />
-    <!-- reply arrow -->
+        android:pathData="M40,37 L68,37 Q75,37 75,44 L75,58 Q75,65 68,65 L56,65 L44,73.5 L44,65 L40,65 Q33,65 33,58 L33,44 Q33,37 40,37 Z" />
+    <!-- reply arrow, same blue as the background so it reads as a cut-out -->
     <path
-        android:fillColor="#2563EB"
-        android:pathData="M47,44 L47,50 L58,50 Q62,50 62,54 L62,58 L68,58 L68,54 Q68,44 58,44 Z" />
+        android:fillColor="#1E3A8A"
+        android:pathData="M42,49 L60,49 L60,53 L42,53 Z" />
     <path
-        android:fillColor="#2563EB"
-        android:pathData="M40,50 L50,41 L50,59 Z" />
+        android:fillColor="#1E3A8A"
+        android:pathData="M60,45 L68,51 L60,57 Z" />
 </vector>

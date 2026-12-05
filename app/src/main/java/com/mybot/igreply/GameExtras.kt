@@ -16,7 +16,7 @@ object GameExtras {
     private const val PARTY_KEY = "replix_party_v1"
     private const val DAILY_KEY = "replix_daily_v1"
 
-    private fun lang(c: Context) = Store.getS(c, "lang", "ar")
+    private fun lang(c: Context) = Lang.code(c)
     private fun t(c: Context, ar: String, en: String) = if (lang(c) == "ar") ar else en
 
     // ---------------------------------------------------------------- points
@@ -59,7 +59,7 @@ object GameExtras {
 
     private fun top(c: Context): String {
         val l = allScores(c).entries.sortedByDescending { it.value }.take(10)
-        if (l.isEmpty()) return t(c, "لسه مفيش نقاط. ابعت !games وابدأ.", "No points yet. Send !games to start.")
+        if (l.isEmpty()) return t(c, "لسه مفيش نقاط. ابعت !g وابدأ.", "No points yet. Send !g to start.")
         val medals = listOf("🥇", "🥈", "🥉")
         return t(c, "🏆 المتصدرين\n", "🏆 Leaderboard\n") + l.mapIndexed { i, e ->
             "${medals.getOrElse(i) { "${i + 1}." }} ${Economy.decor(c, e.key).let { d -> if (d.isBlank()) "" else "$d " }}${at(c, e.key)} — ${e.value} (Lv ${level(e.value)})"
@@ -97,34 +97,21 @@ object GameExtras {
         val pg = page.trim().lowercase().removePrefix("!")
         return when (pg) {
             "solo", "1" -> cmdPage(t(c, "👤 ألعاب فردية", "👤 Solo games"), listOf(
+                "!story" to t(c, "الراديو: قصة بأربع فصول و7 نهايات", "The Radio: a story in four chapters, 7 endings"),
                 "!guess" to t(c, "خمّن الرقم اللي في دماغي", "guess my number"),
                 "!rps" to t(c, "حجر ورقة مقص", "rock paper scissors"),
                 "!trivia" to t(c, "سؤال معلومات عامة", "general knowledge"),
-                "!emoji" to t(c, "فك شفرة الإيموجي", "guess the emoji"),
                 "!scramble" to t(c, "رتب الحروف المبعثرة", "unscramble the word"),
                 "!math" to t(c, "مسألة حساب سريعة", "quick math"),
-                "!truefalse" to t(c, "صح ولا غلط", "true or false"),
                 "!wordchain" to t(c, "سلسلة كلمات", "word chain"),
                 "!xo" to t(c, "إكس أو ضد البوت", "tic tac toe"),
                 "!hangman" to t(c, "المشنقة، عربي أو إنجليزي", "hangman, Arabic or English"),
                 "!riddle" to t(c, "لغز", "riddle"),
                 "!hilo" to t(c, "أعلى ولا أقل", "higher or lower"),
-                "!seq" to t(c, "كمّل المتتالية", "finish the sequence"),
-                "!capital" to t(c, "عواصم الدول", "country capitals"),
-                "!quiz" to t(c, "أسئلة ورا بعض", "quiz streak"),
-                "!sticks" to t(c, "21 عود", "21 sticks"),
-                "!duel" to t(c, "مبارزة أرقام", "number duel"),
                 "!flags" to t(c, "اعرف الدولة من علمها", "name the flag"),
-                "!odd" to t(c, "المختلف في الإيموجي", "odd one out"),
-                "!missing" to t(c, "الحرف الناقص", "missing letter"),
                 "!memory" to t(c, "الذاكرة والترتيب", "memory order"),
-                "!count" to t(c, "عدد حروف الكلمة", "letter count"),
                 "!bj" to t(c, "بلاك جاك 21", "blackjack 21"),
-                "!typing" to t(c, "اكتب الجملة زي ما هي", "type it exactly"),
-                "!reverse" to t(c, "اقلب الكلمة", "reverse the word"),
-                "!sort" to t(c, "رتب الأرقام", "sort the numbers"),
-                "!clock" to t(c, "اقرا الساعة", "read the clock"))
-            )
+            ))
             "group", "2" -> cmdPage(t(c, "👥 ألعاب جماعية", "👥 Group games"), listOf(
                 "!mafia" to t(c, "مافيا، والشرح", "mafia, and the help"),
                 "!party" to t(c, "مسابقة جماعية، والشرح", "party quiz, and the help"),
@@ -155,29 +142,30 @@ object GameExtras {
                 "!mystats" to t(c, "إحصائياتك وأكتر لعبة بتحبها", "your stats and favourite game"),
                 "!badges" to t(c, "الشارات اللي فتحتها", "badges you unlocked"),
                 "!me" to t(c, "سجّل يوزرك للمنشن", "register your username"),
+                "!lang" to t(c, "لغة رد البوت في الشات ده", "the bot's language in this chat"),
                 "!game stop" to t(c, "إيقاف اللعبة الحالية", "stop the running game"))
             )
             else -> t(c,
                 "🎮 الألعاب\n\n" +
                     "اختر القسم:\n\n" +
-                    cmd("!games solo") + "  ألعاب فردية\n" +
-                    cmd("!games group") + "  ألعاب جماعية\n" +
-                    cmd("!games quick") + "  أوامر سريعة\n" +
-                    cmd("!games tools") + "  أدوات\n" +
-                    cmd("!games points") + "  نقاطي\n\n" +
+                    Short.line("!games solo", "ألعاب فردية") + "\n" +
+                    Short.line("!games group", "ألعاب جماعية") + "\n" +
+                    Short.line("!games quick", "أوامر سريعة") + "\n" +
+                    Short.line("!games tools", "أدوات") + "\n" +
+                    Short.line("!games points", "نقاطي") + "\n\n" +
                     "📖 لشرح أي لعبة:\n" +
-                    "اكتب " + cmd("!howto") + " وبعدها اسم اللعبة\n" +
-                    "مثال: " + cmd("!howto") + " المشنقة",
+                    "اكتب " + cmd("!h") + " وبعدها اسم اللعبة\n" +
+                    "مثال: " + cmd("!h") + " المشنقة",
                 "🎮 Games\n\n" +
                     "Pick a section:\n\n" +
-                    cmd("!games solo") + "  solo games\n" +
-                    cmd("!games group") + "  group games\n" +
-                    cmd("!games quick") + "  quick commands\n" +
-                    cmd("!games tools") + "  tools\n" +
-                    cmd("!games points") + "  my points\n\n" +
+                    Short.line("!games solo", "solo games") + "\n" +
+                    Short.line("!games group", "group games") + "\n" +
+                    Short.line("!games quick", "quick commands") + "\n" +
+                    Short.line("!games tools", "tools") + "\n" +
+                    Short.line("!games points", "my points") + "\n\n" +
                     "📖 How to play a game:\n" +
-                    "Send " + cmd("!howto") + " then the game name\n" +
-                    "Example: " + cmd("!howto hangman"))
+                    "Send " + cmd("!h") + " then the game name\n" +
+                    "Example: " + cmd("!h") + " hangman")
         }
     }
 
@@ -276,7 +264,8 @@ object GameExtras {
         "اختار" to "pick",
         "يوزر" to "me", "حسابي" to "me",
         "متجر" to "shop", "نقاط" to "score", "نقطتي" to "score",
-        "المطور" to "dev", "مطور" to "dev"
+        "المطور" to "dev", "مطور" to "dev",
+        "قصة" to "story", "الراديو" to "story", "لغة" to "lang"
     )
 
     private fun howto(c: Context, raw: String): String {
@@ -288,14 +277,16 @@ object GameExtras {
         if (k == "me") return Users.help(c)
         if (k == "shop") return Economy.handle(c, "", "", "!shop") ?: ""
         if (k == "dev") return Economy.devCard(c)
+        if (k == "story") return Story.handle(c, "", "!story") ?: ""
+        if (k == "lang") return Lang.handle(c, "", "!lang") ?: ""
         return intro(c, k) ?: GamePack.howto(c, k) ?: Tools.howto(c, k)
-            ?: t(c, "مفيش لعبة بالاسم ده. ابعت !games للقائمة.", "No such game. Send !games for the list.")
+            ?: t(c, "مفيش لعبة بالاسم ده. ابعت !g للقائمة.", "No such game. Send !g for the list.")
     }
 
     /** One line telling people the exact shape of the how-to command, with a real example. */
     fun howtoLine(c: Context): String = t(c,
-        "📖 لشرح أي لعبة: اكتب " + cmd("!howto") + " وبعدها اسم اللعبة\nمثال: " + cmd("!howto") + " المشنقة",
-        "📖 How to play a game: send " + cmd("!howto") + " then the game name\nExample: " + cmd("!howto hangman"))
+        "📖 لشرح أي لعبة: اكتب " + cmd("!h") + " وبعدها اسم اللعبة\nمثال: " + cmd("!h") + " المشنقة",
+        "📖 How to play a game: send " + cmd("!h") + " then the game name\nExample: " + cmd("!h") + " hangman")
 
     // ---------------------------------------------------------------- banks
     private data class Riddle(val qAr: String, val qEn: String, val a: List<String>)

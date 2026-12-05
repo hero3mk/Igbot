@@ -254,6 +254,22 @@ object Store {
     fun noteIncoming(c: Context, sender: String) =
         bumpMany(c, "recv", "recv_" + dayKey(0), "rc_" + sender)
 
+    // ---------- the bridge's data counter ----------
+    /** Bytes the Termux bridge moved today, as the script measured them on the phone's connection. */
+    fun noteStats(c: Context, day: String, rx: Long, tx: Long) {
+        if (day.isBlank()) return
+        p(c).edit()
+            .putString("statDay", day)
+            .putLong("statRx", rx)
+            .putLong("statTx", tx)
+            .putString("statAt", System.currentTimeMillis().toString())
+            .apply()
+    }
+
+    /** day, bytes received, bytes sent, as of the script's last report. */
+    fun stats(c: Context): Triple<String, Long, Long> =
+        Triple(getS(c, "statDay", ""), p(c).getLong("statRx", 0L), p(c).getLong("statTx", 0L))
+
     /** Diagnostics: what the last notification looked like, so the app can show why a reply did or did not happen. */
     fun noteNotification(c: Context, replyable: Boolean, group: Boolean, title: String) {
         p(c).edit()
@@ -262,6 +278,43 @@ object Store {
             .putBoolean("lastGroup", group)
             .putString("lastTitle", title.take(80))
             .apply()
+    }
+
+    /** Every Instagram notification we see, and what we made of it: the fastest way to tell
+     *  "nothing is arriving" from "it arrived and we could not read it". */
+    fun noteSeen(c: Context, stage: String, title: String, replyable: Boolean, parsed: Int) {
+        p(c).edit()
+            .putString("seenStage", stage)
+            .putString("seenTitle", title.take(60))
+            .putBoolean("seenReplyable", replyable)
+            .putInt("seenParsed", parsed)
+            .putString("seenAt", System.currentTimeMillis().toString())
+            .putInt("seenN", p(c).getInt("seenN", 0) + 1)
+            .putInt("seen_" + stage, p(c).getInt("seen_" + stage, 0) + 1)
+            .apply()
+    }
+
+    /** The last few Instagram notifications with what they contained: the only way to see what Instagram gives a big group. */
+    fun noteSeenEx(c: Context, title: String, summary: Boolean, msgs: Int, replyable: Boolean, text: String) {
+        val arr = try { JSONArray(getS(c, "seenEx", "[]")) } catch (e: Exception) { JSONArray() }
+        val list = ArrayList<JSONObject>()
+        for (i in 0 until arr.length()) arr.optJSONObject(i)?.let { list.add(it) }
+        list.add(0, JSONObject()
+            .put("t", System.currentTimeMillis())
+            .put("n", title.take(40))
+            .put("s", summary)
+            .put("m", msgs)
+            .put("a", replyable)
+            .put("x", text.take(60)))
+        while (list.size > 20) list.removeAt(list.size - 1)
+        val out = JSONArray()
+        list.forEach { out.put(it) }
+        setS(c, "seenEx", out.toString())
+    }
+
+    fun seenEx(c: Context): List<JSONObject> {
+        val arr = try { JSONArray(getS(c, "seenEx", "[]")) } catch (e: Exception) { JSONArray() }
+        return (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }
     }
 
     fun incResult(c: Context, ok: Boolean, ruleId: String) {

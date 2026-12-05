@@ -12,7 +12,7 @@ import kotlin.random.Random
 
 /** Everyday commands next to the games: calculator, dates, quick answers. All offline, no server. */
 object Tools {
-    private fun lang(c: Context) = Store.getS(c, "lang", "ar")
+    private fun lang(c: Context) = Lang.code(c)
     private fun t(c: Context, ar: String, en: String) = if (lang(c) == "ar") ar else en
     private fun card(head: String, vararg rows: String) = block(head, *rows)
 
@@ -269,22 +269,9 @@ object Tools {
         "!date" to t(c, "تاريخ النهارده", "today's date"),
         "!age" to t(c, "احسب عمرك من تاريخ ميلادك", "your age from your birthday"),
         "!bmi" to t(c, "مؤشر كتلة الجسم", "body mass index"),
-        "!zodiac" to t(c, "برجك من الشهر واليوم", "your star sign"),
-        "!uuid" to t(c, "معرف عشوائي", "a random id"),
-        "!flip" to t(c, "اقلب أي كلام", "reverse any text"),
-        "!upper" to t(c, "حروف كابيتال", "uppercase text"),
-        "!lower" to t(c, "حروف صغيرة", "lowercase text"),
-        "!len" to t(c, "عدد الحروف", "character count"),
-        "!wc" to t(c, "عدد الكلمات", "word count"),
-        "!rate" to t(c, "قيّم أي حاجة من 10", "rate anything out of 10"),
-        "!ship" to t(c, "نسبة التوافق بين اسمين", "match two names"),
-        "!lucky" to t(c, "رقم حظك النهارده", "your lucky number today"),
-        "!quote" to t(c, "جملة تحفيزية", "a quote"),
-        "!tip" to t(c, "نصيحة", "a tip"),
-        "!stats" to t(c, "إحصائيات البوت", "bot statistics"),
-        "!ping" to t(c, "هل البوت شغال", "is the bot alive"),
         "!me" to t(c, "سجّل يوزرك للمنشن", "register your username"),
-        "!dev" to t(c, "حسابات المطور", "the developer's handles")))
+        "!dev" to t(c, "حسابات المطور", "the developer's handles"),
+        "!lang" to t(c, "لغة رد البوت في الشات ده", "the bot's language in this chat")))
     fun howto(c: Context, k: String): String? {
         val rows = when (k) {
             "calc" -> t(c, "🧮 اكتب المسألة بعد الأمر. مثال: ", "🧮 Send the sum after the command. Example: ") + cmd("!calc 12*(3+4)")

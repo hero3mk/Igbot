@@ -27,7 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.UUID
 
-// ======================= AutoResponder CSV importer =======================
+// ======================= CSV rule importer =======================
 object Importer {
 
     fun parseCsv(text0: String): List<List<String>> {
@@ -55,7 +55,7 @@ object Importer {
         return rows
     }
 
-    fun fromAutoResponder(text: String): List<Rule> {
+    fun fromCsv(text: String): List<Rule> {
         val rows = parseCsv(text)
         var hi = 0
         if (rows.isNotEmpty() && rows[0].size == 1 && rows[0][0].startsWith("sep=")) hi = 1
@@ -176,7 +176,7 @@ fun RulesListScreen(c: Context, tick: Int, onHistory: () -> Unit) {
             }
             item {
                 val tplWelcome = Rule(name = tr("ترحيب", "Welcome"), matchType = 6, replies = listOf(tr("أهلاً! 👋 شكرًا على رسالتك، هرد عليك في أقرب وقت.", "Hi! 👋 Thanks for your message, I will reply soon.")))
-                val tplGames = Rule(name = tr("الألعاب", "Games"), matchType = 1, keywords = "games, العاب, ألعاب, لعبة", replies = listOf(tr("ابعت !games عشان تشوف قايمة الألعاب 🎮", "Send !games to see the list of games 🎮")))
+                val tplGames = Rule(name = tr("الألعاب", "Games"), matchType = 1, keywords = "games, العاب, ألعاب, لعبة", replies = listOf(tr("ابعت !g عشان تشوف قايمة الألعاب 🎮", "Send !g to see the list of games 🎮")))
                 val tplThanks = Rule(name = tr("شكرًا", "Thanks"), matchType = 1, keywords = "thanks, thank you, شكرا, شكراً", replies = listOf(tr("العفو! 😊", "You are welcome! 😊"), tr("تحت أمرك 🙌", "Anytime 🙌")), replyMode = 2)
                 AppCard {
                     Title(tr("قوالب جاهزة", "Starter templates"))
@@ -321,7 +321,7 @@ fun BackupScreen(c: Context) {
     val pickCsv = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) {
             val t = readText(uri)
-            val rules = if (t == null) emptyList() else Importer.fromAutoResponder(t)
+            val rules = if (t == null) emptyList() else Importer.fromCsv(t)
             if (rules.isEmpty()) msg = errBad else { pendingRules = rules; pendingRepl = emptyList(); msg = "" }
         }
     }
@@ -346,9 +346,9 @@ fun BackupScreen(c: Context) {
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         AppCard {
-            Title(tr("استيراد من AutoResponder", "Import from AutoResponder"))
-            Hint(tr("اختار ملف الـ CSV اللي صدّرته من AutoResponder. بيتحول لقواعد Replix مع الردود المتعددة والشروط وقواعد Go to.",
-                "Pick the CSV you exported from AutoResponder. It becomes Replix rules, including multiple replies, conditions and Go to links."))
+            Title(tr("استيراد من ملف CSV", "Import from a CSV file"))
+            Hint(tr("اختار ملف CSV فيه عمودين: الرسالة الواصلة والرد. بيتحول لقواعد Replix، ولو فيه أعمدة زيادة زي الشروط أو التأخير أو " + cmd("Go to") + " بتتقرا هي كمان.",
+                "Pick a CSV with a received_message column and a reply_message column. It becomes Replix rules, including multiple replies, conditions and Go to links."))
             Button({ pickCsv.launch(arrayOf("*/*")) }) { Text(tr("اختيار ملف CSV", "Choose CSV file")) }
         }
         AppCard {

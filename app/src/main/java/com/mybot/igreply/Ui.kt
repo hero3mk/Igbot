@@ -32,7 +32,10 @@ val LocalLang = compositionLocalOf { "ar" }
  */
 fun cmd(s: String): String = "\u2066" + s + "\u2069"
 
-private val cmdToken = Regex("!(?:[A-Za-z][A-Za-z0-9_]*|[0-9]+[a-z]+)")
+private val cmdToken = Regex(
+    "!(?:[A-Za-z][A-Za-z0-9_]*|[0-9]+[a-z]+)" +
+        "(?: (?:solo|group|quick|tools|points|stop|quit|help|en|ar|reset|on|off|new|start|end|top|all))?"
+)
 
 /** Wrap every command token in a reply so Arabic text cannot flip it. */
 fun bidiFix(text: String): String = cmdToken.replace(text) { m -> cmd(m.value) }
@@ -41,9 +44,9 @@ fun bidiFix(text: String): String = cmdToken.replace(text) { m -> cmd(m.value) }
 fun block(title: String, vararg rows: String): String =
     title + "\n\n" + rows.joinToString("\n") { "• $it" }
 
-/** One command per line with its explanation. */
+/** One command per line with its explanation: the short form first, the full command after it. */
 fun cmdLines(rows: List<Pair<String, String>>): String =
-    rows.joinToString("\n") { (c, label) -> cmd(c) + "  " + label }
+    rows.joinToString("\n") { (c, label) -> Short.line(c, label) }
 
 /** A titled page of commands: title, blank line, then one command per line. */
 fun cmdPage(title: String, rows: List<Pair<String, String>>): String =

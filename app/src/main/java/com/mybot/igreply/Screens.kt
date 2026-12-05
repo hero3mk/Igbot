@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.sp
 import androidx.core.app.NotificationManagerCompat
 
@@ -254,6 +255,12 @@ fun SettingsScreen(c: Context, lang: String, onLang: (String) -> Unit, go: (Int)
                 OutlinedTextField(ign, { ign = it; Store.setS(c, "ignoredGlobal", it) }, Modifier.fillMaxWidth(),
                     label = { Text(tr("أشخاص مستثنين من كل القواعد", "Contacts ignored by all rules")) })
                 Hint(tr("افصل الأسماء بفاصلة.", "Separate names with commas."))
+                var gh by remember { mutableStateOf(Store.getB(c, "groupHint", false)) }
+                SwitchRow(tr("رد توضيحي في الجروبات الكبيرة", "Explain itself in big groups"), gh) {
+                    gh = it; Store.setB(c, "groupHint", it)
+                }
+                Hint(tr("لما إنستجرام يبعت عدد الرسايل بس من غير نص، البوت يرد مرة كل 6 ساعات يقول للناس يكتبوا في الخاص.",
+                    "When Instagram only sends a message count, the bot says once every 6 hours to use a direct message."))
             }
         }
         item {
@@ -452,9 +459,15 @@ private fun GameSection(c: Context, title: String, rows: List<GameRow>) {
                 Text(r.icon, fontSize = 18.sp)
                 Column(Modifier.weight(1f).padding(start = 8.dp)) {
                     Text(tr(r.ar, r.en), fontSize = 15.sp)
-                    Hint(cmd(r.cmd))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(cmd(Short.of(r.cmd)), fontSize = 13.sp, fontFamily = FontFamily.Monospace)
+                        if (Short.of(r.cmd) != r.cmd) {
+                            Text("  " + cmd(r.cmd), fontSize = 10.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
                 }
-                OutlinedButton({ copyCmd(c, r.cmd) }, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)) {
+                OutlinedButton({ copyCmd(c, Short.of(r.cmd)) }, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)) {
                     Text(tr("نسخ", "Copy"), fontSize = 12.sp)
                 }
             }
@@ -466,33 +479,20 @@ private fun GameSection(c: Context, title: String, rows: List<GameRow>) {
 fun GamesScreen(c: Context) {
     var on by remember { mutableStateOf(GameEngine.enabled(c)) }
     val solo = listOf(
+        GameRow("🌙", "الراديو (قصة بأربع فصول)", "The Radio (four chapters)", "!story"),
         GameRow("🎯", "تخمين الرقم", "Number guess", "!guess"),
         GameRow("✊", "حجر ورقة مقص", "Rock paper scissors", "!rps"),
         GameRow("🧠", "معلومات عامة", "Trivia", "!trivia"),
-        GameRow("😎", "فك الإيموجي", "Emoji riddle", "!emoji"),
         GameRow("🔤", "حروف مبعثرة", "Scrambled word", "!scramble"),
         GameRow("➗", "حساب سريع", "Quick math", "!math"),
-        GameRow("✅", "صح ولا غلط", "True or false", "!truefalse"),
         GameRow("🔗", "سلسلة كلمات", "Word chain", "!wordchain"),
         GameRow("⭕", "إكس أو", "Tic tac toe", "!xo"),
         GameRow("🪢", "المشنقة", "Hangman", "!hangman"),
         GameRow("🧩", "لغز", "Riddle", "!riddle"),
         GameRow("🔢", "أعلى أو أقل", "Higher or lower", "!hilo"),
-        GameRow("📈", "المتتالية", "Sequence", "!seq"),
-        GameRow("🌍", "العواصم", "Capitals", "!capital"),
-        GameRow("🧠", "أسئلة ورا بعض", "Quiz streak", "!quiz"),
-        GameRow("🪵", "21 عود", "21 sticks", "!sticks"),
-        GameRow("⚔️", "مبارزة أرقام", "Number duel", "!duel"),
         GameRow("🇪🇬", "الأعلام", "Flags", "!flags"),
-        GameRow("🧩", "المختلف", "Odd one out", "!odd"),
-        GameRow("🔠", "الحرف الناقص", "Missing letter", "!missing"),
         GameRow("🧠", "الذاكرة", "Memory", "!memory"),
-        GameRow("🔢", "عدد الحروف", "Letter count", "!count"),
         GameRow("🃏", "21", "Blackjack", "!bj"),
-        GameRow("⌨️", "اكتب الجملة", "Type it", "!typing"),
-        GameRow("🔄", "اقلب الكلمة", "Reverse it", "!reverse"),
-        GameRow("🔀", "رتّب الأرقام", "Sort the numbers", "!sort"),
-        GameRow("🕐", "الساعة", "Clock", "!clock")
     )
     val group = listOf(
         GameRow("🕵️", "مافيا", "Mafia", "!mafia"),
@@ -519,9 +519,6 @@ fun GamesScreen(c: Context) {
         GameRow("🎂", "احسب عمرك", "Your age", "!age 2000-08-12"),
         GameRow("⚖️", "مؤشر الكتلة", "BMI", "!bmi 80 180"),
         GameRow("🔮", "برجك", "Your sign", "!zodiac 8 12"),
-        GameRow("💘", "التوافق", "Match", "!ship"),
-        GameRow("🍀", "رقم حظك", "Lucky number", "!lucky"),
-        GameRow("📈", "إحصائيات", "Stats", "!stats"),
         GameRow("👨‍💻", "حسابات المطور", "Developer handles", "!dev")
     )
     val points = listOf(
@@ -552,9 +549,9 @@ fun GamesScreen(c: Context) {
         item {
             AppCard {
                 Title(tr("أوامر مساعدة", "Help commands"))
-                Text("!games  •  !howto  •  !game stop")
-                Hint(tr("شرح أي لعبة: اكتب ", "To learn a game: send ") + cmd("!howto") + tr(" وبعدها اسم اللعبة.", " then the game name.") +
-                    "\n" + tr("مثال: ", "Example: ") + cmd("!howto") + " " + tr("المشنقة", "hangman"))
+                Text(cmd("!games") + "  •  " + cmd("!howto") + "  •  " + cmd("!game stop"))
+                Hint(tr("شرح أي لعبة: اكتب ", "To learn a game: send ") + cmd("!h") + tr(" وبعدها اسم اللعبة.", " then the game name.") +
+                    "\n" + tr("مثال: ", "Example: ") + cmd("!h") + " " + tr("المشنقة", "hangman"))
                 Hint(tr("اسم كل لعبة مكتوب جنب الأمر بتاعها في القوايم اللي تحت.",
                     "Each game's name is written next to its command in the lists below."))
             }
