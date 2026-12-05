@@ -9,8 +9,8 @@ android {
         applicationId = "com.mybot.igreply"
         minSdk = 24
         targetSdk = 34
-        versionCode = 22
-        versionName = "2.7.6"
+        versionCode = 23
+        versionName = "2.7.7"
     }
     // One fixed key for every build, so an update installs over the old app
     // without uninstalling: rules, points and the notification access stay.
@@ -25,7 +25,15 @@ android {
     buildTypes {
         getByName("release") {
             signingConfig = signingConfigs.getByName("release")
-            isMinifyEnabled = false
+            // R8 full mode with resource shrinking: names are rewritten, unused code and
+            // resources are dropped, so a packed copy is not the source of this app.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            isDebuggable = false
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
         }
     }
     buildFeatures { compose = true }

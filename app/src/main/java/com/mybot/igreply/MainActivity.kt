@@ -48,6 +48,8 @@ class MainActivity : ComponentActivity() {
             prevHandler?.uncaughtException(th, e)
         }
         super.onCreate(savedInstanceState)
+        // a build signed with another key is not ours: show why instead of running it
+        if (Sign.refused(this)) { setContent { ReplixTheme { SignWall() } }; return }
         Ui.masterOn = Store.getB(this, "enabled", true)
         Ui.winter = Store.getB(this, "winter", true)
         if (Store.getB(this, "bridgeOn", false)) BridgeService.start(this)

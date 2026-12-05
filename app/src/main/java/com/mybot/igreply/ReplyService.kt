@@ -30,6 +30,11 @@ class ReplyService : NotificationListenerService() {
     /** One set for every notification: a group summary repeats messages its children already carried. */
     private val seenStamps = LinkedHashSet<String>()   // work thread only
 
+    override fun onCreate() {
+        super.onCreate()
+        if (Sign.refused(this)) { stopSelf(); return }
+    }
+
     override fun onListenerConnected() {
         inst = this
         if (Store.getB(this, "bridgeOn", false)) BridgeService.start(this)
