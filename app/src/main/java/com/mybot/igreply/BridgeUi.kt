@@ -1,8 +1,13 @@
 package com.mybot.igreply
 
+import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.*
@@ -25,7 +30,8 @@ import java.util.Locale
 fun BridgeScreen(c: Context) {
     var tick by remember { mutableStateOf(0) }
     val on = remember(tick) { Store.getB(c, "bridgeOn", false) }
-    val running = remember(tick) { Bridge.running() }
+    val running = remember(tick) { BridgeService.running() }
+    val svcAt = remember(tick) { Store.getS(c, "bridgeServiceAt", "0").toLongOrNull() ?: 0L }
     val handled = remember(tick) { Bridge.handled }
     val lastAt = remember(tick) { Bridge.lastAt }
     val err = remember(tick) { Bridge.error() }
@@ -49,13 +55,25 @@ fun BridgeScreen(c: Context) {
                 Title(tr("🔌 الربط المباشر", "🔌 Direct bridge"))
                 Hint(tr("ده اللي بيقرا الجروبات الكبيرة اللي إنستجرام بيبعتلها عدد الرسايل بس من غير نصها. بيشتغل والشات مقفول، لأن البوت بيسأل حساب البوت نفسه.",
                     "This is what reads the busy groups where Instagram sends a count and no text. It works with the chat closed, because the bot asks the bot account itself."))
+                val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
                 SwitchRow(tr("شغّل الربط المباشر", "Turn the direct bridge on"), on) { v ->
                     Store.setB(c, "bridgeOn", v)
-                    if (v) Bridge.start(c) else Bridge.stop()
+                    if (v) {
+                        BridgeService.start(c)
+                        if (Build.VERSION.SDK_INT >= 33 &&
+                            c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                            try { permLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) } catch (t: Throwable) { }
+                        }
+                    } else {
+                        BridgeService.stop(c)
+                    }
                     tick++
                 }
-                Text((if (running) "✅ " else "❌ ") + tr("السيرفر شغال على الموبايل", "Server running on the phone"),
+                Text((if (running) "✅ " else "❌ ") + tr("الخدمة شغالة والسيرفر بيسمع", "Service running, server listening"),
                     color = if (running) OkGreen else ErrRed)
+                if (svcAt > 0) Hint(tr("الخدمة بدأت: ${fmt.format(Date(svcAt))}", "Service started: ${fmt.format(Date(svcAt))}"))
+                Hint(tr("بيشتغل والتطبيق مقفول والشاشة مطفية، وإشعار صغير «Replix bridge is on» بيفضل ظاهر. لو أندرويد قتله، بيرجع لوحده.",
+                    "It works with the app closed and the screen off, and a small notification stays up. If Android kills it, it comes back by itself."))
                 Hint(tr("البورت 8765، ومحدش يقدر يوصله غير من الموبايل نفسه، ومحتاج التوكن اللي في الأوامر تحت.",
                     "Port 8765, reachable only from this phone, and it needs the token inside the commands below."))
                 if (err.isNotEmpty()) Hint(tr("آخر خطأ: $err", "Last error: $err"))

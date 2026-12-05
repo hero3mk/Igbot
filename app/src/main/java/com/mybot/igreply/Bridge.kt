@@ -26,6 +26,7 @@ object Bridge {
     const val SAFETY = 120
     private const val ASSET = "bridge.py"
 
+    private val pool = java.util.concurrent.Executors.newCachedThreadPool()
     @Volatile private var server: ServerSocket? = null
     @Volatile private var lastError: String = ""
     @Volatile var lastAt: Long = 0L
@@ -98,7 +99,7 @@ object Bridge {
 
     private fun serve(app: Context, s: Socket) {
         try {
-            s.soTimeout = 15000
+            s.soTimeout = 10000
             val input = BufferedInputStream(s.getInputStream())
             val head = StringBuilder()
             while (!head.endsWith("\r\n\r\n") && head.length < 8192) {
@@ -161,7 +162,17 @@ object Bridge {
                 }
                 val who = sender.ifBlank { "Instagram" }
                 Users.noteName(app, Users.key(app, who), who)
-                val reply = try { Pipe.answer(app, who, text, conv, isGroup) } catch (t: Throwable) {
+                // never let a slow answer hang the script: it gives up after 25s, so answer inside 12
+                val reply = try {
+                    val job = pool.submit(java.util.concurrent.Callable { Pipe.answer(app, who, text, conv, isGroup) })
+                    try {
+                        job.get(12, java.util.concurrent.TimeUnit.SECONDS)
+                    } catch (t: Throwable) {
+                        job.cancel(true)
+                        Store.addLog(app, LogEntry(System.currentTimeMillis(), 0L, who, text, "", "Bridge", false, "BRIDGE_SLOW"))
+                        null
+                    }
+                } catch (t: Throwable) {
                     Crash.note(app, "bridge", t); null
                 }
                 if (!reply.isNullOrBlank()) {

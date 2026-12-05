@@ -50,7 +50,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         Ui.masterOn = Store.getB(this, "enabled", true)
         Ui.winter = Store.getB(this, "winter", true)
-        if (Store.getB(this, "bridgeOn", false)) Bridge.start(this)
+        if (Store.getB(this, "bridgeOn", false)) BridgeService.start(this)
         Look.load(this)
         setContent { ReplixApp(this, tick) }
     }
