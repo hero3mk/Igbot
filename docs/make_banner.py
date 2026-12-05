@@ -57,11 +57,8 @@ d.polygon([(ax1 - 8, ay - 11), (ax1 - 8, ay + 11), (ax1 + 6, ay)], fill=ICON_BG)
 tx = icon_x + icon_s + 30
 d.text((tx, 104), "Replix", font=f_title, fill=WHITE)
 d.text((tx + 3, 206), "Instagram auto-reply bot for Android", font=f_sub, fill=SOFT)
-small = "games  ·  story  ·  Arabic & English  ·  everything on the phone"
-small_size = 21
-while small_size > 14 and d.textlength(small, font=ImageFont.truetype(DEJAVU, small_size)) > 620:
-    small_size -= 1
-f_small = ImageFont.truetype(DEJAVU, small_size)
+small = "no server  ·  no login  ·  runs on your phone"
+f_small = ImageFont.truetype(DEJAVU, 19)   # same size and place as the line it replaced
 d.text((tx + 3, 250), small, font=f_small, fill=DIM)
 
 # the Arabic line, shrunk until it fits left of the chips
