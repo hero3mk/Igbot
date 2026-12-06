@@ -18,6 +18,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -38,6 +39,12 @@ class ShotTest {
 
     @get:Rule
     val rule = createComposeRule()
+
+    /** The snow animates forever, so the test would never see an idle frame. */
+    @Before
+    fun quiet() {
+        Ui.winter = false
+    }
 
     private fun save(name: String, bmp: Bitmap) {
         val dir = File("build/shots").apply { mkdirs() }
