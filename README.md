@@ -304,7 +304,7 @@ Yes, and each chat picks its own language with `!l ar` or `!l en`. The games, th
 Install the newer APK over the old one. The signing key is fixed, so it upgrades in place.
 
 **Is it open source?**
-The code is here, but there is no license file yet, so all rights are reserved for now. Open an issue if you want to reuse something.
+No. The code is here so you can read it and see what the app does. It is all rights reserved: no copying, no changing, no redistributing, and no building something else out of it. See [LICENSE](LICENSE).
 
 **Not affiliated with Instagram or Meta.** Replix talks to Instagram through the app and, optionally, through an unofficial library. Use it on accounts you are allowed to automate.
 
