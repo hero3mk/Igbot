@@ -99,13 +99,14 @@ object Store {
     private var cacheVal: List<Rule> = emptyList()
 
     fun rules(c: Context): List<Rule> {
-        val s = getS(c, "rules2", "[]")
-        if (s == cacheKey) return cacheVal
+        val raw = getS(c, "rules2", "")
+        if (raw == cacheKey) return cacheVal
+        val s = Sec.read(c, "rules2", "[]")
         val parsed = try {
             val arr = JSONArray(s)
             (0 until arr.length()).map { ruleFrom(arr.getJSONObject(it)) }
         } catch (e: Exception) { emptyList() }
-        cacheKey = s
+        cacheKey = raw
         cacheVal = parsed
         return parsed
     }
@@ -113,7 +114,9 @@ object Store {
     fun saveRules(c: Context, list: List<Rule>) {
         val arr = JSONArray()
         list.forEach { arr.put(it.toJson()) }
-        setS(c, "rules2", arr.toString())
+        Sec.write(c, "rules2", arr.toString())
+        cacheKey = getS(c, "rules2", "")
+        cacheVal = list
     }
 
     // replace = true: swap everything; false: add new rules and update rules with the same id

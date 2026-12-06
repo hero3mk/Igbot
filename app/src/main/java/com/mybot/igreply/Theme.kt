@@ -169,18 +169,21 @@ fun ReplixTheme(content: @Composable () -> Unit) {
     val dark = when (Look.mode) { 0 -> true; 1 -> false; else -> isSystemInDarkTheme() }
     val p = Palettes.getOrElse(Look.themeId) { Palettes[D2_THEME] }
     val s = Look.scales.getOrElse(Look.fontScale) { 1f }
+    // the bundled Arabic face is for Arabic only: other scripts (Chinese, Japanese, Korean,
+    // Hindi) must render through the phone's own fonts, which the Arabic face has no glyphs for
+    val fam = if (Loc.current == "ar") ArabicSans else FontFamily.Default
     val type = Typography(
-        bodyLarge = TextStyle(fontFamily = ArabicSans, fontSize = (14 * s).sp, lineHeight = (20 * s).sp),
-        bodyMedium = TextStyle(fontFamily = ArabicSans, fontSize = (13 * s).sp, lineHeight = (19 * s).sp),
-        bodySmall = TextStyle(fontFamily = ArabicSans, fontSize = (11 * s).sp, lineHeight = (16 * s).sp),
-        titleLarge = TextStyle(fontFamily = ArabicSans, fontSize = (19 * s).sp, fontWeight = FontWeight.Bold),
-        titleMedium = TextStyle(fontFamily = ArabicSans, fontSize = (15 * s).sp, fontWeight = FontWeight.Medium),
-        titleSmall = TextStyle(fontFamily = ArabicSans, fontSize = (13 * s).sp, fontWeight = FontWeight.Medium),
-        labelLarge = TextStyle(fontFamily = ArabicSans, fontSize = (13 * s).sp, fontWeight = FontWeight.Medium),
-        labelMedium = TextStyle(fontFamily = ArabicSans, fontSize = (11 * s).sp),
-        labelSmall = TextStyle(fontFamily = ArabicSans, fontSize = (10 * s).sp),
-        headlineSmall = TextStyle(fontFamily = ArabicSans, fontSize = (20 * s).sp, fontWeight = FontWeight.Bold),
-        headlineMedium = TextStyle(fontFamily = ArabicSans, fontSize = (24 * s).sp, fontWeight = FontWeight.Bold)
+        bodyLarge = TextStyle(fontFamily = fam, fontSize = (14 * s).sp, lineHeight = (20 * s).sp),
+        bodyMedium = TextStyle(fontFamily = fam, fontSize = (13 * s).sp, lineHeight = (19 * s).sp),
+        bodySmall = TextStyle(fontFamily = fam, fontSize = (11 * s).sp, lineHeight = (16 * s).sp),
+        titleLarge = TextStyle(fontFamily = fam, fontSize = (19 * s).sp, fontWeight = FontWeight.Bold),
+        titleMedium = TextStyle(fontFamily = fam, fontSize = (15 * s).sp, fontWeight = FontWeight.Medium),
+        titleSmall = TextStyle(fontFamily = fam, fontSize = (13 * s).sp, fontWeight = FontWeight.Medium),
+        labelLarge = TextStyle(fontFamily = fam, fontSize = (13 * s).sp, fontWeight = FontWeight.Medium),
+        labelMedium = TextStyle(fontFamily = fam, fontSize = (11 * s).sp),
+        labelSmall = TextStyle(fontFamily = fam, fontSize = (10 * s).sp),
+        headlineSmall = TextStyle(fontFamily = fam, fontSize = (20 * s).sp, fontWeight = FontWeight.Bold),
+        headlineMedium = TextStyle(fontFamily = fam, fontSize = (24 * s).sp, fontWeight = FontWeight.Bold)
     )
     CompositionLocalProvider(
         LocalCardLook provides Look.card(),

@@ -52,8 +52,16 @@ fun cmdLines(rows: List<Pair<String, String>>): String =
 fun cmdPage(title: String, rows: List<Pair<String, String>>): String =
     title + "\n\n" + cmdLines(rows)
 
+/**
+ * One line of UI text in the current language. English and Arabic are written at the call
+ * site; every other language comes from Loc, with English as the fallback.
+ */
 @Composable
-fun tr(ar: String, en: String): String = if (LocalLang.current == "ar") ar else en
+fun tr(ar: String, en: String): String = when (val l = LocalLang.current) {
+    "ar" -> ar
+    "en" -> en
+    else -> Loc.t(en)
+}
 
 val OkGreen = Color(0xFF3DDC84)
 val ErrRed = Color(0xFFFF5A5A)

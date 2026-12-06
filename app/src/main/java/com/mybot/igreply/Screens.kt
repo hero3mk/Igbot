@@ -218,7 +218,7 @@ fun StatsScreen(c: Context) {
 
 // ============================ Settings ============================
 @Composable
-fun SettingsScreen(c: Context, lang: String, onLang: (String) -> Unit, go: (Int) -> Unit) {
+fun SettingsScreen(c: Context, go: (Int) -> Unit) {
     var ind by remember { mutableStateOf(Store.getB(c, "replyInd", true)) }
     var grp by remember { mutableStateOf(Store.getB(c, "replyGrp", true)) }
     var ign by remember { mutableStateOf(Store.getS(c, "ignoredGlobal", "")) }
@@ -228,8 +228,40 @@ fun SettingsScreen(c: Context, lang: String, onLang: (String) -> Unit, go: (Int)
         item {
             AppCard {
                 Title(tr("اللغة", "Language"))
-                RadioRow("العربية", lang == "ar") { onLang("ar") }
-                RadioRow("English", lang == "en") { onLang("en") }
+                Hint(tr("البرنامج بيمشي على لغة الموبايل. لو حابب تغيّرها اختار من هنا، والاختيار هيفضل محفوظ.",
+                    "The app follows the phone's language. Pick one here to keep it instead."))
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { Loc.pick(c, "") }
+                        .padding(vertical = 9.dp, horizontal = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("📱", fontSize = 16.sp)
+                    Spacer(Modifier.width(10.dp))
+                    Text(tr("حسب لغة الموبايل", "Follow the phone"), Modifier.weight(1f), fontSize = 13.sp)
+                    if (!Loc.pinned) Text("✓", color = MaterialTheme.colorScheme.primary)
+                }
+                Loc.ALL.chunked(2).forEach { pair ->
+                    Row(Modifier.fillMaxWidth()) {
+                        pair.forEach { l ->
+                            Row(
+                                Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
+                                    .clickable { Loc.pick(c, l.code) }
+                                    .padding(vertical = 9.dp, horizontal = 2.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(l.flag, fontSize = 16.sp)
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    l.native, Modifier.weight(1f), maxLines = 1, fontSize = 13.sp,
+                                    color = if (Loc.current == l.code) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.onSurface
+                                )
+                                if (Loc.current == l.code) Text("✓", color = MaterialTheme.colorScheme.primary)
+                            }
+                        }
+                        if (pair.size == 1) Spacer(Modifier.weight(1f))
+                    }
+                }
             }
         }
         item {

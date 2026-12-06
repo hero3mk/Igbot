@@ -21,9 +21,9 @@ fun AiScreen(c: Context) {
     val scope = rememberCoroutineScope()
     var on by remember { mutableStateOf(Store.getB(c, "aiOn", false)) }
     var provider by remember { mutableStateOf(Store.getS(c, "aiProvider", "gemini")) }
-    var gKey by remember { mutableStateOf(Store.getS(c, "geminiKey", "")) }
+    var gKey by remember { mutableStateOf(Sec.read(c, "geminiKey", "")) }
     var gModel by remember { mutableStateOf(Store.getS(c, "geminiModel", Ai.DEF_GEMINI)) }
-    var oKey by remember { mutableStateOf(Store.getS(c, "openaiKey", "")) }
+    var oKey by remember { mutableStateOf(Sec.read(c, "openaiKey", "")) }
     var oModel by remember { mutableStateOf(Store.getS(c, "openaiModel", Ai.DEF_OPENAI)) }
     var system by remember { mutableStateOf(Store.getS(c, "aiSystem", Ai.DEF_SYSTEM)) }
     var busy by remember { mutableStateOf(false) }
@@ -80,7 +80,7 @@ fun AiScreen(c: Context) {
 
         AppCard {
             Title("Google Gemini")
-            OutlinedTextField(gKey, { gKey = it; Store.setS(c, "geminiKey", it.trim()) }, Modifier.fillMaxWidth(),
+            OutlinedTextField(gKey, { gKey = it; Sec.write(c, "geminiKey", it.trim()) }, Modifier.fillMaxWidth(),
                 singleLine = true, visualTransformation = PasswordVisualTransformation(),
                 label = { Text("API Key") })
             OutlinedTextField(gModel, { gModel = it; Store.setS(c, "geminiModel", it.trim()) }, Modifier.fillMaxWidth(),
@@ -90,7 +90,7 @@ fun AiScreen(c: Context) {
 
         AppCard {
             Title("OpenAI ChatGPT")
-            OutlinedTextField(oKey, { oKey = it; Store.setS(c, "openaiKey", it.trim()) }, Modifier.fillMaxWidth(),
+            OutlinedTextField(oKey, { oKey = it; Sec.write(c, "openaiKey", it.trim()) }, Modifier.fillMaxWidth(),
                 singleLine = true, visualTransformation = PasswordVisualTransformation(),
                 label = { Text("API Key") })
             OutlinedTextField(oModel, { oModel = it; Store.setS(c, "openaiModel", it.trim()) }, Modifier.fillMaxWidth(),

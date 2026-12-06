@@ -33,6 +33,7 @@ class ReplyService : NotificationListenerService() {
     override fun onCreate() {
         super.onCreate()
         if (Sign.refused(this)) { stopSelf(); return }
+        Sec.migrate(this)
     }
 
     override fun onListenerConnected() {

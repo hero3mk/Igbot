@@ -31,6 +31,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
@@ -61,10 +62,14 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // a build signed with another key is not ours: show why instead of running it
         if (Sign.refused(this)) { setContent { ReplixTheme { SignWall() } }; return }
+        // one-time: anything still stored as plain text becomes AES-GCM ciphertext
+        Sec.migrate(this)
         Ui.masterOn = Store.getB(this, "enabled", true)
         Ui.winter = Store.getB(this, "winter", true)
         if (Store.getB(this, "bridgeOn", false)) BridgeService.start(this)
         Look.load(this)
+        // phone language by default, a picked one if he chose it; also sets the bot's default
+        Loc.apply(this)
         setContent { ReplixApp(this, tick) }
     }
 }
@@ -74,7 +79,9 @@ private data class NavItem(val index: Int, val ar: String, val en: String, val e
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReplixApp(c: Context, tick: Int) {
-    var lang by remember { mutableStateOf(Store.getS(c, "lang", "ar")) }
+    val lang = Loc.current
+    val conf = LocalConfiguration.current   // re-resolve when the phone language changes
+    LaunchedEffect(conf) { Loc.apply(c) }
     var screen by remember { mutableStateOf(12) }
     val drawer = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
@@ -106,7 +113,7 @@ fun ReplixApp(c: Context, tick: Int) {
 
     CompositionLocalProvider(
         LocalLang provides lang,
-        LocalLayoutDirection provides (if (lang == "ar") LayoutDirection.Rtl else LayoutDirection.Ltr)
+        LocalLayoutDirection provides (if (Loc.isRtl(lang)) LayoutDirection.Rtl else LayoutDirection.Ltr)
     ) {
         ReplixTheme {
             ModalNavigationDrawer(
@@ -125,7 +132,7 @@ fun ReplixApp(c: Context, tick: Int) {
                                 Box(Modifier.height(4.dp).width(4.dp).clip(RoundedCornerShape(50))
                                     .background(MaterialTheme.colorScheme.primary))
                             }
-                            Text("v2.8.0  ·  " + tr("رد تلقائي على إنستجرام", "Instagram auto-reply"),
+                            Text("v2.8.1  ·  " + tr("رد تلقائي على إنستجرام", "Instagram auto-reply"),
                                 fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(18.dp, 0.dp, 18.dp, 10.dp))
                             Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outline))
@@ -189,8 +196,7 @@ fun ReplixApp(c: Context, tick: Int) {
                                 3 -> TestScreen(c)
                                 4 -> HistoryScreen(c)
                                 5 -> StatsScreen(c)
-                                6 -> SettingsScreen(c, lang,
-                                    { lang = it; Store.setS(c, "lang", it) }) { screen = it }
+                                6 -> SettingsScreen(c) { screen = it }
                                 7 -> AutomationScreen(c)
                                 8 -> AiScreen(c)
                                 9 -> BackupScreen(c)

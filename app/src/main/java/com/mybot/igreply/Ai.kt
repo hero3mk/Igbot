@@ -24,7 +24,7 @@ object Ai {
     fun provider(c: Context): String = Store.getS(c, "aiProvider", "gemini")
 
     fun key(c: Context): String =
-        if (provider(c) == "openai") Store.getS(c, "openaiKey", "").trim() else Store.getS(c, "geminiKey", "").trim()
+        if (provider(c) == "openai") Sec.read(c, "openaiKey", "").trim() else Sec.read(c, "geminiKey", "").trim()
 
     fun hasKey(c: Context): Boolean = key(c).isNotEmpty()
 

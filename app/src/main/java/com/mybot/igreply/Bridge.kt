@@ -43,10 +43,10 @@ object Bridge {
     fun error(): String = lastError
 
     fun token(c: Context): String {
-        var t = Store.getS(c, "bridgeToken", "")
+        var t = Sec.read(c, "bridgeToken", "")
         if (t.length < 12) {
             t = newToken()
-            Store.setS(c, "bridgeToken", t)
+            Sec.write(c, "bridgeToken", t)
         }
         return t
     }
