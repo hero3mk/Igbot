@@ -89,6 +89,22 @@ object Loc {
     /** The translation of an English UI string, or the English itself. */
     fun t(en: String): String = table[en] ?: en
 
+    /**
+     * A string that carries a value inside it. The table row is written with %1, %2 in the
+     * place of the values, so one row covers any number, and a language can put the values
+     * in its own order.
+     */
+    fun f(ar: String, en: String, vararg args: Any): String {
+        val tpl = when (current) {
+            "ar" -> ar
+            "en" -> en
+            else -> table[en] ?: en
+        }
+        var out = tpl
+        args.forEachIndexed { i, a -> out = out.replace("%" + (i + 1), a.toString()) }
+        return out
+    }
+
     private fun read(c: Context, code: String): Map<String, String> {
         if (code == "en" || code == "ar") return emptyMap()
         return try {

@@ -226,7 +226,7 @@ fun RulesListScreen(c: Context, tick: Int, onHistory: () -> Unit) {
                             val target = if (r.gotoRule.isNotEmpty()) byId[r.gotoRule] else null
                             if (r.afterRule || target != null) {
                                 Hint(
-                                    (if (r.afterRule) tr("بعد قاعدة خلال ${r.afterSec}ث", "after a rule within ${r.afterSec}s") + "  " else "") +
+                                    (if (r.afterRule) Loc.f("بعد قاعدة خلال %1ث", "after a rule within %1s", r.afterSec) + "  " else "") +
                                         (if (target != null) "→ " + target.name.ifBlank { target.keywords.take(24) } else "")
                                 )
                             }
@@ -370,11 +370,12 @@ fun BackupScreen(c: Context) {
         }
         AlertDialog(
             onDismissRequest = { pendingRules = null },
-            title = { Text(tr("استيراد $n قاعدة", "Import $n rules")) },
+            title = { Text(Loc.f("استيراد %1 قاعدة", "Import %1 rules", n)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(tr("موقوفة: ${list.count { !it.enabled }}  •  مرتبطة بـ Go to: ${list.count { it.gotoRule.isNotEmpty() }}  •  بشرط قاعدة سابقة: ${list.count { it.afterRule }}",
-                        "Disabled: ${list.count { !it.enabled }}  •  Go to links: ${list.count { it.gotoRule.isNotEmpty() }}  •  After-rule conditions: ${list.count { it.afterRule }}"))
+                    Text(Loc.f("موقوفة: %1  •  مرتبطة بـ Go to: %2  •  بشرط قاعدة سابقة: %3",
+                        "Disabled: %1  •  Go to links: %2  •  After-rule conditions: %3",
+                        list.count { !it.enabled }, list.count { it.gotoRule.isNotEmpty() }, list.count { it.afterRule }))
                     Hint(tr("إضافة/تحديث: بيضيف القواعد الجديدة وبيحدّث اللي ليها نفس الرقم. استبدال الكل: بيمسح قواعدك الحالية.",
                         "Add/update keeps your current rules and updates the ones with the same id. Replace all deletes your current rules."))
                     OutlinedButton({ apply(true) }) { Text(tr("استبدال كل القواعد", "Replace all rules")) }

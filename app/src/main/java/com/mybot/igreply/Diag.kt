@@ -71,20 +71,20 @@ fun DiagScreen(c: Context, go: (Int) -> Unit = {}) {
                     Store.seenEx(c).count { it.optLong("t") > cut }
                 }
                 Text(tr("آخر إشعار من إنستجرام: ", "Last Instagram notification: ") + ago(lastNotif))
-                Text(tr("إشعارات شوفها التطبيق: $seenN · آخر ساعة: $seenHour", "Notifications seen: $seenN · last hour: $seenHour"))
+                Text(Loc.f("إشعارات شوفها التطبيق: %1 · آخر ساعة: %2", "Notifications seen: %1 · last hour: %2", seenN, seenHour))
                 val summaryN = remember(tick) { Store.getI(c, "seen_summary", 0) }
                 val noTextN = remember(tick) { Store.getI(c, "seen_no_text", 0) }
-                Text(tr("عدّادات بس من غير نص: $summaryN · وصل ومفيهوش نص: $noTextN",
-                    "Counters with no text: $summaryN · arrived with no text: $noTextN"),
+                Text(Loc.f("عدّادات بس من غير نص: %1 · وصل ومفيهوش نص: %2",
+                    "Counters with no text: %1 · arrived with no text: %2", summaryN, noTextN),
                     style = MaterialTheme.typography.bodySmall)
                 Text(tr("آخر واحد: ", "Last one: ") + ago(seenAt) + " · " + when (seenStage) {
-                    "parsed" -> tr("اتقرأ $seenParsed رسالة", "read $seenParsed message(s)")
+                    "parsed" -> Loc.f("اتقرأ %1 رسالة", "read %1 message(s)", seenParsed)
                     "no_text" -> tr("وصل بس مفيهوش نص", "arrived with no text")
                     else -> tr("لسه مفيش", "none yet")
                 })
                 if (seenTitle.isNotBlank()) Text(tr("من: ", "From: ") + seenTitle, style = MaterialTheme.typography.bodySmall)
                 Text(tr("فيه زرار رد: ", "Had a reply button: ") + if (replyable) tr("أيوه", "yes") else tr("لأ", "no"))
-                Text(tr("عدد القواعد: $rules", "Rules: $rules"),
+                Text(Loc.f("عدد القواعد: %1", "Rules: %1", rules),
                     color = if (rules == 0) ErrRed else MaterialTheme.colorScheme.onSurface)
                 if (rules == 0) {
                     Text(tr("مفيش قواعد، فالبوت بيرد على أوامر الألعاب بس (زي !guess و!top) ومش بيرد على الكلام العادي.",

@@ -52,8 +52,8 @@ fun BridgeScreen(c: Context) {
         val m = (System.currentTimeMillis() - t) / 60000
         return when {
             m < 1 -> tr("دلوقتي", "just now")
-            m < 60 -> tr("من $m دقيقة", "$m min ago")
-            else -> tr("من ${m / 60} ساعة", "${m / 60} h ago")
+            m < 60 -> Loc.f("من %1 دقيقة", "%1 min ago", m)
+            else -> Loc.f("من %1 ساعة", "%1 h ago", m / 60)
         }
     }
 
@@ -79,22 +79,22 @@ fun BridgeScreen(c: Context) {
                 }
                 Text((if (running) "✅ " else "❌ ") + tr("الخدمة شغالة والسيرفر بيسمع", "Service running, server listening"),
                     color = if (running) OkGreen else ErrRed)
-                if (svcAt > 0) Hint(tr("الخدمة بدأت: ${fmt.format(Date(svcAt))}", "Service started: ${fmt.format(Date(svcAt))}"))
+                if (svcAt > 0) Hint(Loc.f("الخدمة بدأت: %1", "Service started: %1", fmt.format(Date(svcAt))))
                 Hint(tr("بيشتغل والتطبيق مقفول والشاشة مطفية، وإشعار صغير «Replix bridge is on» بيفضل ظاهر. لو أندرويد قتله، بيرجع لوحده.",
                     "It works with the app closed and the screen off, and a small notification stays up. If Android kills it, it comes back by itself."))
                 Hint(tr("البورت 8765، ومحدش يقدر يوصله غير من الموبايل نفسه، ومحتاج التوكن اللي في الأوامر تحت.",
                     "Port 8765, reachable only from this phone, and it needs the token inside the commands below."))
-                if (err.isNotEmpty()) Hint(tr("آخر خطأ: $err", "Last error: $err"))
-                Text(tr("اتكلم آخر مرة: ${ago(lastAt)}", "Last message: ${ago(lastAt)}"), style = MaterialTheme.typography.bodySmall)
-                Text(tr("رسايل اترد عليها: $handled", "Messages answered: $handled"), style = MaterialTheme.typography.bodySmall)
+                if (err.isNotEmpty()) Hint(Loc.f("آخر خطأ: %1", "Last error: %1", err))
+                Text(Loc.f("اتكلم آخر مرة: %1", "Last message: %1", ago(lastAt)), style = MaterialTheme.typography.bodySmall)
+                Text(Loc.f("رسايل اترد عليها: %1", "Messages answered: %1", handled), style = MaterialTheme.typography.bodySmall)
                 val (_, srx, stx) = remember(tick) { Store.stats(c) }
                 val statAt = remember(tick) { Store.getS(c, "statAt", "0").toLongOrNull() ?: 0L }
-                Text(tr("بيانات النهارده: نزل ${size(srx)} · طلع ${size(stx)}",
-                    "Data today: ${size(srx)} down · ${size(stx)} up"), style = MaterialTheme.typography.bodySmall)
+                Text(Loc.f("بيانات النهارده: نزل %1 · طلع %2",
+                    "Data today: %1 down · %2 up", size(srx), size(stx)), style = MaterialTheme.typography.bodySmall)
                 Hint(tr("ده اللي الربط استهلكه من نت الموبايل النهارده. لو السكريبت لسه ما اتشغلش بعد آخر تحديث، الرقم بيفضل صفر.",
                     "This is what the bridge used of the phone's data today. If the script has not run since the last update, the number stays at zero."))
-                if (statAt > 0) Hint(tr("العدّاد اتحدّث: ${ago(statAt)}", "Counter updated: ${ago(statAt)}"))
-                Text(tr("اتشغل: ${if (started > 0) fmt.format(Date(started)) else "—"}", "Started: ${if (started > 0) fmt.format(Date(started)) else "—"}"),
+                if (statAt > 0) Hint(Loc.f("العدّاد اتحدّث: %1", "Counter updated: %1", ago(statAt)))
+                Text(Loc.f("اتشغل: %1", "Started: %1", if (started > 0) fmt.format(Date(started)) else "—"),
                     style = MaterialTheme.typography.bodySmall)
                 OutlinedButton({ tick++ }) { Text(tr("تحديث", "Refresh")) }
             }
@@ -116,9 +116,9 @@ fun BridgeScreen(c: Context) {
             AppCard {
                 Title(tr("الفاصل الاحتياطي", "Fallback interval"))
                 val cur = remember(tick) { Bridge.poll(c) }
-                Text(tr("كل $cur ثانية", "Every $cur seconds"), style = MaterialTheme.typography.bodyMedium)
+                Text(Loc.f("كل %1 ثانية", "Every %1 seconds", cur), style = MaterialTheme.typography.bodyMedium)
                 listOf(5, 10, 15, 30, 60).forEach { v ->
-                    RadioRow(tr("$v ثانية", "$v seconds"), cur == v) {
+                    RadioRow(Loc.f("%1 ثانية", "%1 seconds", v), cur == v) {
                         Store.setI(c, "bridgePoll", v); tick++
                     }
                 }
@@ -129,9 +129,9 @@ fun BridgeScreen(c: Context) {
                 Spacer(Modifier.height(10.dp))
                 Title(tr("فحص الاحتياط", "Safety check"))
                 val sm = remember(tick) { Bridge.safetyMinutes(c) }
-                Text(tr("كل $sm دقيقة", "Every $sm minutes"), style = MaterialTheme.typography.bodyMedium)
+                Text(Loc.f("كل %1 دقيقة", "Every %1 minutes", sm), style = MaterialTheme.typography.bodyMedium)
                 listOf(2, 5, 10, 30).forEach { v ->
-                    RadioRow(tr("$v دقيقة", "$v minutes"), sm == v) {
+                    RadioRow(Loc.f("%1 دقيقة", "%1 minutes", v), sm == v) {
                         Store.setI(c, "bridgeSafety", v); tick++
                     }
                 }

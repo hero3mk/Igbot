@@ -98,8 +98,8 @@ fun TestScreen(c: Context) {
                             first.name.ifBlank { first.keywords }, fontWeight = FontWeight.Bold, color = OkGreen)
                         Engine.buildReplies(c, first, sender).forEach { Text("→ $it") }
                         if (fired.size > 1) Hint(
-                            tr("⚠ تعارض: ${fired.size} قواعد مطابقة، الأولى بس هي اللي بترد.",
-                                "⚠ Conflict: ${fired.size} rules match; only the first one replies.")
+                            Loc.f("⚠ تعارض: %1 قواعد مطابقة، الأولى بس هي اللي بترد.",
+                                "⚠ Conflict: %1 rules match; only the first one replies.", fired.size)
                         )
                     }
                 }
@@ -267,8 +267,9 @@ fun SettingsScreen(c: Context, go: (Int) -> Unit) {
         item {
             AppCard {
                 Title(tr("المظهر", "Appearance"))
-                Text(tr("${Palettes.getOrElse(Look.themeId) { Palettes[0] }.ar} · ${when (Look.mode) { 0 -> "داكن"; 1 -> "فاتح"; else -> "حسب النظام" }}",
-                    "${Palettes.getOrElse(Look.themeId) { Palettes[0] }.en} · ${when (Look.mode) { 0 -> "Dark"; 1 -> "Light"; else -> "System" }}"))
+                val pal = Palettes.getOrElse(Look.themeId) { Palettes[0] }
+                val modeWord = when (Look.mode) { 0 -> tr("داكن", "Dark"); 1 -> tr("فاتح", "Light"); else -> tr("حسب النظام", "System") }
+                Text(tr(pal.ar, pal.en) + " · " + modeWord)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Pill(tr("داكن", "Dark"), Look.mode == 0) { Look.mode = 0; Look.save(c) }
                     Pill(tr("فاتح", "Light"), Look.mode == 1) { Look.mode = 1; Look.save(c) }

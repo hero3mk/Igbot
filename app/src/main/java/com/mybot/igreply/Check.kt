@@ -150,8 +150,8 @@ fun CheckScreen(c: Context) {
         item {
             AppCard {
                 Title(tr("العدادات", "Counters"))
-                Text(tr("إشعارات إنستجرام آخر ساعة: $seenHour", "Instagram notifications in the last hour: $seenHour"))
-                Text(tr("إجمالي: ${Store.getI(c, "seenN", 0)}", "Total: ${Store.getI(c, "seenN", 0)}"))
+                Text(Loc.f("إشعارات إنستجرام آخر ساعة: %1", "Instagram notifications in the last hour: %1", seenHour))
+                Text(Loc.f("إجمالي: %1", "Total: %1", Store.getI(c, "seenN", 0)))
                 Hint(tr("لو الرقم ده صفر وإنت بتجرب، المشكلة في وصول الإشعار مش في البوت.",
                     "If this is zero while you test, the problem is delivery, not the bot."))
             }
