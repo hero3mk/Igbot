@@ -16,6 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -334,8 +335,10 @@ private fun ago(ms: Long): String {
 }
 
 @Composable
-private fun FadeIn(delayMs: Int, content: @Composable () -> Unit) {
+private fun FadeIn(delayMs: Int, content: @Composable ColumnScope.() -> Unit) {
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { delay(delayMs.toLong()); shown = true }
-    AnimatedVisibility(shown, enter = fadeIn(tween(320)) + slideInVertically(tween(320)) { it / 8 }) { content() }
+    AnimatedVisibility(shown, enter = fadeIn(tween(320)) + slideInVertically(tween(320)) { it / 8 }) {
+        Column(Modifier.fillMaxWidth(), content = content)
+    }
 }
