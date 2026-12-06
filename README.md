@@ -4,7 +4,7 @@
 
 **An Instagram auto-reply bot that runs on your own phone.** No server, no dashboard, no password handed to a website: the app reads the messages, decides the answer, and sends it back through Instagram itself.
 
-![version](https://img.shields.io/badge/version-2.8.7-2563eb?style=flat-square)
+![version](https://img.shields.io/badge/version-2.8.11-2563eb?style=flat-square)
 ![android](https://img.shields.io/badge/Android-7.0%2B-3ddc84?style=flat-square)
 ![kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7f52ff?style=flat-square)
 ![server](https://img.shields.io/badge/server-none-0f172a?style=flat-square)
@@ -298,7 +298,7 @@ No. Nothing to sign up for, nothing of ours to go down, and no data of yours on 
 Nothing. The only optional cost is the AI feature, which uses your own key at your provider's prices, and it is off by default.
 
 **Does it speak Arabic?**
-Yes, and each chat picks its own language with `!l ar` or `!l en`. The games, the story, the menus and the replies all exist in both.
+Yes. The app and the bot ship in 14 languages: Arabic, English, French, Spanish, German, Portuguese, Italian, Russian, Turkish, Hindi, Indonesian, Chinese, Japanese and Korean. Each chat picks its own with `!l ar` or `!l ko`, and the games, the story, the menus and every reply follow it.
 
 **How do I update?**
 Install the newer APK over the old one. The signing key is fixed, so it upgrades in place.
