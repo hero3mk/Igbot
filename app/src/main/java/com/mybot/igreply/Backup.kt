@@ -27,7 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.UUID
 
-// ======================= AutoResponder CSV importer =======================
+// ======================= CSV rule importer =======================
 object Importer {
 
     fun parseCsv(text0: String): List<List<String>> {
@@ -55,7 +55,7 @@ object Importer {
         return rows
     }
 
-    fun fromAutoResponder(text: String): List<Rule> {
+    fun fromCsv(text: String): List<Rule> {
         val rows = parseCsv(text)
         var hi = 0
         if (rows.isNotEmpty() && rows[0].size == 1 && rows[0][0].startsWith("sep=")) hi = 1
@@ -175,6 +175,20 @@ fun RulesListScreen(c: Context, tick: Int, onHistory: () -> Unit) {
                 }
             }
             item {
+                val tplWelcome = Rule(name = tr("ترحيب", "Welcome"), matchType = 6, replies = listOf(tr("أهلاً! 👋 شكرًا على رسالتك، هرد عليك في أقرب وقت.", "Hi! 👋 Thanks for your message, I will reply soon.")))
+                val tplGames = Rule(name = tr("الألعاب", "Games"), matchType = 1, keywords = "games, العاب, ألعاب, لعبة", replies = listOf(tr("ابعت !g عشان تشوف قايمة الألعاب 🎮", "Send !g to see the list of games 🎮")))
+                val tplThanks = Rule(name = tr("شكرًا", "Thanks"), matchType = 1, keywords = "thanks, thank you, شكرا, شكراً", replies = listOf(tr("العفو! 😊", "You are welcome! 😊"), tr("تحت أمرك 🙌", "Anytime 🙌")), replyMode = 2)
+                AppCard {
+                    Title(tr("قوالب جاهزة", "Starter templates"))
+                    Hint(tr("اضغط لإضافة قاعدة جاهزة تقدر تعدلها بعد كده.", "Tap to add a ready rule you can edit later."))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Pill("👋 " + tplWelcome.name, false) { save(rules + tplWelcome.copy(id = java.util.UUID.randomUUID().toString())) }
+                        Pill("🎮 " + tplGames.name, false) { save(rules + tplGames.copy(id = java.util.UUID.randomUUID().toString())) }
+                        Pill("🙏 " + tplThanks.name, false) { save(rules + tplThanks.copy(id = java.util.UUID.randomUUID().toString())) }
+                    }
+                }
+            }
+            item {
                 OutlinedTextField(
                     q, { q = it }, Modifier.fillMaxWidth(), singleLine = true,
                     textStyle = TextStyle(fontSize = 13.sp),
@@ -212,7 +226,7 @@ fun RulesListScreen(c: Context, tick: Int, onHistory: () -> Unit) {
                             val target = if (r.gotoRule.isNotEmpty()) byId[r.gotoRule] else null
                             if (r.afterRule || target != null) {
                                 Hint(
-                                    (if (r.afterRule) tr("بعد قاعدة خلال ${r.afterSec}ث", "after a rule within ${r.afterSec}s") + "  " else "") +
+                                    (if (r.afterRule) Loc.f("بعد قاعدة خلال %1ث", "after a rule within %1s", r.afterSec) + "  " else "") +
                                         (if (target != null) "→ " + target.name.ifBlank { target.keywords.take(24) } else "")
                                 )
                             }
@@ -307,7 +321,7 @@ fun BackupScreen(c: Context) {
     val pickCsv = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) {
             val t = readText(uri)
-            val rules = if (t == null) emptyList() else Importer.fromAutoResponder(t)
+            val rules = if (t == null) emptyList() else Importer.fromCsv(t)
             if (rules.isEmpty()) msg = errBad else { pendingRules = rules; pendingRepl = emptyList(); msg = "" }
         }
     }
@@ -332,9 +346,9 @@ fun BackupScreen(c: Context) {
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         AppCard {
-            Title(tr("استيراد من AutoResponder", "Import from AutoResponder"))
-            Hint(tr("اختار ملف الـ CSV اللي صدّرته من AutoResponder. بيتحول لقواعد Replix مع الردود المتعددة والشروط وقواعد Go to.",
-                "Pick the CSV you exported from AutoResponder. It becomes Replix rules, including multiple replies, conditions and Go to links."))
+            Title(tr("استيراد من ملف CSV", "Import from a CSV file"))
+            Hint(tr("اختار ملف CSV فيه عمودين: الرسالة الواصلة والرد. بيتحول لقواعد Replix، ولو فيه أعمدة زيادة زي الشروط أو التأخير أو " + cmd("Go to") + " بتتقرا هي كمان.",
+                "Pick a CSV with a received_message column and a reply_message column. It becomes Replix rules, including multiple replies, conditions and Go to links."))
             Button({ pickCsv.launch(arrayOf("*/*")) }) { Text(tr("اختيار ملف CSV", "Choose CSV file")) }
         }
         AppCard {
@@ -356,11 +370,12 @@ fun BackupScreen(c: Context) {
         }
         AlertDialog(
             onDismissRequest = { pendingRules = null },
-            title = { Text(tr("استيراد $n قاعدة", "Import $n rules")) },
+            title = { Text(Loc.f("استيراد %1 قاعدة", "Import %1 rules", n)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(tr("موقوفة: ${list.count { !it.enabled }}  •  مرتبطة بـ Go to: ${list.count { it.gotoRule.isNotEmpty() }}  •  بشرط قاعدة سابقة: ${list.count { it.afterRule }}",
-                        "Disabled: ${list.count { !it.enabled }}  •  Go to links: ${list.count { it.gotoRule.isNotEmpty() }}  •  After-rule conditions: ${list.count { it.afterRule }}"))
+                    Text(Loc.f("موقوفة: %1  •  مرتبطة بـ Go to: %2  •  بشرط قاعدة سابقة: %3",
+                        "Disabled: %1  •  Go to links: %2  •  After-rule conditions: %3",
+                        list.count { !it.enabled }, list.count { it.gotoRule.isNotEmpty() }, list.count { it.afterRule }))
                     Hint(tr("إضافة/تحديث: بيضيف القواعد الجديدة وبيحدّث اللي ليها نفس الرقم. استبدال الكل: بيمسح قواعدك الحالية.",
                         "Add/update keeps your current rules and updates the ones with the same id. Replace all deletes your current rules."))
                     OutlinedButton({ apply(true) }) { Text(tr("استبدال كل القواعد", "Replace all rules")) }

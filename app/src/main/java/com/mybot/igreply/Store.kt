@@ -92,6 +92,12 @@ object Store {
     fun getI(c: Context, k: String, d: Int) = p(c).getInt(k, d)
     fun setI(c: Context, k: String, v: Int) = p(c).edit().putInt(k, v).apply()
     fun getB(c: Context, k: String, d: Boolean) = p(c).getBoolean(k, d)
+    /** The developer-handle fields are gone from the app; clear what an older build stored. */
+    fun purgeDev(c: Context) {
+        val p = p(c)
+        if (p.getBoolean("devPurged", false)) return
+        p.edit().remove("devIg").remove("devTt").remove("devDc").putBoolean("devPurged", true).apply()
+    }
     fun setB(c: Context, k: String, v: Boolean) = p(c).edit().putBoolean(k, v).apply()
 
     // ---------- rules ----------
@@ -99,13 +105,14 @@ object Store {
     private var cacheVal: List<Rule> = emptyList()
 
     fun rules(c: Context): List<Rule> {
-        val s = getS(c, "rules2", "[]")
-        if (s == cacheKey) return cacheVal
+        val raw = getS(c, "rules2", "")
+        if (raw == cacheKey) return cacheVal
+        val s = Sec.read(c, "rules2", "[]")
         val parsed = try {
             val arr = JSONArray(s)
             (0 until arr.length()).map { ruleFrom(arr.getJSONObject(it)) }
         } catch (e: Exception) { emptyList() }
-        cacheKey = s
+        cacheKey = raw
         cacheVal = parsed
         return parsed
     }
@@ -113,7 +120,9 @@ object Store {
     fun saveRules(c: Context, list: List<Rule>) {
         val arr = JSONArray()
         list.forEach { arr.put(it.toJson()) }
-        setS(c, "rules2", arr.toString())
+        Sec.write(c, "rules2", arr.toString())
+        cacheKey = getS(c, "rules2", "")
+        cacheVal = list
     }
 
     // replace = true: swap everything; false: add new rules and update rules with the same id
@@ -185,22 +194,34 @@ object Store {
     }
 
     // ---------- history ----------
-    fun logs(c: Context): List<LogEntry> {
-        return try {
+    // The log used to be re-read and re-written from disk on every single message, which is what made
+    // the bot feel slow. It now lives in memory and only the (already trimmed) list is written back.
+    private val logLock = Any()
+    private var logCache: MutableList<LogEntry>? = null
+
+    private fun loadLogs(c: Context): MutableList<LogEntry> {
+        val parsed = try {
             val arr = JSONArray(getS(c, "log2", "[]"))
             (0 until arr.length()).map {
                 val o = arr.getJSONObject(it)
                 LogEntry(o.optLong("t"), o.optLong("s"), o.optString("n"), o.optString("i"),
                     o.optString("r"), o.optString("u"), o.optBoolean("ok"), o.optString("e"))
-            }
-        } catch (e: Exception) { emptyList() }
+            }.toMutableList()
+        } catch (e: Exception) { mutableListOf() }
+        return parsed
     }
 
-    fun addLog(c: Context, e: LogEntry) {
-        val cur = logs(c).toMutableList()
+    fun logs(c: Context): List<LogEntry> = synchronized(logLock) {
+        val cur = logCache ?: loadLogs(c).also { logCache = it }
+        ArrayList(cur)
+    }
+
+    fun addLog(c: Context, e: LogEntry) = synchronized(logLock) {
+        val cur = logCache ?: loadLogs(c).also { logCache = it }
         cur.add(0, e)
+        while (cur.size > 300) cur.removeAt(cur.size - 1)
         val arr = JSONArray()
-        cur.take(300).forEach {
+        cur.forEach {
             arr.put(JSONObject().put("t", it.time).put("s", it.sentAt).put("n", it.sender)
                 .put("i", it.incoming).put("r", it.reply).put("u", it.rule)
                 .put("ok", it.ok).put("e", it.error))
@@ -208,7 +229,10 @@ object Store {
         setS(c, "log2", arr.toString())
     }
 
-    fun clearLogs(c: Context) = setS(c, "log2", "[]")
+    fun clearLogs(c: Context) = synchronized(logLock) {
+        logCache = mutableListOf()
+        setS(c, "log2", "[]")
+    }
 
     // ---------- statistics ----------
     private fun dayKey(offset: Int): String {
@@ -219,25 +243,102 @@ object Store {
 
     fun today(): String = dayKey(0)
 
-    fun bump(c: Context, key: String) = setI(c, key, getI(c, key, 0) + 1)
+    fun bump(c: Context, key: String) = bumpMany(c, key)
 
-    // a successful reply to a contact (individual or group)
-    fun incSent(c: Context, sender: String, isGroup: Boolean) {
-        bump(c, "pc_" + sender)
-        bump(c, if (isGroup) "okGrp" else "okInd")
+    /** One preferences write for several counters instead of one write each. */
+    fun bumpMany(c: Context, vararg keys: String) {
+        val prefs = p(c)
+        val e = prefs.edit()
+        keys.forEach { k -> e.putInt(k, prefs.getInt(k, 0) + 1) }
+        e.apply()
     }
 
-    fun incRecv(c: Context) { bump(c, "recv"); bump(c, "recv_" + dayKey(0)) }
+    // a successful reply to a contact (individual or group)
+    fun incSent(c: Context, sender: String, isGroup: Boolean) =
+        bumpMany(c, "pc_" + sender, if (isGroup) "okGrp" else "okInd")
+
+    fun incRecv(c: Context) = bumpMany(c, "recv", "recv_" + dayKey(0))
+
+    /** One message arrived: all the receive counters in a single write. */
+    fun noteIncoming(c: Context, sender: String) =
+        bumpMany(c, "recv", "recv_" + dayKey(0), "rc_" + sender)
+
+    // ---------- the bridge's data counter ----------
+    /** Bytes the Termux bridge moved today, as the script measured them on the phone's connection. */
+    fun noteStats(c: Context, day: String, rx: Long, tx: Long) {
+        if (day.isBlank()) return
+        p(c).edit()
+            .putString("statDay", day)
+            .putLong("statRx", rx)
+            .putLong("statTx", tx)
+            .putString("statAt", System.currentTimeMillis().toString())
+            .apply()
+    }
+
+    /** day, bytes received, bytes sent, as of the script's last report. */
+    fun stats(c: Context): Triple<String, Long, Long> =
+        Triple(getS(c, "statDay", ""), p(c).getLong("statRx", 0L), p(c).getLong("statTx", 0L))
+
+    /** Diagnostics: what the last notification looked like, so the app can show why a reply did or did not happen. */
+    fun noteNotification(c: Context, replyable: Boolean, group: Boolean, title: String) {
+        p(c).edit()
+            .putString("lastNotif", System.currentTimeMillis().toString())
+            .putBoolean("replyable", replyable)
+            .putBoolean("lastGroup", group)
+            .putString("lastTitle", title.take(80))
+            .apply()
+    }
+
+    /** Every Instagram notification we see, and what we made of it: the fastest way to tell
+     *  "nothing is arriving" from "it arrived and we could not read it". */
+    fun noteSeen(c: Context, stage: String, title: String, replyable: Boolean, parsed: Int) {
+        p(c).edit()
+            .putString("seenStage", stage)
+            .putString("seenTitle", title.take(60))
+            .putBoolean("seenReplyable", replyable)
+            .putInt("seenParsed", parsed)
+            .putString("seenAt", System.currentTimeMillis().toString())
+            .putInt("seenN", p(c).getInt("seenN", 0) + 1)
+            .putInt("seen_" + stage, p(c).getInt("seen_" + stage, 0) + 1)
+            .apply()
+    }
+
+    /** The last few Instagram notifications with what they contained: the only way to see what Instagram gives a big group. */
+    fun noteSeenEx(c: Context, title: String, summary: Boolean, msgs: Int, replyable: Boolean, text: String) {
+        val arr = try { JSONArray(getS(c, "seenEx", "[]")) } catch (e: Exception) { JSONArray() }
+        val list = ArrayList<JSONObject>()
+        for (i in 0 until arr.length()) arr.optJSONObject(i)?.let { list.add(it) }
+        list.add(0, JSONObject()
+            .put("t", System.currentTimeMillis())
+            .put("n", title.take(40))
+            .put("s", summary)
+            .put("m", msgs)
+            .put("a", replyable)
+            .put("x", text.take(60)))
+        while (list.size > 20) list.removeAt(list.size - 1)
+        val out = JSONArray()
+        list.forEach { out.put(it) }
+        setS(c, "seenEx", out.toString())
+    }
+
+    fun seenEx(c: Context): List<JSONObject> {
+        val arr = try { JSONArray(getS(c, "seenEx", "[]")) } catch (e: Exception) { JSONArray() }
+        return (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }
+    }
 
     fun incResult(c: Context, ok: Boolean, ruleId: String) {
         val k = if (ok) "ok" else "fail"
-        bump(c, k)
-        bump(c, k + "_" + dayKey(0))
+        val prefs = p(c)
+        val e = prefs.edit()
+        e.putInt(k, prefs.getInt(k, 0) + 1)
+        val dk = k + "_" + dayKey(0)
+        e.putInt(dk, prefs.getInt(dk, 0) + 1)
         if (ok) {
-            val o = try { JSONObject(getS(c, "ruleUse", "{}")) } catch (e: Exception) { JSONObject() }
+            val o = try { JSONObject(getS(c, "ruleUse", "{}")) } catch (ex: Exception) { JSONObject() }
             o.put(ruleId, o.optInt(ruleId, 0) + 1)
-            setS(c, "ruleUse", o.toString())
+            e.putString("ruleUse", o.toString())
         }
+        e.apply()
     }
 
     fun ruleUse(c: Context): Map<String, Int> {
@@ -251,12 +352,22 @@ object Store {
         (0 until n).map { getI(c, prefix + dayKey(it), 0) }
 
     // ---------- contacts already seen (for welcome rules) ----------
-    fun seenHas(c: Context, name: String) = (p(c).getStringSet("seen", emptySet()) ?: emptySet()).contains(name)
+    private val seenLock = Any()
+    private var seenCache: MutableSet<String>? = null
 
-    fun seenAdd(c: Context, name: String) {
-        val s = HashSet(p(c).getStringSet("seen", emptySet()) ?: emptySet())
-        if (s.add(name)) p(c).edit().putStringSet("seen", s).apply()
+    private fun seen(c: Context): MutableSet<String> =
+        seenCache ?: HashSet(p(c).getStringSet("seen", emptySet()) ?: emptySet()).also { seenCache = it }
+
+    fun seenHas(c: Context, name: String): Boolean = synchronized(seenLock) { seen(c).contains(name) }
+
+    fun seenAdd(c: Context, name: String) = synchronized(seenLock) {
+        val s = seen(c)
+        if (s.add(name)) p(c).edit().putStringSet("seen", HashSet(s)).apply()
     }
 
-    fun resetAll(c: Context) = p(c).edit().clear().apply()
+    fun resetAll(c: Context) {
+        synchronized(logLock) { logCache = null }
+        synchronized(seenLock) { seenCache = null }
+        p(c).edit().clear().apply()
+    }
 }
