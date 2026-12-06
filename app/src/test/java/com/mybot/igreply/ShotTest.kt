@@ -63,6 +63,7 @@ class ShotTest {
 
     private fun render(name: String, content: @Composable () -> Unit) {
         Ui.winter = false
+        Look.anim = false
         val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
         val view = ComposeView(activity).apply { setContent(content) }
         activity.setContentView(view)

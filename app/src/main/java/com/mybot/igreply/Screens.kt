@@ -568,8 +568,6 @@ fun GamesScreen(c: Context) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = pad) {
         item {
             Column(Modifier.fillMaxWidth()) {
-                Text(tr("الألعاب", "Games"), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = D2.INK)
-                Spacer(Modifier.height(2.dp))
                 Text(
                     Loc.f("%1 لعبة", "%1 games", total),
                     fontSize = 30.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold, color = D2.INK

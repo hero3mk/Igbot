@@ -102,21 +102,24 @@ fun HomeScreen(c: Context, tick: Int, go: (Int) -> Unit) {
         if (!access) {
             Column(Modifier.fillMaxWidth()) {
                 Spacer(Modifier.height(12.dp))
-                Box(
-                    Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(14.dp))
-                        .background(D2.MAG)
-                        .clickable {
-                            c.startActivity(
-                                Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
-                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                            )
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        tr("فتح إعدادات الإشعارات", "Open notification settings"),
-                        color = Color(0xFF1A0710), fontSize = 13.sp, fontWeight = FontWeight.Bold
-                    )
+                Row {
+                    Box(
+                        Modifier.height(40.dp).clip(RoundedCornerShape(12.dp))
+                            .background(D2.MAG)
+                            .clickable {
+                                c.startActivity(
+                                    Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                )
+                            }
+                            .padding(horizontal = 18.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            tr("فتح إعدادات الإشعارات", "Open notification settings"),
+                            color = Color(0xFF1A0710), fontSize = 12.5.sp, fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
             }
         }
@@ -336,6 +339,12 @@ private fun ago(ms: Long): String {
 
 @Composable
 private fun FadeIn(delayMs: Int, content: @Composable ColumnScope.() -> Unit) {
+    // the appearance setting turns this off, and so does the render test: a block that is
+    // still fading in is not in the picture
+    if (!Look.anim) {
+        Column(Modifier.fillMaxWidth(), content = content)
+        return
+    }
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { delay(delayMs.toLong()); shown = true }
     AnimatedVisibility(shown, enter = fadeIn(tween(320)) + slideInVertically(tween(320)) { it / 8 }) {
