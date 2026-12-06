@@ -500,7 +500,8 @@ private fun GameSection(c: Context, title: String, rows: List<GameRow>) {
                     tr(r.ar, r.en), Modifier.weight(1f), fontSize = 13.sp, color = D2.INK,
                     maxLines = 1, overflow = TextOverflow.Ellipsis
                 )
-                D2Chip(short, tint = D2.CY, mono = true)
+                // a command is Latin inside an Arabic paragraph: isolate it or the "!" jumps to the end
+                D2Chip(cmd(short), tint = D2.CY, mono = true)
             }
             if (i < rows.size - 1) Hair()
         }
