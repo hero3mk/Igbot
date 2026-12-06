@@ -90,18 +90,21 @@ class ShotTest {
     @Test
     fun homeEnglish() {
         val c = ctx()
+        Loc.pick(c, "en")
         render("home-en.png") { Frame(12, "en", false, "Home") { HomeScreen(c, 0) { _ -> } } }
     }
 
     @Test
     fun homeArabic() {
         val c = ctx()
+        Loc.pick(c, "ar")
         render("home-ar.png") { Frame(12, "ar", true, "الرئيسية") { HomeScreen(c, 0) { _ -> } } }
     }
 
     @Test
     fun gamesEnglish() {
         val c = ctx()
+        Loc.pick(c, "en")
         render("games-en.png") { Frame(1, "en", false, "Games") { GamesScreen(c) } }
     }
 }
