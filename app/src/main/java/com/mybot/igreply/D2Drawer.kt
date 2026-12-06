@@ -56,12 +56,13 @@ fun D2DrawerSheet(
     items: List<Triple<String, String, String>>,
     screen: Int,
     anim: Boolean,
+    panelAlpha: Float = 0.86f,
     onPick: (Int) -> Unit
 ) {
     ModalDrawerSheet(
         Modifier.width(264.dp),
         drawerShape = RoundedCornerShape(0.dp),
-        drawerContainerColor = D2.BG.copy(alpha = 0.72f),
+        drawerContainerColor = D2.BG.copy(alpha = panelAlpha),
         drawerContentColor = D2.INK,
         drawerTonalElevation = 0.dp
     ) {

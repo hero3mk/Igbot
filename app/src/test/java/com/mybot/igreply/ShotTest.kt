@@ -120,6 +120,42 @@ class ShotTest {
     }
 
     /** The drawer open over a real screen, so the translucency is judged against what shows through. */
+    private fun drawerOver(name: String, alpha: Float) {
+        val c = ctx()
+        Loc.pick(c, "ar")
+        render(name) {
+            CompositionLocalProvider(
+                LocalLang provides "ar",
+                LocalLayoutDirection provides LayoutDirection.Rtl
+            ) {
+                ReplixTheme {
+                    ModalNavigationDrawer(
+                        drawerState = rememberDrawerState(DrawerValue.Open),
+                        scrimColor = Color.Black.copy(alpha = 0.5f),
+                        drawerContent = { D2DrawerSheet("ar", appVersion(c), NAV_ITEMS, 6, false, alpha) { } }
+                    ) {
+                        Box(Modifier.fillMaxSize()) {
+                            D2Backdrop()
+                            Column(Modifier.fillMaxSize()) {
+                                D2TopBar("الإعدادات") { }
+                                Box(Modifier.weight(1f).fillMaxWidth()) { SettingsScreen(c) { _ -> } }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun drawerAlphaLow() = drawerOver("drawer-a78.png", 0.78f)
+
+    @Test
+    fun drawerAlphaMid() = drawerOver("drawer-a86.png", 0.86f)
+
+    @Test
+    fun drawerAlphaHigh() = drawerOver("drawer-a93.png", 0.93f)
+
     @Test
     fun drawerArabic() {
         val c = ctx()
@@ -153,6 +189,14 @@ class ShotTest {
         val c = ctx()
         Loc.pick(c, "en")
         render("games-en.png") { Frame(1, "en", false, "Games") { GamesScreen(c) } }
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h2400dp-xxhdpi")
+    fun gamesAll() {
+        val c = ctx()
+        Loc.pick(c, "ar")
+        render("games-all.png") { Frame(1, "ar", true, "الألعاب") { GamesScreen(c) } }
     }
 
     @Test
