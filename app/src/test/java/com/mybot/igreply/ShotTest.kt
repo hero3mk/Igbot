@@ -10,10 +10,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
@@ -99,6 +103,49 @@ class ShotTest {
         val c = ctx()
         Loc.pick(c, "ar")
         render("home-ar.png") { Frame(12, "ar", true, "الرئيسية") { HomeScreen(c, 0) { _ -> } } }
+    }
+
+    @Test
+    fun settingsEnglish() {
+        val c = ctx()
+        Loc.pick(c, "en")
+        render("settings-en.png") { Frame(6, "en", false, "Settings") { SettingsScreen(c) { _ -> } } }
+    }
+
+    @Test
+    fun settingsArabic() {
+        val c = ctx()
+        Loc.pick(c, "ar")
+        render("settings-ar.png") { Frame(6, "ar", true, "الإعدادات") { SettingsScreen(c) { _ -> } } }
+    }
+
+    /** The drawer open over a real screen, so the translucency is judged against what shows through. */
+    @Test
+    fun drawerArabic() {
+        val c = ctx()
+        Loc.pick(c, "ar")
+        render("drawer-ar.png") {
+            CompositionLocalProvider(
+                LocalLang provides "ar",
+                LocalLayoutDirection provides LayoutDirection.Rtl
+            ) {
+                ReplixTheme {
+                    ModalNavigationDrawer(
+                        drawerState = rememberDrawerState(DrawerValue.Open),
+                        scrimColor = Color.Black.copy(alpha = 0.28f),
+                        drawerContent = { D2DrawerSheet("ar", appVersion(c), NAV_ITEMS, 6, false) { } }
+                    ) {
+                        Box(Modifier.fillMaxSize()) {
+                            D2Backdrop()
+                            Column(Modifier.fillMaxSize()) {
+                                D2TopBar("الإعدادات") { }
+                                Box(Modifier.weight(1f).fillMaxWidth()) { SettingsScreen(c) { _ -> } }
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 
     @Test

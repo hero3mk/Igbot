@@ -92,6 +92,12 @@ object Store {
     fun getI(c: Context, k: String, d: Int) = p(c).getInt(k, d)
     fun setI(c: Context, k: String, v: Int) = p(c).edit().putInt(k, v).apply()
     fun getB(c: Context, k: String, d: Boolean) = p(c).getBoolean(k, d)
+    /** The developer-handle fields are gone from the app; clear what an older build stored. */
+    fun purgeDev(c: Context) {
+        val p = p(c)
+        if (p.getBoolean("devPurged", false)) return
+        p.edit().remove("devIg").remove("devTt").remove("devDc").putBoolean("devPurged", true).apply()
+    }
     fun setB(c: Context, k: String, v: Boolean) = p(c).edit().putBoolean(k, v).apply()
 
     // ---------- rules ----------

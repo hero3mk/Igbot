@@ -289,20 +289,8 @@ object Economy {
         return t(c, "تم رفض التحدي. مفيش نقاط اتغيرت.", "Challenge declined. No points moved.")
     }
 
-    // ------------------------------------------------------------------ developer card
-    fun devCard(c: Context): String {
-        val ig = Store.getS(c, "devIg", "uv.rs")
-        val tt = Store.getS(c, "devTt", ig)
-        val dc = Store.getS(c, "devDc", "okv_")
-        return block(t(c, "👨‍💻 المطور", "👨‍💻 Developer"),
-            t(c, "إنستجرام: ", "Instagram: ") + "@$ig",
-            t(c, "تيك توك: ", "TikTok: ") + "@$tt",
-            t(c, "ديسكورد: ", "Discord: ") + dc,
-            t(c, "تابعني لو التطبيق عجبك 🙂", "Say hi if you like the app 🙂"))
-    }
-
     // ------------------------------------------------------------------ entry
-    val commands = setOf("!shop", "!buy", "!title", "!mystats", "!badges", "!quest", "!challenge", "!accept", "!refuse", "!dev", "!developer")
+    val commands = setOf("!shop", "!buy", "!title", "!mystats", "!badges", "!quest", "!challenge", "!accept", "!refuse")
     fun isCmd(cmd: String) = cmd in commands
 
     fun handle(c: Context, sender: String, conv: String, message: String): String? {
@@ -322,7 +310,6 @@ object Economy {
             "!challenge" -> return challenge(c, sender, conv, rest)
             "!accept" -> return accept(c, sender, conv) ?: t(c, "مفيش تحدي مستني موافقتك.", "No challenge waiting for you.")
             "!refuse" -> return refuse(c, sender, conv) ?: t(c, "مفيش تحدي مستني موافقتك.", "No challenge waiting for you.")
-            "!dev", "!developer" -> return devCard(c)
         }
         return null
     }

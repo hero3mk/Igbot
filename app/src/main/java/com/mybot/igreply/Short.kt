@@ -114,7 +114,6 @@ object Short {
         "!qt" to "!quote",
         "!sg" to "!stats",
         "!pg" to "!ping",
-        "!dvl" to "!developer",
 
         // the rest
         "!hp" to "!howtopack",

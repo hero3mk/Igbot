@@ -341,21 +341,6 @@ fun SettingsScreen(c: Context, go: (Int) -> Unit) {
         }
         item {
             AppCard {
-                Title(tr("حسابات المطور", "Developer handles"))
-                var ig by remember { mutableStateOf(Store.getS(c, "devIg", "uv.rs")) }
-                var tt by remember { mutableStateOf(Store.getS(c, "devTt", ig)) }
-                var dc by remember { mutableStateOf(Store.getS(c, "devDc", "okv_")) }
-                OutlinedTextField(ig, { ig = it; Store.setS(c, "devIg", it) }, Modifier.fillMaxWidth(),
-                    label = { Text(tr("إنستجرام", "Instagram")) }, singleLine = true)
-                OutlinedTextField(tt, { tt = it; Store.setS(c, "devTt", it) }, Modifier.fillMaxWidth(),
-                    label = { Text(tr("تيك توك", "TikTok")) }, singleLine = true)
-                OutlinedTextField(dc, { dc = it; Store.setS(c, "devDc", it) }, Modifier.fillMaxWidth(),
-                    label = { Text(tr("ديسكورد", "Discord")) }, singleLine = true)
-                Hint(tr("دي الحسابات اللي بتظهر لما حد يبعت !dev. من غير @.", "These show when someone sends !dev. No @ needed."))
-            }
-        }
-        item {
-            AppCard {
                 Title(tr("الصلاحيات", "Permissions"))
                 Text(if (hasAccess(c)) tr("الوصول للإشعارات: مفعّل ✓", "Notification access: granted ✓")
                 else tr("الوصول للإشعارات: غير مفعّل", "Notification access: not granted"),
@@ -439,20 +424,8 @@ fun AboutScreen() {
         item {
             AppCard {
                 Text("Replix", fontSize = 26.sp, fontWeight = FontWeight.Bold)
-                Hint("Smart Auto Reply Assistant — v2.5")
+                Hint("Smart Auto Reply Assistant — v" + appVersion(c))
                 Text(tr("تطبيق مجاني بالكامل، من غير إعلانات أو اشتراكات.", "Completely free, no ads and no subscriptions."))
-            }
-        }
-        item {
-            AppCard {
-                Title(tr("👨‍💻 المطور", "👨‍💻 Developer"))
-                val ig = Store.getS(c, "devIg", "uv.rs")
-                val tt = Store.getS(c, "devTt", ig)
-                val dc = Store.getS(c, "devDc", "okv_")
-                Text(tr("إنستجرام: ", "Instagram: ") + "@$ig")
-                Text(tr("تيك توك: ", "TikTok: ") + "@$tt")
-                Text(tr("ديسكورد: ", "Discord: ") + dc)
-                Hint(tr("تقدر تعدّل الحسابات من الإعدادات.", "You can edit these handles in Settings."))
             }
         }
         item {
@@ -481,7 +454,7 @@ private fun copyCmd(c: Context, cmd: String) {
     } catch (e: Exception) { }
 }
 
-private data class GameRow(val icon: String, val ar: String, val en: String, val cmd: String)
+private data class GameRow(val kind: String, val ar: String, val en: String, val cmd: String)
 
 @Composable
 private fun GameSection(c: Context, title: String, rows: List<GameRow>) {
@@ -494,7 +467,7 @@ private fun GameSection(c: Context, title: String, rows: List<GameRow>) {
                 Modifier.fillMaxWidth().height(Geo.GAME_H).clickable { copyCmd(c, short) },
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(r.icon, fontSize = 17.sp)
+                D2GameGlyph(r.kind, D2.INK2, 20.dp, 1.5.dp)
                 Spacer(Modifier.width(12.dp))
                 Text(
                     tr(r.ar, r.en), Modifier.weight(1f), fontSize = 13.sp, color = D2.INK,
@@ -512,58 +485,57 @@ private fun GameSection(c: Context, title: String, rows: List<GameRow>) {
 fun GamesScreen(c: Context) {
     var on by remember { mutableStateOf(GameEngine.enabled(c)) }
     val solo = listOf(
-        GameRow("🌙", "الراديو (قصة بأربع فصول)", "The Radio (four chapters)", "!story"),
-        GameRow("🎯", "تخمين الرقم", "Number guess", "!guess"),
-        GameRow("✊", "حجر ورقة مقص", "Rock paper scissors", "!rps"),
-        GameRow("🧠", "معلومات عامة", "Trivia", "!trivia"),
-        GameRow("🔤", "حروف مبعثرة", "Scrambled word", "!scramble"),
-        GameRow("➗", "حساب سريع", "Quick math", "!math"),
-        GameRow("🔗", "سلسلة كلمات", "Word chain", "!wordchain"),
-        GameRow("⭕", "إكس أو", "Tic tac toe", "!xo"),
-        GameRow("🪢", "المشنقة", "Hangman", "!hangman"),
-        GameRow("🧩", "لغز", "Riddle", "!riddle"),
-        GameRow("🔢", "أعلى أو أقل", "Higher or lower", "!hilo"),
-        GameRow("🇪🇬", "الأعلام", "Flags", "!flags"),
-        GameRow("🧠", "الذاكرة", "Memory", "!memory"),
-        GameRow("🃏", "21", "Blackjack", "!bj"),
+        GameRow("radio", "الراديو (قصة بأربع فصول)", "The Radio (four chapters)", "!story"),
+        GameRow("hash", "تخمين الرقم", "Number guess", "!guess"),
+        GameRow("scissors", "حجر ورقة مقص", "Rock paper scissors", "!rps"),
+        GameRow("bulb", "معلومات عامة", "Trivia", "!trivia"),
+        GameRow("shuffle", "حروف مبعثرة", "Scrambled word", "!scramble"),
+        GameRow("plus", "حساب سريع", "Quick math", "!math"),
+        GameRow("link", "سلسلة كلمات", "Word chain", "!wordchain"),
+        GameRow("xo", "إكس أو", "Tic tac toe", "!xo"),
+        GameRow("gallows", "المشنقة", "Hangman", "!hangman"),
+        GameRow("question", "لغز", "Riddle", "!riddle"),
+        GameRow("updown", "أعلى أو أقل", "Higher or lower", "!hilo"),
+        GameRow("flag", "الأعلام", "Flags", "!flags"),
+        GameRow("grid", "الذاكرة", "Memory", "!memory"),
+        GameRow("cards", "21", "Blackjack", "!bj"),
     )
     val group = listOf(
-        GameRow("🕵️", "مافيا", "Mafia", "!mafia"),
-        GameRow("🏁", "مسابقة جماعية", "Party quiz", "!party"),
-        GameRow("🫣", "صراحة", "Truth", "!truth"),
-        GameRow("😈", "جرأة", "Dare", "!dare"),
-        GameRow("🤔", "تفضل إيه", "Would you rather", "!wyr"),
-        GameRow("🎯", "اختار واحد", "Pick one", "!pick"),
-        GameRow("📊", "تصويت الجروب", "Group poll", "!poll"),
-        GameRow("💣", "قنبلة الحروف", "Letter bomb", "!bomb"),
-        GameRow("⚔️", "تحدي لاعب على نقاط", "Challenge a player", "!challenge @name")
+        GameRow("hat", "مافيا", "Mafia", "!mafia"),
+        GameRow("checker", "مسابقة جماعية", "Party quiz", "!party"),
+        GameRow("eye", "صراحة", "Truth", "!truth"),
+        GameRow("flame", "جرأة", "Dare", "!dare"),
+        GameRow("split", "تفضل إيه", "Would you rather", "!wyr"),
+        GameRow("target", "اختار واحد", "Pick one", "!pick"),
+        GameRow("ballot", "تصويت الجروب", "Group poll", "!poll"),
+        GameRow("bomb", "قنبلة الحروف", "Letter bomb", "!bomb"),
+        GameRow("swords", "تحدي لاعب على نقاط", "Challenge a player", "!challenge @name")
     )
     val quick = listOf(
-        GameRow("🪙", "رمي عملة", "Coin flip", "!coin"),
-        GameRow("🎲", "نرد", "Dice", "!dice"),
-        GameRow("🔮", "كرة الحظ", "8 ball", "!8ball"),
-        GameRow("💡", "معلومة", "Fact", "!fact")
+        GameRow("coin", "رمي عملة", "Coin flip", "!coin"),
+        GameRow("dice", "نرد", "Dice", "!dice"),
+        GameRow("orb", "كرة الحظ", "8 ball", "!8ball"),
+        GameRow("spark", "معلومة", "Fact", "!fact")
     )
     val tools = listOf(
-        GameRow("🧰", "كل الأدوات", "All tools", "!tools"),
-        GameRow("🧮", "آلة حاسبة", "Calculator", "!calc 12*(3+4)"),
-        GameRow("🎲", "رقم عشوائي", "Random number", "!random 1 100"),
-        GameRow("🕐", "الوقت والتاريخ", "Time and date", "!time"),
-        GameRow("🎂", "احسب عمرك", "Your age", "!age 2000-08-12"),
-        GameRow("⚖️", "مؤشر الكتلة", "BMI", "!bmi 80 180"),
-        GameRow("🔮", "برجك", "Your sign", "!zodiac 8 12"),
-        GameRow("👨‍💻", "حسابات المطور", "Developer handles", "!dev")
+        GameRow("toolbox", "كل الأدوات", "All tools", "!tools"),
+        GameRow("calc", "آلة حاسبة", "Calculator", "!calc 12*(3+4)"),
+        GameRow("spiral", "رقم عشوائي", "Random number", "!random 1 100"),
+        GameRow("clock", "الوقت والتاريخ", "Time and date", "!time"),
+        GameRow("cake", "احسب عمرك", "Your age", "!age 2000-08-12"),
+        GameRow("scale", "مؤشر الكتلة", "BMI", "!bmi 80 180"),
+        GameRow("star", "برجك", "Your sign", "!zodiac 8 12")
     )
     val points = listOf(
-        GameRow("📊", "نقاطي", "My points", "!score"),
-        GameRow("👤", "ملفي ومستواي", "Profile and level", "!profile"),
-        GameRow("🥇", "المتصدرين", "Leaderboard", "!top"),
-        GameRow("🎁", "مكافأة اليوم", "Daily bonus", "!daily"),
-        GameRow("👤", "سجّل يوزرك للمنشن", "Register your username", "!me your.username"),
-        GameRow("🗓", "تحدي النهارده", "Today's challenge", "!quest"),
-        GameRow("🛍", "متجر الألقاب", "Title shop", "!shop"),
-        GameRow("📈", "إحصائياتي", "My stats", "!mystats"),
-        GameRow("🎖", "الشارات", "Badges", "!badges")
+        GameRow("bars", "نقاطي", "My points", "!score"),
+        GameRow("person", "ملفي ومستواي", "Profile and level", "!profile"),
+        GameRow("crown", "المتصدرين", "Leaderboard", "!top"),
+        GameRow("gift", "مكافأة اليوم", "Daily bonus", "!daily"),
+        GameRow("tag", "سجّل يوزرك للمنشن", "Register your username", "!me your.username"),
+        GameRow("calendar", "تحدي النهارده", "Today's challenge", "!quest"),
+        GameRow("bag", "متجر الألقاب", "Title shop", "!shop"),
+        GameRow("chart", "إحصائياتي", "My stats", "!mystats"),
+        GameRow("medal", "الشارات", "Badges", "!badges")
     )
     val total = solo.size + group.size + quick.size + tools.size + points.size
     LazyColumn(Modifier.fillMaxSize(), contentPadding = pad) {
@@ -590,11 +562,11 @@ fun GamesScreen(c: Context) {
                 Hair()
             }
         }
-        item { GameSection(c, tr("👤 فردي · العب لوحدك", "👤 Solo · play alone"), solo) }
-        item { GameSection(c, tr("👥 جماعي · مع الجروب", "👥 Group · with the chat"), group) }
-        item { GameSection(c, tr("🎲 سريع · أي وقت", "🎲 Quick · any time"), quick) }
-        item { GameSection(c, tr("🧰 أدوات", "🧰 Tools"), tools) }
-        item { GameSection(c, tr("🏆 نقاطك", "🏆 Your points"), points) }
+        item { GameSection(c, tr("فردي · العب لوحدك", "Solo · play alone"), solo) }
+        item { GameSection(c, tr("جماعي · مع الجروب", "Group · with the chat"), group) }
+        item { GameSection(c, tr("سريع · أي وقت", "Quick · any time"), quick) }
+        item { GameSection(c, tr("أدوات", "Tools"), tools) }
+        item { GameSection(c, tr("نقاطك", "Your points"), points) }
         item {
             AppCard {
                 Title(tr("أوامر مساعدة", "Help commands"))

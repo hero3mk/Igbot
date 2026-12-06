@@ -64,6 +64,7 @@ class MainActivity : ComponentActivity() {
         if (Sign.refused(this)) { setContent { ReplixTheme { SignWall() } }; return }
         // one-time: anything still stored as plain text becomes AES-GCM ciphertext
         Sec.migrate(this)
+        Store.purgeDev(this)
         Ui.masterOn = Store.getB(this, "enabled", true)
         Ui.winter = Store.getB(this, "winter", true)
         if (Store.getB(this, "bridgeOn", false)) BridgeService.start(this)
@@ -88,27 +89,7 @@ fun ReplixApp(c: Context, tick: Int) {
     val d2 = isD2()
     val anim = Look.anim
 
-    val items = listOf(
-        Triple("📋", "القواعد", "Rules"),
-        Triple("🎮", "الألعاب", "Games"),
-        Triple("🔁", "استبدال الردود", "Answer Replacements"),
-        Triple("🧪", "اختبار القواعد", "Test Your Rules"),
-        Triple("🕘", "سجل الردود", "Reply History"),
-        Triple("📊", "الإحصائيات", "Statistics"),
-        Triple("⚙️", "الإعدادات", "Settings"),
-        Triple("🤖", "الأتمتة", "Automation"),
-        Triple("🧠", "الذكاء الاصطناعي", "AI Integrations"),
-        Triple("💾", "النسخ الاحتياطي والاستيراد", "Backup & Import"),
-        Triple("💬", "تجربة الألعاب", "Play-test"),
-        Triple("🏆", "المتصدرين", "Leaderboard"),
-        Triple("🏠", "الرئيسية", "Home"),
-        Triple("ℹ️", "عن التطبيق", "About"),
-        Triple("🎨", "المظهر والثيمات", "Appearance & themes"),
-        Triple("✍️", "محتواي", "My content"),
-        Triple("🩺", "التشخيص", "Diagnostics"),
-        Triple("🔋", "فحص الإشعارات", "Notification checkup"),
-        Triple("🔌", "الربط المباشر", "Direct bridge")
-    )
+    val items = NAV_ITEMS
     val title = if (lang == "ar") items[screen].second else items[screen].third
 
     CompositionLocalProvider(
@@ -118,60 +99,11 @@ fun ReplixApp(c: Context, tick: Int) {
         ReplixTheme {
             ModalNavigationDrawer(
                 drawerState = drawer,
-                scrimColor = Color.Black.copy(alpha = 0.55f),
+                scrimColor = Color.Black.copy(alpha = 0.28f),
                 drawerContent = {
-                    ModalDrawerSheet(
-                        Modifier.width(264.dp),
-                        drawerContainerColor = MaterialTheme.colorScheme.surface
-                    ) {
-                        Column(Modifier.verticalScroll(rememberScrollState())) {
-                            Row(Modifier.fillMaxWidth().padding(18.dp, 18.dp, 18.dp, 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text("REPLIX", fontSize = 20.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp,
-                                    color = MaterialTheme.colorScheme.onSurface)
-                                Spacer(Modifier.width(8.dp))
-                                Box(Modifier.height(4.dp).width(4.dp).clip(RoundedCornerShape(50))
-                                    .background(MaterialTheme.colorScheme.primary))
-                            }
-                            Text("v" + appVersion(c) + "  ·  " + tr("رد تلقائي على إنستجرام", "Instagram auto-reply"),
-                                fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(18.dp, 0.dp, 18.dp, 10.dp))
-                            Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outline))
-                            val heads = mapOf(
-                                0 to tr("الردود", "Replies"),
-                                6 to tr("الإعدادات", "Settings"),
-                                10 to tr("الألعاب والترتيب", "Games and ranking"),
-                                13 to tr("معلومات", "Info")
-                            )
-                            items.forEachIndexed { i, it ->
-                                heads[i]?.let { h ->
-                                    Text(h.uppercase(), fontSize = 10.sp, letterSpacing = 1.sp,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.padding(20.dp, 14.dp, 20.dp, 4.dp))
-                                }
-                                val on = screen == i
-                                val rowBg by animateColorAsState(
-                                    if (on) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f) else Color.Transparent,
-                                    animationSpec = tween(if (anim) 200 else 0), label = "rowBg")
-                                Row(
-                                    Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 1.dp)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(rowBg)
-                                        .clickable { screen = i; scope.launch { drawer.close() } }
-                                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(it.first, fontSize = 14.sp)
-                                    Spacer(Modifier.width(10.dp))
-                                    Text(
-                                        if (lang == "ar") it.second else it.third,
-                                        fontSize = 13.sp,
-                                        fontWeight = if (on) FontWeight.Medium else FontWeight.Normal,
-                                        color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-                                    )
-                                }
-                            }
-                            Spacer(Modifier.height(16.dp))
-                        }
+                    D2DrawerSheet(lang, appVersion(c), items, screen, anim) { pick ->
+                        screen = pick
+                        scope.launch { drawer.close() }
                     }
                 }
             ) {

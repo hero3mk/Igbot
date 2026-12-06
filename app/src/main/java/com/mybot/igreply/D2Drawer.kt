@@ -1,0 +1,123 @@
+package com.mybot.igreply
+
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+/** The drawer rows, in screen order. */
+val NAV_ITEMS = listOf(
+    Triple("📋", "القواعد", "Rules"),
+    Triple("🎮", "الألعاب", "Games"),
+    Triple("🔁", "استبدال الردود", "Answer Replacements"),
+    Triple("🧪", "اختبار القواعد", "Test Your Rules"),
+    Triple("🕘", "سجل الردود", "Reply History"),
+    Triple("📊", "الإحصائيات", "Statistics"),
+    Triple("⚙️", "الإعدادات", "Settings"),
+    Triple("🤖", "الأتمتة", "Automation"),
+    Triple("🧠", "الذكاء الاصطناعي", "AI Integrations"),
+    Triple("💾", "النسخ الاحتياطي والاستيراد", "Backup & Import"),
+    Triple("💬", "تجربة الألعاب", "Play-test"),
+    Triple("🏆", "المتصدرين", "Leaderboard"),
+    Triple("🏠", "الرئيسية", "Home"),
+    Triple("ℹ️", "عن التطبيق", "About"),
+    Triple("🎨", "المظهر والثيمات", "Appearance & themes"),
+    Triple("✍️", "محتواي", "My content"),
+    Triple("🩺", "التشخيص", "Diagnostics"),
+    Triple("🔋", "فحص الإشعارات", "Notification checkup"),
+    Triple("🔌", "الربط المباشر", "Direct bridge")
+)
+
+/**
+ * The panel is translucent on purpose: the screen behind it stays readable, so opening the drawer
+ * never feels like leaving the app. The scrim is light for the same reason, and the panel edge is a
+ * hairline instead of a shadow.
+ */
+@Composable
+fun D2DrawerSheet(
+    lang: String,
+    version: String,
+    items: List<Triple<String, String, String>>,
+    screen: Int,
+    anim: Boolean,
+    onPick: (Int) -> Unit
+) {
+    ModalDrawerSheet(
+        Modifier.width(264.dp),
+        drawerShape = RoundedCornerShape(0.dp),
+        drawerContainerColor = D2.BG.copy(alpha = 0.72f),
+        drawerContentColor = D2.INK,
+        drawerTonalElevation = 0.dp
+    ) {
+        Box(Modifier.fillMaxSize().border(1.dp, Geo.HAIR)) {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Row(
+                    Modifier.fillMaxWidth().padding(18.dp, 18.dp, 18.dp, 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("REPLIX", fontSize = 20.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp, color = D2.INK)
+                    Spacer(Modifier.width(8.dp))
+                    Box(Modifier.height(4.dp).width(4.dp).clip(RoundedCornerShape(50)).background(D2.CY))
+                }
+                Text(
+                    "v" + version + "  ·  " + tr("رد تلقائي على إنستجرام", "Instagram auto-reply"),
+                    fontSize = 11.sp, color = D2.MUT, modifier = Modifier.padding(18.dp, 0.dp, 18.dp, 10.dp)
+                )
+                Hair()
+                val heads = mapOf(
+                    0 to tr("الردود", "Replies"),
+                    6 to tr("الإعدادات", "Settings"),
+                    10 to tr("الألعاب والترتيب", "Games and ranking"),
+                    13 to tr("معلومات", "Info")
+                )
+                items.forEachIndexed { i, it ->
+                    heads[i]?.let { h ->
+                        Text(
+                            h.uppercase(), fontSize = 10.sp, letterSpacing = 1.sp, color = D2.MUT,
+                            modifier = Modifier.padding(20.dp, 14.dp, 20.dp, 4.dp)
+                        )
+                    }
+                    val on = screen == i
+                    val rowBg by animateColorAsState(
+                        if (on) D2.CY.copy(alpha = 0.14f) else Color.Transparent,
+                        animationSpec = tween(if (anim) 200 else 0), label = "rowBg"
+                    )
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 1.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(rowBg)
+                            .clickable { onPick(i) }
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(it.first, fontSize = 14.sp)
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            if (lang == "ar") it.second else it.third,
+                            fontSize = 13.sp,
+                            fontWeight = if (on) FontWeight.Medium else FontWeight.Normal,
+                            color = if (on) D2.CY else D2.INK
+                        )
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+            }
+        }
+    }
+}

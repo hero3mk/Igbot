@@ -18,8 +18,7 @@ object Tools {
 
     val commands = setOf(
         "!tools", "!calc", "!random", "!time", "!date", "!age", "!bmi", "!zodiac", "!uuid",
-        "!flip", "!upper", "!lower", "!len", "!wc", "!rate", "!ship", "!lucky", "!quote", "!tip", "!stats", "!ping", "!me",
-        "!dev", "!developer"
+        "!flip", "!upper", "!lower", "!len", "!wc", "!rate", "!ship", "!lucky", "!quote", "!tip", "!stats", "!ping", "!me"
     )
     fun isCmd(cmd: String) = cmd in commands
 
@@ -91,7 +90,6 @@ object Tools {
         val rest = t0.substringAfter(" ", "").trim()
         when (cmd) {
             "!tools" -> return menu(c)
-            "!dev", "!developer" -> return Economy.devCard(c)
             "!me" -> {
                 val u = Users.usernameOf(c, sender)
                 when {
@@ -270,7 +268,6 @@ object Tools {
         "!age" to t(c, "احسب عمرك من تاريخ ميلادك", "your age from your birthday"),
         "!bmi" to t(c, "مؤشر كتلة الجسم", "body mass index"),
         "!me" to t(c, "سجّل يوزرك للمنشن", "register your username"),
-        "!dev" to t(c, "حسابات المطور", "the developer's handles"),
         "!lang" to t(c, "لغة رد البوت في الشات ده", "the bot's language in this chat")))
     fun howto(c: Context, k: String): String? {
         val rows = when (k) {
@@ -282,7 +279,6 @@ object Tools {
             "rate" -> t(c, "⭐ اكتب الحاجة بعد الأمر. مثال: ", "⭐ Send the thing after the command. Example: ") + cmd("!rate قهوة")
             "ship" -> t(c, "💞 اكتب اسمين. مثال: ", "💞 Send two names. Example: ") + cmd("!ship علي سارة")
             "me" -> Users.help(c)
-            "dev" -> Economy.devCard(c)
             "stats" -> t(c, "📊 إحصائيات البوت. الأمر: ", "📊 Bot statistics. Command: ") + cmd("!stats")
             else -> null
         }

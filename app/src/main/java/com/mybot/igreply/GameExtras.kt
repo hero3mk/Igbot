@@ -276,7 +276,6 @@ object GameExtras {
         if (k == "party") return partyHelp(c)
         if (k == "me") return Users.help(c)
         if (k == "shop") return Economy.handle(c, "", "", "!shop") ?: ""
-        if (k == "dev") return Economy.devCard(c)
         if (k == "story") return Story.handle(c, "", "!story") ?: ""
         if (k == "lang") return Lang.handle(c, "", "!lang") ?: ""
         return intro(c, k) ?: GamePack.howto(c, k) ?: Tools.howto(c, k)
