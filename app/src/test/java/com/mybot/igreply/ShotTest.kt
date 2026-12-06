@@ -107,4 +107,11 @@ class ShotTest {
         Loc.pick(c, "en")
         render("games-en.png") { Frame(1, "en", false, "Games") { GamesScreen(c) } }
     }
+
+    @Test
+    fun gamesArabic() {
+        val c = ctx()
+        Loc.pick(c, "ar")
+        render("games-ar.png") { Frame(1, "ar", true, "الألعاب") { GamesScreen(c) } }
+    }
 }
