@@ -4,7 +4,7 @@
 
 **An Instagram auto-reply bot that runs on your own phone.** No server, no dashboard, no password handed to a website: the app reads the messages, decides the answer, and sends it back through Instagram itself.
 
-![version](https://img.shields.io/badge/version-2.7.7-2563eb?style=flat-square)
+![version](https://img.shields.io/badge/version-2.8.1-2563eb?style=flat-square)
 ![android](https://img.shields.io/badge/Android-7.0%2B-3ddc84?style=flat-square)
 ![kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7f52ff?style=flat-square)
 ![server](https://img.shields.io/badge/server-none-0f172a?style=flat-square)
@@ -58,7 +58,9 @@ Real screenshots from the phone that runs the bot. How to take them is in [`docs
 - Points, a title shop, badges, a daily bonus, quests, player challenges, and a leaderboard.
 
 **Language**
-- Arabic or English per chat. A group can be Arabic while a direct chat is English.
+- Fourteen languages: Arabic, English, French, Spanish, German, Portuguese, Italian, Russian, Turkish, Hindi, Indonesian, Chinese, Japanese and Korean.
+- It follows the phone's language by itself. Settings has a language section with a flag next to each name, and a "follow the phone" row that hands the choice back to the phone.
+- Arabic or English per chat for the bot's own replies. A group can be Arabic while a direct chat is English.
 
 **Ways in**
 - Notification replies that work with the Instagram app closed.
@@ -72,6 +74,7 @@ Real screenshots from the phone that runs the bot. How to take them is in [`docs
 **Privacy**
 - No account password is stored in the app, no analytics, no Firebase, no server of ours.
 - Rules, points and the history stay in the app's own storage. If you turn AI on, only that message goes to the AI provider you chose.
+- The rules, your AI key and the direct-bridge token are stored encrypted, sealed with AES-GCM under a key that lives in the phone's Android Keystore and cannot be read back out.
 
 ## Commands
 
