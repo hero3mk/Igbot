@@ -49,7 +49,6 @@ val NAV_ITEMS = listOf(
     Triple("bell", "فحص الإشعارات", "Notification checkup"),
     Triple("plug", "الربط المباشر", "Direct bridge")
 )
-)
 
 /**
  * The drawer over the live screen. The screen behind is blurred, so it still shows through the
