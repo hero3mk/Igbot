@@ -579,7 +579,7 @@ fun GamesScreen(c: Context) {
                 Spacer(Modifier.height(10.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(tr("تشغيل الألعاب", "Enable games"), Modifier.weight(1f), fontSize = 13.sp, color = D2.INK2)
-                    D2Toggle(on) { on = it; Store.setB(c, "gamesOn", it) }
+                    D2Toggle(on, { on = it; Store.setB(c, "gamesOn", it) })
                 }
                 Spacer(Modifier.height(10.dp))
                 Text(
