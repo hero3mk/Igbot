@@ -264,7 +264,6 @@ object GameExtras {
         "اختار" to "pick",
         "يوزر" to "me", "حسابي" to "me",
         "متجر" to "shop", "نقاط" to "score", "نقطتي" to "score",
-        "المطور" to "dev", "مطور" to "dev",
         "قصة" to "story", "الراديو" to "story", "لغة" to "lang"
     )
 

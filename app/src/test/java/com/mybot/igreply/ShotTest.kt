@@ -199,6 +199,21 @@ class ShotTest {
     }
 
     @Test
+    fun aboutEnglish() {
+        val c = ctx()
+        Loc.pick(c, "en")
+        render("about-en.png") { Frame(13, "en", false, "About") { AboutScreen() } }
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h2000dp-xxhdpi")
+    fun aboutArabic() {
+        val c = ctx()
+        Loc.pick(c, "ar")
+        render("about-ar.png") { Frame(13, "ar", true, "عن التطبيق") { AboutScreen() } }
+    }
+
+    @Test
     fun gamesEnglish() {
         val c = ctx()
         Loc.pick(c, "en")

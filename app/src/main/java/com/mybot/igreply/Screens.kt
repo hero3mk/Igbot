@@ -430,6 +430,26 @@ fun AboutScreen() {
         }
         item {
             AppCard {
+                Title(tr("تابع المطور", "Follow the developer"))
+                listOf(
+                    Triple("instagram", "Instagram", "@uv.rs"),
+                    Triple("tiktok", "TikTok", "@uv.rs"),
+                    Triple("discord", "Discord", "okv_")
+                ).forEach { (kind, name, handle) ->
+                    Row(
+                        Modifier.fillMaxWidth().padding(vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        D2Icon(kind, D2.INK2, 18.dp, 1.5.dp)
+                        Spacer(Modifier.width(12.dp))
+                        Text(name, Modifier.weight(1f), fontSize = 13.sp, color = D2.INK)
+                        Text(handle, fontSize = 13.sp, color = D2.MUT)
+                    }
+                }
+            }
+        }
+        item {
+            AppCard {
                 Title(tr("حدود مهمة", "Important limits"))
                 Text(tr("Replix بيرد من خلال إشعارات إنستجرام. مش كل الرسائل (صور، وسائط، بعض المحادثات والجروبات الكبيرة) بيكون ليها زرار رد في الإشعار، ودي مش هينفع يترد عليها.",
                     "Replix replies through Instagram notifications. Some messages (media, some chats and busy groups) have no reply button in the notification and cannot be answered."))

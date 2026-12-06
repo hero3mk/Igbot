@@ -415,6 +415,23 @@ private fun DrawScope.drawIcon(kind: String, tint: Color, box: Float, sw: Float)
             ln(11.6f, 8.6f, 11.6f, 4.6f)
             ln(10f, 14.2f, 10f, 17.2f)
         }
+        "instagram" -> {
+            rr(2.8f, 2.8f, 14.4f, 14.4f, 4.6f)
+            ring(10f, 10f, 3.6f)
+            dot(14.3f, 5.7f, 1.1f)
+        }
+        "tiktok" -> {
+            ring(8.2f, 13.8f, 2.4f)
+            ln(10.6f, 13.8f, 10.6f, 3.2f)
+            arc(10.6f, 6.4f, 3.2f, 270f, 100f)
+            ln(10.6f, 9.6f, 13.8f, 9.6f)
+        }
+        "discord" -> {
+            rr(3f, 6.2f, 14f, 9.2f, 4.6f)
+            dot(7.6f, 10.4f, 1.5f)
+            dot(12.4f, 10.4f, 1.5f)
+            ln(8.8f, 13.4f, 11.2f, 13.4f)
+        }
         else -> ring(10f, 10f, 6f)
     }
 }
