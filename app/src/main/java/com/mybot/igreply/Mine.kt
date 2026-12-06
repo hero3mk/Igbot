@@ -23,7 +23,8 @@ object Mine {
     private const val STATE = "mine_state_v1"
 
     private fun lang(c: Context) = Lang.code(c)
-    private fun t(c: Context, ar: String, en: String) = if (lang(c) == "ar") ar else en
+    private fun t(c: Context, ar: String, en: String) = BotLoc.t(c, ar, en)
+    private fun tf(c: Context, ar: String, en: String, vararg a: Any) = BotLoc.f(c, ar, en, *a)
 
     data class Qa(val q: String, val a: String)
     data class Cmd(val cmd: String, val reply: String)
@@ -57,8 +58,8 @@ object Mine {
 
     private fun myPage(c: Context): String = block(
         t(c, "✍️ محتواي", "✍️ My content"),
-        t(c, "• أسئلتي: ${qaList(c).size}", "• My questions: ${qaList(c).size}"),
-        t(c, "• أوامري: ${cmdList(c).size}", "• My commands: ${cmdList(c).size}"),
+        tf(c, "• أسئلتي: ${qaList(c).size}", "• My questions: %1", qaList(c).size),
+        tf(c, "• أوامري: ${cmdList(c).size}", "• My commands: %1", cmdList(c).size),
         "",
         t(c, "تضيفهم من التطبيق: القايمة ← محتواي.", "Add them in the app: menu → My content."),
         t(c, "أسئلتك بتشتغل مع ", "Your questions run with ") + cmd("!myquiz"),
@@ -84,7 +85,7 @@ object Mine {
             val i = kotlin.random.Random.nextInt(list.size)
             states.put(sender, JSONObject().put("i", i).put("q", list[i].q).put("a", list[i].a))
             Store.setS(c, STATE, states.toString())
-            return t(c, "✍️ سؤالك رقم ${i + 1}:", "✍️ Your question ${i + 1}:") + "\n\n" + list[i].q + "\n\n" +
+            return tf(c, "✍️ سؤالك رقم ${i + 1}:", "✍️ Your question %1:", i + 1) + "\n\n" + list[i].q + "\n\n" +
                 t(c, "ابعت إجابتك.", "Send your answer.")
         }
 
@@ -96,7 +97,7 @@ object Mine {
         return if (ok) {
             GameEngine.addScore(c, sender, 1)
             t(c, "✅ صح! +1 نقطة.", "✅ Correct! +1 point.")
-        } else t(c, "❌ الإجابة كانت: ${st.optString("a")}", "❌ The answer was: ${st.optString("a")}")
+        } else tf(c, "❌ الإجابة كانت: ${st.optString("a")}", "❌ The answer was: %1", st.optString("a"))
     }
 }
 

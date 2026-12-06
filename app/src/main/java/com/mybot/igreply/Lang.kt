@@ -19,7 +19,8 @@ object Lang {
         return Store.getS(c, "lang", "ar")
     }
 
-    private fun t(c: Context, ar: String, en: String) = if (code(c) == "ar") ar else en
+    private fun t(c: Context, ar: String, en: String) = BotLoc.t(c, ar, en)
+    private fun tf(c: Context, ar: String, en: String, vararg a: Any) = BotLoc.f(c, ar, en, *a)
 
     fun isCmd(cmd: String) = cmd == "!lang" || cmd == "!language" || cmd == "!لغه" || cmd == "!لغة"
 

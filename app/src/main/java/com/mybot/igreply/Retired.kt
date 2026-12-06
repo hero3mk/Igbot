@@ -14,8 +14,6 @@ object Retired {
     fun isRetired(cmd: String) = cmd in games || cmd in tools
 
     fun msg(c: Context): String {
-        val ar = Lang.code(c) == "ar"
-        return if (ar) "الأمر ده اتشال في النسخة الجديدة عشان القايمة تبقى أقصر.\nشوف الباقي: " + cmd("!games")
-        else "That one was removed to keep the list short.\nSee what is left: " + cmd("!games")
+        return BotLoc.t(c, "الأمر ده اتشال في النسخة الجديدة عشان القايمة تبقى أقصر.\nشوف الباقي: ", "That one was removed to keep the list short.\nSee what is left: ") + cmd("!games")
     }
 }

@@ -13,7 +13,8 @@ object GamePack {
     private const val KEY = "replix_pack_v1"
 
     private fun lang(c: Context) = Lang.code(c)
-    private fun t(c: Context, ar: String, en: String) = if (lang(c) == "ar") ar else en
+    private fun t(c: Context, ar: String, en: String) = BotLoc.t(c, ar, en)
+    private fun tf(c: Context, ar: String, en: String, vararg a: Any) = BotLoc.f(c, ar, en, *a)
     private fun norm(s: String) = s.trim().lowercase()
         .replace("أ", "ا").replace("إ", "ا").replace("آ", "ا").replace("ة", "ه").replace("ى", "ي")
 
@@ -165,7 +166,7 @@ object GamePack {
                 val w = words(c).random()
                 put(c, sk, JSONObject().put("t", "count").put("a", w.length.toString()))
                 return card(t(c, "🔢 عدد الحروف", "🔢 Letter count"),
-                    t(c, "كلمة: $w", "Word: $w"),
+                    tf(c, "كلمة: $w", "Word: %1", w),
                     t(c, "فيها كام حرف؟ المكسب: نقطة", "How many letters? Reward: 1 point"))
             }
             "!bj" -> {
@@ -173,7 +174,7 @@ object GamePack {
                 val b = Random.nextInt(2, 12) + Random.nextInt(2, 12)
                 put(c, sk, JSONObject().put("t", "bj").put("p", p).put("b", b))
                 return card(t(c, "🃏 21", "🃏 Blackjack"),
-                    t(c, "مجموعك: $p", "Your total: $p"),
+                    tf(c, "مجموعك: $p", "Your total: %1", p),
                     t(c, "البوت عنده بطاقة مخفية", "The bot has a hidden card"),
                     t(c, "!hit بطاقة كمان · !stand وقف", "!hit for another card · !stand to stop"))
             }
@@ -187,13 +188,13 @@ object GamePack {
                     if (p > 21) {
                         put(c, sk, null)
                         return card(t(c, "🃏 21", "🃏 Blackjack"),
-                            t(c, "سحبت $d → مجموعك $p", "You drew $d → total $p"),
+                            tf(c, "سحبت $d → مجموعك $p", "You drew %1 → total %2", d, p),
                             t(c, "عديت 21. خسرت الجولة 💥", "Over 21. You lost this round 💥"))
                     }
                     st.put("p", p)
                     put(c, sk, st)
                     return card(t(c, "🃏 21", "🃏 Blackjack"),
-                        t(c, "سحبت $d → مجموعك $p", "You drew $d → total $p"),
+                        tf(c, "سحبت $d → مجموعك $p", "You drew %1 → total %2", d, p),
                         t(c, "!hit كمان · !stand وقف", "!hit again · !stand to stop"))
                 }
                 var b = st.optInt("b")
@@ -202,7 +203,7 @@ object GamePack {
                 val win = b > 21 || p > b
                 if (win) GameEngine.addScore(c, sender, 2)
                 return card(t(c, "🃏 21", "🃏 Blackjack"),
-                    t(c, "أنت: $p — البوت: $b", "You: $p — bot: $b"),
+                    tf(c, "أنت: $p — البوت: $b", "You: %1 — bot: %2", p, b),
                     if (win) t(c, "كسبت! +2 نقطة 🎉", "You win! +2 points 🎉") else t(c, "البوت كسب المرة دي.", "The bot wins this time."))
             }
             "!typing" -> {
@@ -253,12 +254,12 @@ object GamePack {
                 if (st == null || st.optString("t") != "poll") return null
                 val n = rest.trim().toIntOrNull() ?: return t(c, "ابعت رقم الاختيار. مثال: !v 1", "Send the option number. Example: !v 1")
                 val opts = st.optJSONArray("o") ?: return null
-                if (n < 1 || n > opts.length()) return t(c, "الاختيار من 1 لـ ${opts.length()}.", "Pick a number from 1 to ${opts.length()}.")
+                if (n < 1 || n > opts.length()) return tf(c, "الاختيار من 1 لـ ${opts.length()}.", "Pick a number from 1 to %1.", opts.length())
                 val votes = st.optJSONObject("v") ?: JSONObject()
                 votes.put(sender, n)
                 st.put("v", votes)
                 put(c, gkey(conv), st)
-                return t(c, "✅ صوتك اتسجل: ${opts.optString(n - 1)}", "✅ Your vote: ${opts.optString(n - 1)}")
+                return tf(c, "✅ صوتك اتسجل: ${opts.optString(n - 1)}", "✅ Your vote: %1", opts.optString(n - 1))
             }
             "!pollend" -> {
                 val st = state(c, gkey(conv))
@@ -273,7 +274,7 @@ object GamePack {
                 val l = letters.random()
                 put(c, gkey(conv), JSONObject().put("t", "bomb").put("l", l).put("used", JSONArray()).put("n", 0))
                 return card(t(c, "💣 قنبلة الحروف", "💣 Letter bomb"),
-                    t(c, "الحرف: $l", "Letter: $l"),
+                    tf(c, "الحرف: $l", "Letter: %1", l),
                     t(c, "كل واحد يبعت كلمة تبدأ بالحرف ده.", "Everyone sends a word starting with it."),
                     t(c, "الحرف بيتغير لآخر حرف. اللي يكرر كلمة أو يغلط يخرج.", "The letter becomes the last letter. A repeat or a wrong word is out."),
                     t(c, "كل كلمة صح = نقطة", "Every correct word = 1 point"))
@@ -312,7 +313,7 @@ object GamePack {
             val list = (0 until used.length()).map { used.getString(it) }.toMutableList()
             if (w.isEmpty() || w.first().toString() != l) {
                 put(c, gkey(conv), null)
-                return t(c, "💥 الكلمة لازم تبدأ بـ «$l». القنبلة انفجرت عندك!", "💥 The word must start with «$l». The bomb went off on you!")
+                return tf(c, "💥 الكلمة لازم تبدأ بـ «$l». القنبلة انفجرت عندك!", "💥 The word must start with «%1». The bomb went off on you!", l)
             }
             if (list.contains(w)) {
                 put(c, gkey(conv), null)
@@ -322,7 +323,7 @@ object GamePack {
             gst.put("used", JSONArray(list)).put("l", w.last().toString()).put("n", gst.optInt("n") + 1)
             put(c, gkey(conv), gst)
             GameEngine.addScore(c, sender, 1)
-            return t(c, "✅ $w — +1 نقطة\nالحرف الجاي: «${w.last()}»", "✅ $w — +1 point\nNext letter: «${w.last()}»")
+            return tf(c, "✅ $w — +1 نقطة\nالحرف الجاي: «${w.last()}»", "✅ %1 — +1 point\nNext letter: «%2»", w, w.last())
         }
 
         val st = state(c, sk) ?: return null
@@ -337,24 +338,24 @@ object GamePack {
         when (st.optString("t")) {
             "flags" -> {
                 val ok = same(given, st.optString("a")) || same(given, st.optString("b"))
-                return done(ok, 1, t(c, "✅ صح! +1 نقطة", "✅ Correct! +1 point"), t(c, "❌ لأ، الإجابة: ${st.optString("a")}", "❌ No, it was: ${st.optString("a")}"))
+                return done(ok, 1, t(c, "✅ صح! +1 نقطة", "✅ Correct! +1 point"), tf(c, "❌ لأ، الإجابة: ${st.optString("a")}", "❌ No, it was: %1", st.optString("a")))
             }
             "odd" -> {
                 val o = odds.getOrNull(st.optInt("i")) ?: return null
                 val ok = given == (o.second + 1).toString() || given == norm(o.third)
-                return done(ok, 1, t(c, "✅ صح! +1 نقطة", "✅ Correct! +1 point"), t(c, "❌ المختلف كان: ${o.second + 1}) ${o.third}", "❌ The odd one was: ${o.second + 1}) ${o.third}"))
+                return done(ok, 1, t(c, "✅ صح! +1 نقطة", "✅ Correct! +1 point"), tf(c, "❌ المختلف كان: ${o.second + 1}) ${o.third}", "❌ The odd one was: %1) %2", o.second + 1, o.third))
             }
             "missing" -> {
                 val ok = given == ans
-                return done(ok, 1, t(c, "✅ صح! +1 نقطة", "✅ Correct! +1 point"), t(c, "❌ الحرف كان: $ans", "❌ The letter was: $ans"))
+                return done(ok, 1, t(c, "✅ صح! +1 نقطة", "✅ Correct! +1 point"), tf(c, "❌ الحرف كان: $ans", "❌ The letter was: %1", ans))
             }
             "memory" -> {
                 val ok = given.replace(" ", "") == ans
-                return done(ok, 2, t(c, "✅ ذاكرة حديدية! +2 نقطة", "✅ Perfect memory! +2 points"), t(c, "❌ الترتيب كان: $ans", "❌ The order was: $ans"))
+                return done(ok, 2, t(c, "✅ ذاكرة حديدية! +2 نقطة", "✅ Perfect memory! +2 points"), tf(c, "❌ الترتيب كان: $ans", "❌ The order was: %1", ans))
             }
             "count" -> {
                 val ok = given == ans
-                return done(ok, 1, t(c, "✅ صح! +1 نقطة", "✅ Correct! +1 point"), t(c, "❌ عدد الحروف: $ans", "❌ Letter count: $ans"))
+                return done(ok, 1, t(c, "✅ صح! +1 نقطة", "✅ Correct! +1 point"), tf(c, "❌ عدد الحروف: $ans", "❌ Letter count: %1", ans))
             }
             "typing" -> {
                 val ok = given == ans
@@ -362,15 +363,15 @@ object GamePack {
             }
             "reverse" -> {
                 val ok = given == ans
-                return done(ok, 1, t(c, "✅ صح! +1 نقطة", "✅ Correct! +1 point"), t(c, "❌ الصح: $ans", "❌ Correct: $ans"))
+                return done(ok, 1, t(c, "✅ صح! +1 نقطة", "✅ Correct! +1 point"), tf(c, "❌ الصح: $ans", "❌ Correct: %1", ans))
             }
             "sort" -> {
                 val ok = given.replace(" ", "").replace("،", ",") == ans
-                return done(ok, 1, t(c, "✅ ترتيب صح! +1 نقطة", "✅ Sorted! +1 point"), t(c, "❌ الترتيب الصح: ${ans.replace(",", " · ")}", "❌ Correct order: ${ans.replace(",", " · ")}"))
+                return done(ok, 1, t(c, "✅ ترتيب صح! +1 نقطة", "✅ Sorted! +1 point"), tf(c, "❌ الترتيب الصح: ${ans.replace(",", " · ")}", "❌ Correct order: %1", ans.replace(",", " · ")))
             }
             "clock" -> {
                 val ok = given.trimStart('0') == ans || given == ans
-                return done(ok, 1, t(c, "✅ صح! +1 نقطة", "✅ Correct! +1 point"), t(c, "❌ الساعة كانت: $ans", "❌ The hour was: $ans"))
+                return done(ok, 1, t(c, "✅ صح! +1 نقطة", "✅ Correct! +1 point"), tf(c, "❌ الساعة كانت: $ans", "❌ The hour was: %1", ans))
             }
         }
         return null

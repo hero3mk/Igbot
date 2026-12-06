@@ -17,7 +17,8 @@ object GameExtras {
     private const val DAILY_KEY = "replix_daily_v1"
 
     private fun lang(c: Context) = Lang.code(c)
-    private fun t(c: Context, ar: String, en: String) = if (lang(c) == "ar") ar else en
+    private fun t(c: Context, ar: String, en: String) = BotLoc.t(c, ar, en)
+    private fun tf(c: Context, ar: String, en: String, vararg a: Any) = BotLoc.f(c, ar, en, *a)
 
     // ---------------------------------------------------------------- points
     fun allScores(c: Context): Map<String, Int> {
@@ -52,9 +53,7 @@ object GameExtras {
         val needed = 2 * lvl * lvl - p
         val rank = all.values.count { it > p } + 1
         val streak = daily(c).optJSONObject(sender)?.optInt("streak", 0) ?: 0
-        return t(c,
-            "👤 ${at(c, sender)}\n🏆 النقاط: $p\n📈 المستوى: $lvl (${title(c, lvl)})\n⬆️ باقي $needed نقطة للمستوى الجاي\n🥇 ترتيبك: $rank من ${maxOf(all.size, 1)}\n🔥 أيام متتالية: $streak",
-            "👤 ${at(c, sender)}\n🏆 Points: $p\n📈 Level: $lvl (${title(c, lvl)})\n⬆️ $needed points to the next level\n🥇 Rank: $rank of ${maxOf(all.size, 1)}\n🔥 Daily streak: $streak")
+        return tf(c, "👤 ${at(c, sender)}\n🏆 النقاط: $p\n📈 المستوى: $lvl (${title(c, lvl)})\n⬆️ باقي $needed نقطة للمستوى الجاي\n🥇 ترتيبك: $rank من ${maxOf(all.size, 1)}\n🔥 أيام متتالية: $streak", "👤 %1\n🏆 Points: %2\n📈 Level: %3 (%4)\n⬆️ %5 points to the next level\n🥇 Rank: %6 of %7\n🔥 Daily streak: %8", at(c, sender), p, lvl, title(c, lvl), needed, rank, maxOf(all.size, 1), streak)
     }
 
     private fun top(c: Context): String {
@@ -86,7 +85,7 @@ object GameExtras {
         all.put(sender, me)
         Store.setS(c, DAILY_KEY, all.toString())
         GameEngine.addScore(c, sender, bonus)
-        return t(c, "🎁 مكافأة يومية: +$bonus نقطة! أيام متتالية: $streak", "🎁 Daily bonus: +$bonus points! Streak: $streak days")
+        return tf(c, "🎁 مكافأة يومية: +$bonus نقطة! أيام متتالية: $streak", "🎁 Daily bonus: +%1 points! Streak: %2 days", bonus, streak)
     }
 
     // ---------------------------------------------------------------- menus
@@ -344,7 +343,7 @@ object GameExtras {
 
     private fun pick(c: Context, l: List<String>): String {
         val parts = l.random().split("|")
-        return if (lang(c) == "ar") parts[0] else parts.getOrElse(1) { parts[0] }
+        return BotLoc.t(c, parts[0], parts.getOrElse(1) { parts[0] })
     }
 
     // ---------------------------------------------------------------- state
@@ -400,7 +399,7 @@ object GameExtras {
                 val want = when (rest.lowercase()) {
                     "en", "english", "انجليزي", "إنجليزي", "انجليزى" -> "en"
                     "ar", "arabic", "عربي", "عربى" -> "ar"
-                    else -> lang(c)
+                    else -> if (lang(c) == "ar") "ar" else "en"
                 }
                 val w = (if (want == "en") enWords else arWords).random()
                 val st = JSONObject().put("type", "hangman").put("w", w).put("g", "").put("wrong", 0).put("lg", want)
@@ -461,7 +460,7 @@ object GameExtras {
         val en = st.optString("lg", lang(c)) == "en"
         val shown = w.map { ch -> if (g.any { norm(it.toString()) == norm(ch.toString()) }) ch else '_' }.joinToString(" ")
         // say which language the hidden word is in, and how long it is, so nobody guesses the wrong alphabet
-        val head = if (en) "🪢 Hangman · English word 🇬🇧 (${w.length} letters)"
+        val head = if (en) tf(c, "🪢 المشنقة · كلمة إنجليزي 🇬🇧 (${w.length} حروف)", "🪢 Hangman · English word 🇬🇧 (%1 letters)", w.length)
         else "🪢 المشنقة · كلمة عربية 🇪🇬 (${w.length} حروف)"
         val body = "🪢 $shown"
         return head + "\n" + body + "\n" + t(c, "الأخطاء: ", "Mistakes: ") + "${st.optInt("wrong")}/6" +
@@ -478,15 +477,15 @@ object GameExtras {
                 st.put("g", st.optString("g") + text.trim())
                 if (!w.any { norm(it.toString()) == n }) st.put("wrong", st.optInt("wrong") + 1)
                 val done = w.all { ch -> st.optString("g").any { norm(it.toString()) == norm(ch.toString()) } }
-                if (done) { putState(c, sender, null); GameEngine.addScore(c, sender, 3); return "🎉 " + t(c, "الكلمة: $w. +3 نقاط", "The word: $w. +3 points") }
-                if (st.optInt("wrong") >= 6) { putState(c, sender, null); return "💀 " + t(c, "خسرت. الكلمة كانت: $w", "You lost. The word was: $w") }
+                if (done) { putState(c, sender, null); GameEngine.addScore(c, sender, 3); return "🎉 " + tf(c, "الكلمة: $w. +3 نقاط", "The word: %1. +3 points", w) }
+                if (st.optInt("wrong") >= 6) { putState(c, sender, null); return "💀 " + tf(c, "خسرت. الكلمة كانت: $w", "You lost. The word was: %1", w) }
                 putState(c, sender, st); return hangView(c, st)
             }
             "riddle" -> {
                 val r = riddles[st.optInt("i")]
                 putState(c, sender, null)
                 return if (r.a.any { norm(it) == n }) { GameEngine.addScore(c, sender, 2); "✅ " + t(c, "صح! +2 نقطة", "Correct! +2 points") }
-                else "❌ " + t(c, "الإجابة: ${r.a.first()}", "The answer: ${r.a.last()}")
+                else "❌ " + tf(c, "الإجابة: ${r.a.first()}", "The answer: %1", r.a.last())
             }
             "hilo" -> {
                 val up = n in setOf("اعلي", "اعلى", "اعلا", "higher", "h", "up")
@@ -494,7 +493,7 @@ object GameExtras {
                 if (!up && !down) return t(c, "ابعت: أعلى أو أقل", "Send: higher or lower")
                 val old = st.optInt("n"); val nw = Random.nextInt(1, 101)
                 val ok = (up && nw >= old) || (down && nw <= old)
-                if (!ok) { val s = st.optInt("s"); putState(c, sender, null); return "💥 $nw. " + t(c, "غلط! نتيجتك: $s", "Wrong! Your score: $s") }
+                if (!ok) { val s = st.optInt("s"); putState(c, sender, null); return "💥 $nw. " + tf(c, "غلط! نتيجتك: $s", "Wrong! Your score: %1", s) }
                 GameEngine.addScore(c, sender, 1)
                 st.put("n", nw).put("s", st.optInt("s") + 1); putState(c, sender, st)
                 return "✅ $nw (+1) " + t(c, "كمّل: أعلى ولا أقل؟", "Next: higher or lower?")
@@ -503,7 +502,7 @@ object GameExtras {
                 putState(c, sender, null)
                 val a = st.optInt("a")
                 return if (text.trim().toIntOrNull() == a) { GameEngine.addScore(c, sender, 2); "✅ " + t(c, "صح! +2 نقطة", "Correct! +2 points") }
-                else "❌ " + t(c, "الرقم كان $a", "The number was $a")
+                else "❌ " + tf(c, "الرقم كان $a", "The number was %1", a)
             }
             "sticks" -> {
                 val take = text.trim().toIntOrNull()
@@ -516,23 +515,23 @@ object GameExtras {
                 n -= bot
                 if (n <= 0) { putState(c, sender, null); GameEngine.addScore(c, sender, 2); return "🎉 " + t(c, "البوت خد آخر عود. كسبت! +2 نقطة", "The bot took the last stick. You win! +2 points") }
                 st.put("n", n); putState(c, sender, st)
-                return t(c, "البوت خد $bot. فاضل 🪵 $n", "Bot took $bot. Left: 🪵 $n")
+                return tf(c, "البوت خد $bot. فاضل 🪵 $n", "Bot took %1. Left: 🪵 %2", bot, n)
             }
             "duel" -> {
                 val me = text.trim().toIntOrNull()
                 if (me == null || me !in 1..10) return t(c, "ابعت رقم من 1 لـ 10.", "Send a number from 1 to 10.")
                 val bot = Random.nextInt(1, 11); putState(c, sender, null)
                 return when {
-                    me == bot -> "🤝 " + t(c, "تعادل ($me)، محدش كسب.", "Tie ($me), nobody wins.")
-                    me > bot -> { GameEngine.addScore(c, sender, 1); "🏆 " + t(c, "إنت $me والبوت $bot. كسبت! +1", "You $me, bot $bot. You win! +1") }
-                    else -> "😅 " + t(c, "إنت $me والبوت $bot. البوت كسب.", "You $me, bot $bot. Bot wins.")
+                    me == bot -> "🤝 " + tf(c, "تعادل ($me)، محدش كسب.", "Tie (%1), nobody wins.", me)
+                    me > bot -> { GameEngine.addScore(c, sender, 1); "🏆 " + tf(c, "إنت $me والبوت $bot. كسبت! +1", "You %1, bot %2. You win! +1", me, bot) }
+                    else -> "😅 " + tf(c, "إنت $me والبوت $bot. البوت كسب.", "You %1, bot %2. Bot wins.", me, bot)
                 }
             }
             "quiz" -> {
                 val i = st.optInt("i"); val row = GameBanks.trivia[i]
                 val ans = t(c, row[1], row[4]); val choices = t(c, row[2], row[5]).split("|").map { it.trim() }
                 val given = text.trim().toIntOrNull()?.let { choices.getOrNull(it - 1) } ?: text.trim()
-                if (norm(given) != norm(ans)) { val s = st.optInt("s"); putState(c, sender, null); return "❌ " + t(c, "الإجابة: $ans. نتيجتك: $s", "Answer: $ans. Your score: $s") }
+                if (norm(given) != norm(ans)) { val s = st.optInt("s"); putState(c, sender, null); return "❌ " + tf(c, "الإجابة: $ans. نتيجتك: $s", "Answer: %1. Your score: %2", ans, s) }
                 GameEngine.addScore(c, sender, 1)
                 val ni = Random.nextInt(GameBanks.trivia.size)
                 st.put("i", ni).put("s", st.optInt("s") + 1); putState(c, sender, st)
@@ -541,7 +540,7 @@ object GameExtras {
             "capital" -> {
                 val cp = caps[st.optInt("i")]; putState(c, sender, null)
                 return if (n == norm(cp.capAr) || n == norm(cp.capEn)) { GameEngine.addScore(c, sender, 1); "✅ " + t(c, "صح! +1 نقطة", "Correct! +1 point") }
-                else "❌ " + t(c, "العاصمة: ${cp.capAr}", "The capital: ${cp.capEn}")
+                else "❌ " + tf(c, "العاصمة: ${cp.capAr}", "The capital: %1", cp.capEn)
             }
         }
         return null
@@ -563,7 +562,7 @@ object GameExtras {
         all.put(code, JSONObject().put("host", sender).put("phase", "lobby").put("players", JSONArray(listOf(sender)))
             .put("pts", JSONObject()).put("round", 0).put("answered", JSONArray()).put("correct", JSONArray()).put("ann", ""))
         saveParties(c, all)
-        return t(c, "🏁 تم إنشاء المسابقة. الكود: $code\nاللاعبين: !pjoin $code\nلما يكملوا: !pstart $code", "🏁 Party created. Code: $code\nPlayers: !pjoin $code\nWhen ready: !pstart $code")
+        return tf(c, "🏁 تم إنشاء المسابقة. الكود: $code\nاللاعبين: !pjoin $code\nلما يكملوا: !pstart $code", "🏁 Party created. Code: %1\nPlayers: !pjoin %2\nWhen ready: !pstart %3", code, code, code)
     }
 
     private fun partyJoin(c: Context, sender: String, code: String): String {
@@ -571,7 +570,7 @@ object GameExtras {
         if (p.optString("phase") != "lobby") return t(c, "المسابقة بدأت.", "The party already started.")
         val pl = lst(p.optJSONArray("players")); if (!pl.contains(sender)) pl.add(sender)
         p.put("players", JSONArray(pl)); saveParties(c, all)
-        return t(c, "✅ انضميت. اللاعبين: ${pl.size}", "✅ Joined. Players: ${pl.size}")
+        return tf(c, "✅ انضميت. اللاعبين: ${pl.size}", "✅ Joined. Players: %1", pl.size)
     }
 
     private fun newQuestion(c: Context, p: JSONObject) {
@@ -581,7 +580,7 @@ object GameExtras {
             p.put("q", "$a × $b = ؟").put("ans", JSONArray(listOf((a * b).toString())))
         } else {
             val cp = caps.random()
-            p.put("q", t(c, "عاصمة ${cp.ar}؟", "Capital of ${cp.en}?")).put("ans", JSONArray(listOf(norm(cp.capAr), norm(cp.capEn))))
+            p.put("q", tf(c, "عاصمة ${cp.ar}؟", "Capital of %1?", cp.en)).put("ans", JSONArray(listOf(norm(cp.capAr), norm(cp.capEn))))
         }
         p.put("answered", JSONArray()).put("correct", JSONArray())
     }
@@ -620,7 +619,7 @@ object GameExtras {
         val pts = p.getJSONObject("pts"); val correct = lst(p.optJSONArray("correct"))
         correct.forEachIndexed { i, n -> pts.put(n, pts.optInt(n, 0) + if (i == 0) 3 else 1) }
         val shown = lst(p.optJSONArray("ans")).first()
-        var msg = t(c, "✔️ الإجابة: $shown. صح: ", "✔️ Answer: $shown. Correct: ") + (if (correct.isEmpty()) "-" else correct.joinToString(", "))
+        var msg = tf(c, "✔️ الإجابة: $shown. صح: ", "✔️ Answer: %1. Correct: ", shown) + (if (correct.isEmpty()) "-" else correct.joinToString(", "))
         val round = p.optInt("round")
         if (round >= 5) {
             p.put("phase", "over")
@@ -629,7 +628,7 @@ object GameExtras {
             msg += "\n🏆 " + t(c, "النتيجة النهائية (النقاط اتضافت لرصيدكم)\n", "Final scores (added to your points)\n") + rank.joinToString("\n") { "${at(c, it)} — ${pts.optInt(it, 0)}" }
         } else {
             p.put("round", round + 1); newQuestion(c, p)
-            msg += "\n" + t(c, "السؤال ${round + 1}/5:\n", "Question ${round + 1}/5:\n") + p.getString("q")
+            msg += "\n" + tf(c, "السؤال ${round + 1}/5:\n", "Question %1/5:\n", round + 1) + p.getString("q")
         }
         p.put("ann", msg)
         return msg

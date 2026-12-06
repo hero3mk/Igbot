@@ -168,9 +168,8 @@ class ReplyService : NotificationListenerService() {
         val now = System.currentTimeMillis()
         if (now - (pausedUntil[k] ?: 0L) < 6 * 3600_000L) return
         pausedUntil[k] = now
-        val msg = if (Store.getS(this, "lang", "ar") == "ar")
-            "الجروب كبير وإنستجرام بيبعتلي عدد الرسايل بس من غير نصها، فمش قادر أرد هنا. اكتبوا الأمر في الخاص وأنا أرد."
-        else "This group is busy and Instagram only sends me a message count, so I cannot answer here. Send the command in a direct message."
+        val msg = BotLoc.tApp(this, "الجروب كبير وإنستجرام بيبعتلي عدد الرسايل بس من غير نصها، فمش قادر أرد هنا. اكتبوا الأمر في الخاص وأنا أرد.",
+            "This group is busy and Instagram only sends me a message count, so I cannot answer here. Send the command in a direct message.")
         schedule(action, msg, "system", "", "Group hint", "hint", now, 300L, true)
     }
 

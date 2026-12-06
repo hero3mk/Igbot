@@ -13,7 +13,8 @@ import kotlin.random.Random
 /** Everyday commands next to the games: calculator, dates, quick answers. All offline, no server. */
 object Tools {
     private fun lang(c: Context) = Lang.code(c)
-    private fun t(c: Context, ar: String, en: String) = if (lang(c) == "ar") ar else en
+    private fun t(c: Context, ar: String, en: String) = BotLoc.t(c, ar, en)
+    private fun tf(c: Context, ar: String, en: String, vararg a: Any) = BotLoc.f(c, ar, en, *a)
     private fun card(head: String, vararg rows: String) = block(head, *rows)
 
     val commands = setOf(
@@ -79,7 +80,7 @@ object Tools {
         val i = Calendar.getInstance().get(Calendar.DAY_OF_WEEK)
         val ar = listOf("الأحد", "الاتنين", "التلات", "الأربع", "الخميس", "الجمعة", "السبت")
         val en = listOf("Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday")
-        return if (lang(c) == "ar") ar[i - 1] else en[i - 1]
+        return BotLoc.t(c, ar[i - 1], en[i - 1])
     }
 
     // ------------------------------------------------------------------ entry
@@ -118,10 +119,10 @@ object Tools {
                 return "🎲 ${Random.nextInt(1, 101)}"
             }
             "!time" -> return card(t(c, "🕐 الوقت", "🕐 Time"),
-                t(c, "دلوقتي: ${clock(c)}", "Now: ${clock(c)}"),
-                t(c, "النهارده: ${dayName(c)}", "Today: ${dayName(c)}"))
+                tf(c, "دلوقتي: ${clock(c)}", "Now: %1", clock(c)),
+                tf(c, "النهارده: ${dayName(c)}", "Today: %1", dayName(c)))
             "!date" -> {
-                val d = SimpleDateFormat("d MMMM yyyy", if (lang(c) == "ar") Locale("ar") else Locale.US).format(Date())
+                val d = SimpleDateFormat("d MMMM yyyy", if (lang(c) == "ar") Locale("ar") else if (lang(c) == "en") Locale.US else Locale(lang(c))).format(Date())
                 return card(t(c, "📅 التاريخ", "📅 Date"), "${dayName(c)} · $d")
             }
             "!age" -> {
@@ -143,8 +144,8 @@ object Tools {
                 if (months < 0) { years--; months += 12 }
                 val total = (now.timeInMillis - cal.timeInMillis) / 86_400_000L
                 return card(t(c, "🎂 العمر", "🎂 Age"),
-                    t(c, "العمر: $years سنة و $months شهر و $days يوم", "Age: $years years, $months months, $days days"),
-                    t(c, "يعني $total يوم", "That is $total days"))
+                    tf(c, "العمر: $years سنة و $months شهر و $days يوم", "Age: %1 years, %2 months, %3 days", years, months, days),
+                    tf(c, "يعني $total يوم", "That is %1 days", total))
             }
             "!bmi" -> {
                 val nums = rest.split(Regex("[^0-9.]+")).mapNotNull { it.toDoubleOrNull() }
@@ -174,7 +175,7 @@ object Tools {
                 val emo = listOf("♑", "♒", "♓", "♈", "♉", "♊", "♋", "♌", "♍", "♎", "♏", "♐", "♑")
                 val idx = if (d < cuts[m - 1]) m - 1 else m
                 return card(t(c, "🔮 برجك", "🔮 Your sign"),
-                    if (lang(c) == "ar") "${ar[idx]} ${emo[idx]}" else "${en[idx]} ${emo[idx]}")
+                    BotLoc.t(c, ar[idx], en[idx]) + " " + emo[idx])
             }
             "!uuid" -> return "🆔 ${UUID.randomUUID()}"
             "!flip" -> {
@@ -185,18 +186,18 @@ object Tools {
             "!lower" -> return rest.lowercase()
             "!len" -> {
                 if (rest.isBlank()) return t(c, "اكتب كلام بعد الأمر.", "Add text after the command.")
-                return t(c, "📏 عدد الحروف: ${rest.length}", "📏 Characters: ${rest.length}")
+                return tf(c, "📏 عدد الحروف: ${rest.length}", "📏 Characters: %1", rest.length)
             }
             "!wc" -> {
                 if (rest.isBlank()) return t(c, "اكتب كلام بعد الأمر.", "Add text after the command.")
                 val words = rest.split(Regex("\\s+")).filter { it.isNotBlank() }.size
-                return t(c, "📝 الكلمات: $words · الحروف: ${rest.length}", "📝 Words: $words · Characters: ${rest.length}")
+                return tf(c, "📝 الكلمات: $words · الحروف: ${rest.length}", "📝 Words: %1 · Characters: %2", words, rest.length)
             }
             "!rate" -> {
                 if (rest.isBlank()) return t(c, "اكتب حاجة أقيّمها: !rate الشاي", "Give me something to rate: !rate tea")
                 val n = (abs(rest.hashCode() + Calendar.getInstance().get(Calendar.DAY_OF_YEAR)) % 10) + 1
                 val stars = "⭐".repeat((n + 1) / 2)
-                return t(c, "📊 «$rest»: $n/10 $stars", "📊 «$rest»: $n/10 $stars")
+                return tf(c, "📊 «$rest»: $n/10 $stars", "📊 «%1»: %2/10 %3", rest, n, stars)
             }
             "!ship" -> {
                 val parts = rest.split(Regex("\\s+و\\s+|\\s*[+&]\\s*|\\s+")).filter { it.isNotBlank() }
@@ -216,18 +217,18 @@ object Tools {
                 return card(t(c, "🍀 رقم حظك النهارده", "🍀 Your lucky number today"), "$n",
                     t(c, "بيتغير كل يوم.", "It changes every day."))
             }
-            "!quote" -> return "💬 " + (if (lang(c) == "ar") quotesAr.random() else quotesEn.random())
-            "!tip" -> return "💡 " + (if (lang(c) == "ar") tipsAr.random() else tipsEn.random())
+            "!quote" -> return "💬 " + (if (lang(c) == "ar") quotesAr.random() else BotLoc.t(c, "", quotesEn.random()))
+            "!tip" -> return "💡 " + (if (lang(c) == "ar") tipsAr.random() else BotLoc.t(c, "", tipsEn.random()))
             "!stats" -> {
                 val recv = Store.getI(c, "recv_" + Store.today(), 0)
                 val ok = Store.getI(c, "ok_" + Store.today(), 0)
                 val players = GameExtras.allScores(c).size
                 val noBtn = Store.getI(c, "notifNoAction_" + Store.today(), 0)
                 return card(t(c, "📊 إحصائيات النهارده", "📊 Today"),
-                    t(c, "رسائل وصلت: $recv", "Messages received: $recv"),
-                    t(c, "ردود اتبعتت: $ok", "Replies sent: $ok"),
-                    t(c, "لاعبين عندهم نقاط: $players", "Players with points: $players"),
-                    t(c, "إشعارات من غير زر رد: $noBtn", "Notifications without a reply button: $noBtn"))
+                    tf(c, "رسائل وصلت: $recv", "Messages received: %1", recv),
+                    tf(c, "ردود اتبعتت: $ok", "Replies sent: %1", ok),
+                    tf(c, "لاعبين عندهم نقاط: $players", "Players with points: %1", players),
+                    tf(c, "إشعارات من غير زر رد: $noBtn", "Notifications without a reply button: %1", noBtn))
             }
         }
         return null

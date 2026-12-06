@@ -16,7 +16,8 @@ object MafiaEngine {
     private const val KEY = "replix_mafia_v1"
 
     private fun lang(c: Context) = Store.getS(c, "lang", "ar")
-    private fun t(c: Context, ar: String, en: String) = if (lang(c) == "ar") ar else en
+    private fun t(c: Context, ar: String, en: String) = BotLoc.t(c, ar, en)
+    private fun tf(c: Context, ar: String, en: String, vararg a: Any) = BotLoc.f(c, ar, en, *a)
 
     private fun load(c: Context): JSONObject =
         try { JSONObject(Store.getS(c, KEY, "{}")) } catch (e: Exception) { JSONObject() }
@@ -96,8 +97,7 @@ object MafiaEngine {
             .put("done", JSONArray()).put("kills", JSONObject()).put("save", "").put("votes", JSONObject())
             .put("day", 0).put("ann", "")
         all.put(code, lb); save(c, all)
-        return t(c, "🕵️ تم إنشاء غرفة مافيا. الكود: $code\nخلي اللاعبين يبعتوا: !join $code (في الخاص).\nلما يكملوا ابعت: !start $code",
-            "🕵️ Mafia room created. Code: $code\nTell players to send: !join $code (privately).\nWhen ready send: !start $code")
+        return tf(c, "🕵️ تم إنشاء غرفة مافيا. الكود: $code\nخلي اللاعبين يبعتوا: !join $code (في الخاص).\nلما يكملوا ابعت: !start $code", "🕵️ Mafia room created. Code: %1\nTell players to send: !join %2 (privately).\nWhen ready send: !start %3", code, code, code)
     }
 
     private fun join(c: Context, all: JSONObject, sender: String, code: String): String {
@@ -105,7 +105,7 @@ object MafiaEngine {
         if (lb.optString("phase") != "lobby") return t(c, "اللعبة بدأت بالفعل.", "The game already started.")
         val players = list(lb.optJSONArray("players"))
         if (!players.contains(sender)) { players.add(sender); lb.put("players", arr(players)); save(c, all) }
-        return t(c, "✅ انضميت لغرفة $code. عدد اللاعبين: ${players.size}", "✅ You joined room $code. Players: ${players.size}")
+        return tf(c, "✅ انضميت لغرفة $code. عدد اللاعبين: ${players.size}", "✅ You joined room %1. Players: %2", code, players.size)
     }
 
     private fun start(c: Context, all: JSONObject, sender: String, code: String): String {
@@ -113,7 +113,7 @@ object MafiaEngine {
         if (lb.optString("host") != sender) return t(c, "المضيف بس هو اللي يبدأ اللعبة.", "Only the host can start the game.")
         if (lb.optString("phase") != "lobby") return t(c, "اللعبة بدأت بالفعل.", "The game already started.")
         val players = list(lb.optJSONArray("players"))
-        if (players.size < 4) return t(c, "محتاجين 4 لاعبين على الأقل. دلوقتي: ${players.size}", "Need at least 4 players. Now: ${players.size}")
+        if (players.size < 4) return tf(c, "محتاجين 4 لاعبين على الأقل. دلوقتي: ${players.size}", "Need at least 4 players. Now: %1", players.size)
         val shuffled = players.shuffled()
         val mafiaCount = maxOf(1, players.size / 4)
         val roles = JSONObject()
@@ -129,8 +129,7 @@ object MafiaEngine {
         lb.put("roles", roles).put("alive", arr(players)).put("phase", "night").put("day", 1)
             .put("done", JSONArray()).put("kills", JSONObject()).put("save", "").put("votes", JSONObject())
         save(c, all)
-        return t(c, "🌙 اللعبة بدأت! فيها ${players.size} لاعبين، ${mafiaCount} مافيا.\nكل لاعب يبعت !role في الخاص.\nاللاعبين:\n${numbered(c, lb)}",
-            "🌙 Game started! ${players.size} players, $mafiaCount mafia.\nEach player send !role privately.\nPlayers:\n${numbered(c, lb)}")
+        return tf(c, "🌙 اللعبة بدأت! فيها ${players.size} لاعبين، ${mafiaCount} مافيا.\nكل لاعب يبعت !role في الخاص.\nاللاعبين:\n${numbered(c, lb)}", "🌙 Game started! %1 players, %2 mafia.\nEach player send !role privately.\nPlayers:\n%3", players.size, mafiaCount, numbered(c, lb))
     }
 
     private fun roleName(c: Context, r: String) = when (r) {
@@ -157,8 +156,7 @@ object MafiaEngine {
             }
             if (m.isEmpty()) "" else "\n" + t(c, "زمايلك: ", "Teammates: ") + m.joinToString(", ")
         } else ""
-        return t(c, "🤫 دورك: ${roleName(c, r)} (سري)\n$tip$mates\nاللاعبين:\n${numbered(c, lb)}",
-            "🤫 Your role: ${roleName(c, r)} (secret)\n$tip$mates\nPlayers:\n${numbered(c, lb)}")
+        return tf(c, "🤫 دورك: ${roleName(c, r)} (سري)\n$tip$mates\nاللاعبين:\n${numbered(c, lb)}", "🤫 Your role: %1 (secret)\n%2%3\nPlayers:\n%4", roleName(c, r), tip, mates, numbered(c, lb))
     }
 
     private fun act(c: Context, all: JSONObject, sender: String, cmd: String, n: Int?): String {
@@ -178,7 +176,7 @@ object MafiaEngine {
         if (cmd == "!vote") {
             if (phase != "day") return t(c, "التصويت بالنهار بس.", "Voting is only by day.")
             lb.getJSONObject("votes").put(sender, target)
-            reply = t(c, "🗳️ صوتّ ضد $target.", "🗳️ You voted for $target.")
+            reply = tf(c, "🗳️ صوتّ ضد $target.", "🗳️ You voted for %1.", target)
             if (lb.getJSONObject("votes").length() >= alive.size) reply += "\n" + resolveDay(c, all, code, lb)
         } else {
             if (phase != "night") return t(c, "الأوامر دي بالليل بس.", "That command is only for the night.")
@@ -186,11 +184,11 @@ object MafiaEngine {
             if (myRole != need) return t(c, "الأمر ده مش لدورك.", "That command is not for your role.")
             if (done.contains(sender)) return t(c, "إنت خلصت حركتك الليلة دي.", "You already acted tonight.")
             reply = when (cmd) {
-                "!kill" -> { lb.getJSONObject("kills").put(sender, target); t(c, "🔪 اخترت $target.", "🔪 You chose $target.") }
-                "!save" -> { lb.put("save", target); t(c, "💉 هتحمي $target.", "💉 You will protect $target.") }
+                "!kill" -> { lb.getJSONObject("kills").put(sender, target); tf(c, "🔪 اخترت $target.", "🔪 You chose %1.", target) }
+                "!save" -> { lb.put("save", target); tf(c, "💉 هتحمي $target.", "💉 You will protect %1.", target) }
                 else -> {
                     val isM = lb.getJSONObject("roles").optString(target) == "mafia"
-                    t(c, "🔍 $target ${if (isM) "مافيا!" else "مش مافيا."}", "🔍 $target is ${if (isM) "MAFIA!" else "not mafia."}")
+                    tf(c, "🔍 $target ${if (isM) "مافيا!" else "مش مافيا."}", "🔍 %1 is %2", target, if (isM) "MAFIA!" else "not mafia.")
                 }
             }
             done.add(sender); lb.put("done", arr(done))
@@ -233,7 +231,7 @@ object MafiaEngine {
         var msg: String
         if (victim != null && victim != saved) {
             lb.put("alive", arr(aliveList(lb).filter { it != victim }))
-            msg = t(c, "☀️ الصبح: $victim اتقتل الليلة دي.", "☀️ Morning: $victim was killed last night.")
+            msg = tf(c, "☀️ الصبح: $victim اتقتل الليلة دي.", "☀️ Morning: %1 was killed last night.", victim)
         } else {
             msg = t(c, "☀️ الصبح: محدش اتقتل الليلة دي.", "☀️ Morning: nobody was killed last night.")
         }
@@ -256,8 +254,7 @@ object MafiaEngine {
         if (leaders.size == 1) {
             val out = leaders.first()
             lb.put("alive", arr(aliveList(lb).filter { it != out }))
-            msg = t(c, "⚖️ التصويت طلّع $out برا. كان ${roleName(c, lb.getJSONObject("roles").optString(out))}.",
-                "⚖️ The vote removed $out. They were ${roleName(c, lb.getJSONObject("roles").optString(out))}.")
+            msg = tf(c, "⚖️ التصويت طلّع $out برا. كان ${roleName(c, lb.getJSONObject("roles").optString(out))}.", "⚖️ The vote removed %1. They were %2.", out, roleName(c, lb.getJSONObject("roles").optString(out)))
         } else {
             msg = t(c, "⚖️ تعادل في التصويت، محدش خرج.", "⚖️ Vote tied, nobody is out.")
         }

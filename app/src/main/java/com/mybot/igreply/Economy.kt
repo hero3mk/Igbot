@@ -19,7 +19,8 @@ object Economy {
     private const val CHAL = "eco_chal_v1"
 
     private fun lang(c: Context) = Lang.code(c)
-    private fun t(c: Context, ar: String, en: String) = if (lang(c) == "ar") ar else en
+    private fun t(c: Context, ar: String, en: String) = BotLoc.t(c, ar, en)
+    private fun tf(c: Context, ar: String, en: String, vararg a: Any) = BotLoc.f(c, ar, en, *a)
 
     private fun obj(c: Context, key: String) = try { JSONObject(Store.getS(c, key, "{}")) } catch (e: Exception) { JSONObject() }
     private fun save(c: Context, key: String, o: JSONObject) = Store.setS(c, key, o.toString())
@@ -104,8 +105,8 @@ object Economy {
     fun decor(c: Context, name: String): String {
         val title = titleOf(c, name)
         val badge = myBadges(c, name).lastOrNull()?.let { id -> badges.firstOrNull { it.id == id } }
-        val mark = badge?.let { if (lang(c) == "ar") it.ar else it.en }?.substringAfterLast(" ")
-        return listOfNotNull(title?.let { if (lang(c) == "ar") it.ar else it.en }, mark).joinToString(" ")
+        val mark = badge?.let { BotLoc.t(c, it.ar, it.en) }?.substringAfterLast(" ")
+        return listOfNotNull(title?.let { BotLoc.t(c, it.ar, it.en) }, mark).joinToString(" ")
     }
 
     fun titleOf(c: Context, name: String): Title? {
@@ -124,10 +125,10 @@ object Economy {
                 owned.contains(i) -> t(c, "مملوك", "owned")
                 else -> "${ti.price} " + t(c, "نقطة", "points")
             }
-            "${i + 1}) " + (if (lang(c) == "ar") ti.ar else ti.en) + " — " + tag
+            "${i + 1}) " + (BotLoc.t(c, ti.ar, ti.en)) + " — " + tag
         }
         return t(c, "🛍 متجر الألقاب", "🛍 Title shop") + "\n\n" +
-            t(c, "نقاطك: $pts", "Your points: $pts") + "\n\n" +
+            tf(c, "نقاطك: $pts", "Your points: %1", pts) + "\n\n" +
             rows.joinToString("\n") + "\n\n" +
             t(c, "للشراء: ", "To buy: ") + cmd("!buy 2") + "\n" +
             t(c, "لخلع اللقب: ", "To remove it: ") + cmd("!title off")
@@ -139,8 +140,7 @@ object Economy {
         val ownedAll = obj(c, OWNED)
         val mine = ownedAll.optJSONArray(me(c, name))?.let { a -> (0 until a.length()).map { a.getInt(it) }.toMutableList() } ?: mutableListOf()
         if (!mine.contains(idx)) {
-            if (pts < ti.price) return t(c, "محتاج ${ti.price} نقطة وعندك $pts. العب شوية كمان.",
-                "You need ${ti.price} points and you have $pts. Play a bit more.")
+            if (pts < ti.price) return tf(c, "محتاج ${ti.price} نقطة وعندك $pts. العب شوية كمان.", "You need %1 points and you have %2. Play a bit more.", ti.price, pts)
             GameEngine.award(c, name, -ti.price)
             mine.add(idx)
             ownedAll.put(me(c, name), JSONArray(mine))
@@ -149,8 +149,8 @@ object Economy {
         val tAll = obj(c, TITLES)
         tAll.put(me(c, name), idx)
         save(c, TITLES, tAll)
-        val label = if (lang(c) == "ar") ti.ar else ti.en
-        return "✅ " + t(c, "اتلبس اللقب: $label\nهيظهر جنب اسمك في الترتيب.", "Wearing: $label\nIt shows next to your name in the leaderboard.")
+        val label = BotLoc.t(c, ti.ar, ti.en)
+        return "✅ " + tf(c, "اتلبس اللقب: $label\nهيظهر جنب اسمك في الترتيب.", "Wearing: %1\nIt shows next to your name in the leaderboard.", label)
     }
 
     private fun unwear(c: Context, name: String): String {
@@ -177,12 +177,12 @@ object Economy {
             save(c, QUEST, all)
             return t(c, "🗓 تحدي النهارده", "🗓 Today's challenge") + "\n\n" +
                 t(c, "جاوب صح وخد 3 نقاط. مرة واحدة كل يوم.", "Answer right for 3 points. Once a day.") + "\n\n" +
-                if (lang(c) == "ar") row[0] else row[3]
+                BotLoc.t(c, row[0], row[3])
         }
         if (mine.optBoolean("done")) return t(c, "خلصت تحدي النهارده ✅ تعالى بكرة.", "You already did today's challenge ✅ Come back tomorrow.")
         val row = GameBanks.trivia[mine.optInt("i")]
         return t(c, "🗓 تحدي النهارده", "🗓 Today's challenge") + "\n\n" +
-            (if (lang(c) == "ar") row[0] else row[3])
+            (BotLoc.t(c, row[0], row[3]))
     }
 
     private fun questAnswer(c: Context, name: String, text: String): String? {
@@ -190,7 +190,7 @@ object Economy {
         val mine = all.optJSONObject(me(c, name)) ?: return null
         if (mine.optInt("day") != today() || mine.optBoolean("done")) return null
         val row = GameBanks.trivia.getOrNull(mine.optInt("i")) ?: return null
-        val ans = if (lang(c) == "ar") row[1] else row[4]
+        val ans = BotLoc.t(c, row[1], row[4])
         if (norm(text) != norm(ans)) return null
         mine.put("done", true)
         all.put(me(c, name), mine)
@@ -210,21 +210,21 @@ object Economy {
         val games = s.optJSONObject("games")
         val top = games?.keys()?.asSequence()?.map { it to games.optInt(it) }?.sortedByDescending { it.second }?.firstOrNull()
         val rate = if (plays == 0) 0 else (wins * 100) / plays
-        val title = titleOf(c, name)?.let { if (lang(c) == "ar") it.ar else it.en } ?: "-"
+        val title = titleOf(c, name)?.let { BotLoc.t(c, it.ar, it.en) } ?: "-"
         return t(c, "📈 إحصائياتك", "📈 Your stats") + "\n\n" +
-            t(c, "• نقاطك: ${GameEngine.score(c, name)}", "• Points: ${GameEngine.score(c, name)}") + "\n" +
-            t(c, "• لقبك: $title", "• Title: $title") + "\n" +
-            t(c, "• ألعاب لعبتها: $plays", "• Games played: $plays") + "\n" +
-            t(c, "• انتصارات: $wins — نسبة الفوز $rate%", "• Wins: $wins — win rate $rate%") + "\n" +
-            t(c, "• أحسن سلسلة فوز: ${s.optInt("best")}", "• Best win streak: ${s.optInt("best")}") + "\n" +
-            (top?.let { t(c, "• أكتر لعبة: ${it.first} (${it.second} مرة)", "• Favourite game: ${it.first} (${it.second} times)") } ?: t(c, "• لسه ما لعبتش حاجة", "• No games yet"))
+            tf(c, "• نقاطك: ${GameEngine.score(c, name)}", "• Points: %1", GameEngine.score(c, name)) + "\n" +
+            tf(c, "• لقبك: $title", "• Title: %1", title) + "\n" +
+            tf(c, "• ألعاب لعبتها: $plays", "• Games played: %1", plays) + "\n" +
+            tf(c, "• انتصارات: $wins — نسبة الفوز $rate%", "• Wins: %1 — win rate %2%", wins, rate) + "\n" +
+            tf(c, "• أحسن سلسلة فوز: ${s.optInt("best")}", "• Best win streak: %1", s.optInt("best")) + "\n" +
+            (top?.let { tf(c, "• أكتر لعبة: ${it.first} (${it.second} مرة)", "• Favourite game: %1 (%2 times)", it.first, it.second) } ?: t(c, "• لسه ما لعبتش حاجة", "• No games yet"))
     }
 
     private fun badgeList(c: Context, name: String): String {
         val mine = myBadges(c, name)
         val rows = badges.map { b ->
             val got = mine.contains(b.id)
-            (if (got) "✅ " else "🔒 ") + (if (lang(c) == "ar") b.ar else b.en)
+            (if (got) "✅ " else "🔒 ") + (BotLoc.t(c, b.ar, b.en))
         }
         return t(c, "🎖 شاراتك", "🎖 Badges") + "\n\n" + rows.joinToString("\n") + "\n\n" +
             t(c, "الشارات بتتفتح لوحدها مع اللعب.", "Badges unlock on their own as you play.")
@@ -241,8 +241,7 @@ object Economy {
         val stake = 5
         all.put(chalKey(conv), JSONObject().put("from", from).put("to", to).put("stake", stake).put("phase", "wait"))
         save(c, CHAL, all)
-        return t(c, "⚔️ تحدي من $from لـ $to\nعلى $stake نقاط.\n\n$to يكتب !accept للموافقة، أو !refuse للرفض.",
-            "⚔️ $from challenged $to\nFor $stake points.\n\n$to sends !accept to play, or !refuse to decline.")
+        return tf(c, "⚔️ تحدي من $from لـ $to\nعلى $stake نقاط.\n\n$to يكتب !accept للموافقة، أو !refuse للرفض.", "⚔️ %1 challenged %2\nFor %3 points.\n\n%4 sends !accept to play, or !refuse to decline.", from, to, stake, to)
     }
 
     private fun accept(c: Context, who: String, conv: String): String? {
@@ -254,8 +253,8 @@ object Economy {
         ch.put("phase", "q").put("i", GameBanks.trivia.indexOf(row))
         all.put(chalKey(conv), ch)
         save(c, CHAL, all)
-        return t(c, "⚔️ بدأ التحدي!\nسؤال لـ $who:", "⚔️ Challenge on!\nQuestion for $who:") + "\n\n" +
-            (if (lang(c) == "ar") row[0] else row[3]) + "\n\n" +
+        return tf(c, "⚔️ بدأ التحدي!\nسؤال لـ $who:", "⚔️ Challenge on!\nQuestion for %1:", who) + "\n\n" +
+            (BotLoc.t(c, row[0], row[3])) + "\n\n" +
             t(c, "لو جاوبت صح في أول رسالة تكسب، ولو غلط الخصم يكسب.", "Answer right in your next message to win. A wrong answer gives the win to your opponent.")
     }
 
@@ -265,7 +264,7 @@ object Economy {
         if (ch.optString("phase") != "q") return null
         if (norm(ch.optString("to")) != norm(who)) return null
         val row = GameBanks.trivia.getOrNull(ch.optInt("i")) ?: return null
-        val ans = if (lang(c) == "ar") row[1] else row[4]
+        val ans = BotLoc.t(c, row[1], row[4])
         val stake = ch.optInt("stake", 5)
         val from = ch.optString("from")
         val ok = norm(text) == norm(ans)
@@ -276,8 +275,7 @@ object Economy {
         val pay = minOf(stake, maxOf(GameEngine.score(c, loser), 0))
         if (pay > 0) GameEngine.award(c, loser, -pay)
         GameEngine.award(c, winner, pay)
-        return t(c, "🏆 الفايز: $winner\nخد $pay نقطة من $loser.\nالإجابة كانت: $ans",
-            "🏆 Winner: $winner\nTakes $pay points from $loser.\nThe answer was: $ans")
+        return tf(c, "🏆 الفايز: $winner\nخد $pay نقطة من $loser.\nالإجابة كانت: $ans", "🏆 Winner: %1\nTakes %2 points from %3.\nThe answer was: %4", winner, pay, loser, ans)
     }
 
     private fun refuse(c: Context, who: String, conv: String): String? {
@@ -303,7 +301,7 @@ object Economy {
             "!shop" -> return shop(c, sender)
             "!buy" -> return buy(c, sender, (rest.toIntOrNull() ?: 0) - 1)
             "!title" -> return if (rest.lowercase() == "off" || rest == "مسح") unwear(c, sender)
-                else titleOf(c, sender)?.let { t(c, "لقبك الحالي: ", "Your title: ") + (if (lang(c) == "ar") it.ar else it.en) } ?: t(c, "مفيش لقب. ابعت !shop.", "No title yet. Send !shop.")
+                else titleOf(c, sender)?.let { t(c, "لقبك الحالي: ", "Your title: ") + (BotLoc.t(c, it.ar, it.en)) } ?: t(c, "مفيش لقب. ابعت !shop.", "No title yet. Send !shop.")
             "!mystats" -> return myStats(c, sender)
             "!badges" -> return badgeList(c, sender)
             "!quest" -> return quest(c, sender)

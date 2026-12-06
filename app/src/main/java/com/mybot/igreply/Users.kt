@@ -13,7 +13,8 @@ object Users {
     private const val KEY = "replix_users_v1"
 
     private fun lang(c: Context) = Lang.code(c)
-    private fun t(c: Context, ar: String, en: String) = if (lang(c) == "ar") ar else en
+    private fun t(c: Context, ar: String, en: String) = BotLoc.t(c, ar, en)
+    private fun tf(c: Context, ar: String, en: String, vararg a: Any) = BotLoc.f(c, ar, en, *a)
 
     private const val GROUPS = "replix_groups_v1"
     private const val NAMES = "replix_names_v1"
@@ -96,10 +97,9 @@ object Users {
         Store.setS(c, KEY, o.toString())
         // points earned before registering were stored under the display name or nickname: move them over
         val moved = GameEngine.mergeScore(c, name, u)
-        return "✅ " + t(c, "تمام، حفظت يوزرك: @$u\nهيظهر في الترتيب والبروفايل، وهيتعمله منشن في الجروبات.",
-            "Saved: @$u\nIt will show in the leaderboard and your profile, and get a mention in groups.") +
-            (if (moved > 0) "\n" + t(c, "نقلت لك $moved نقطة كانت متسجلة باسمك القديم.", "Moved $moved points that were saved under your old name.") else "") +
-            (if (before.isNotBlank() && before != u) "\n" + t(c, "اليوزر القديم كان @$before.", "The old username was @$before.") else "")
+        return "✅ " + tf(c, "تمام، حفظت يوزرك: @$u\nهيظهر في الترتيب والبروفايل، وهيتعمله منشن في الجروبات.", "Saved: @%1\nIt will show in the leaderboard and your profile, and get a mention in groups.", u) +
+            (if (moved > 0) "\n" + tf(c, "نقلت لك $moved نقطة كانت متسجلة باسمك القديم.", "Moved %1 points that were saved under your old name.", moved) else "") +
+            (if (before.isNotBlank() && before != u) "\n" + tf(c, "اليوزر القديم كان @$before.", "The old username was @%1.", before) else "")
     }
 
     fun reset(c: Context, name: String): String {

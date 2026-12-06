@@ -13,7 +13,8 @@ object Story {
     private const val ENDS = "story_ends_v1"
 
     private fun lang(c: Context) = Lang.code(c)
-    private fun t(c: Context, ar: String, en: String) = if (lang(c) == "ar") ar else en
+    private fun t(c: Context, ar: String, en: String) = BotLoc.t(c, ar, en)
+    private fun tf(c: Context, ar: String, en: String, vararg a: Any) = BotLoc.f(c, ar, en, *a)
 
     private data class Choice(val n: String, val ar: String, val en: String, val next: String)
     private data class Node(val id: String, val ar: String, val en: String, val choices: List<Choice>)
@@ -84,14 +85,14 @@ object Story {
     } catch (e: Exception) { mutableSetOf() }
 
     private fun render(c: Context, node: Node): String {
-        val body = if (lang(c) == "ar") node.ar else node.en
+        val body = BotLoc.t(c, node.ar, node.en)
         if (node.choices.isEmpty()) {
             return body + "\n\n" + t(c, "نهايات لقيتها: " + found(c).size + " من " + total,
                 "Endings found: " + found(c).size + " of " + total) +
                 "\n" + t(c, "من الأول: ", "From the start: ") + cmd("!s")
         }
         val opts = node.choices.joinToString("\n") { ch ->
-            cmd("!s" + ch.n) + "  " + (if (lang(c) == "ar") ch.ar else ch.en)
+            cmd("!s" + ch.n) + "  " + (BotLoc.t(c, ch.ar, ch.en))
         }
         return body + "\n\n" + opts
     }
