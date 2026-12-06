@@ -202,6 +202,15 @@ class ShotTest {
         render("games-en.png") { Frame(1, "en", false, "Games") { GamesScreen(c) } }
     }
 
+    /** The whole settings page on one tall sheet, so a removed section can be seen to be gone. */
+    @Test
+    @Config(qualifiers = "w411dp-h2600dp-xxhdpi")
+    fun settingsAll() {
+        val c = ctx()
+        Loc.pick(c, "ar")
+        render("settings-all.png") { Frame(6, "ar", true, "الإعدادات") { SettingsScreen(c) { _ -> } } }
+    }
+
     @Test
     @Config(qualifiers = "w411dp-h3000dp-xxhdpi")
     fun gamesAll() {
