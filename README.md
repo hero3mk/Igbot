@@ -4,7 +4,7 @@
 
 **An Instagram auto-reply bot that runs on your own phone.** No server, no dashboard, no password handed to a website: the app reads the messages, decides the answer, and sends it back through Instagram itself.
 
-![version](https://img.shields.io/badge/version-2.8.3-2563eb?style=flat-square)
+![version](https://img.shields.io/badge/version-2.8.5-2563eb?style=flat-square)
 ![android](https://img.shields.io/badge/Android-7.0%2B-3ddc84?style=flat-square)
 ![kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7f52ff?style=flat-square)
 ![server](https://img.shields.io/badge/server-none-0f172a?style=flat-square)
@@ -31,17 +31,17 @@ The bridge exists because Instagram sometimes never sends the text of a busy gro
 
 ## Screens
 
-Real screenshots from the phone that runs the bot. How to take them is in [`docs/screenshots/CAPTURE.md`](docs/screenshots/CAPTURE.md).
+These are the app's own screens, drawn from its code at phone size (411x914dp, xxhdpi) by the render job in [`.github/workflows/shots.yml`](.github/workflows/shots.yml). How to make them again is in [`docs/screenshots/CAPTURE.md`](docs/screenshots/CAPTURE.md).
 
 <!-- SCREENSHOT SLOT 1: docs/screenshots/01-home-ar.png -->
 <!-- SCREENSHOT SLOT 1: docs/screenshots/01-home-en.png -->
 <!-- SCREENSHOT SLOT 3: docs/screenshots/03-games-ar.png -->
 <!-- SCREENSHOT SLOT 3: docs/screenshots/03-games-en.png -->
 
-| <img src="docs/screenshots/01-home-ar.png" width="380" alt="Home screen in Arabic: the main switch, today's message and reply counts, the setup checklist, and the bottom bar"> | <img src="docs/screenshots/01-home-en.png" width="380" alt="Home screen in English: notification access, today's counts, the quick start checklist, and the leaderboard"> |
+| <img src="docs/screenshots/01-home-ar.png" width="380" alt="Home screen in Arabic: the status card with the main switch, today's messages and replies, the quick start list, and the floating bottom bar"> | <img src="docs/screenshots/01-home-en.png" width="380" alt="Home screen in English: the same status card, numbers and quick start list"> |
 |:--:|:--:|
 | Home, Arabic | Home, English |
-| <img src="docs/screenshots/03-games-ar.png" width="380" alt="Games list in Arabic: every game with its icon and its short command"> | <img src="docs/screenshots/03-games-en.png" width="380" alt="Games list in English: every game with its short command and a copy button"> |
+| <img src="docs/screenshots/03-games-ar.png" width="380" alt="Games screen in Arabic: the game count, the enable switch, and every game with its command"> | <img src="docs/screenshots/03-games-en.png" width="380" alt="Games screen in English: the same list, with the commands in Latin"> |
 | Games, Arabic | Games, English |
 
 ## Features

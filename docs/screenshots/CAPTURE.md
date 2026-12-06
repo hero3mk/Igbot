@@ -1,35 +1,31 @@
-# Screenshots to capture
+# How the screenshots are made
 
-These are in the README now, taken on the phone that runs the bot. Keep them in this folder under exactly these names.
+These are the app's own screens, not photographs of a phone. The test at
+`app/src/test/java/com/mybot/igreply/ShotTest.kt` puts the real composables into a Compose view at
+411×914dp (xxhdpi) and draws them to a PNG, so what is in the README is what the code draws: the same
+margins, cards, fonts and colours.
 
-| # | File name | Screen to capture | What must be visible |
-|:-:|:--|:--|:--|
-| 1a | `01-home-ar.png` | Replix, the home screen, Arabic | The main switch on, today's numbers, the quick start card |
-| 1b | `01-home-en.png` | The same screen with the app in English | The same cards, English labels |
-| 2 | (dropped) | A chat with the bot after `!g` | Not in the README for now |
-| 3a | `03-games-en.png` | Replix, the games screen, English | The list of games with the short forms |
-| 3b | `03-games-ar.png` | The same screen, Arabic | The same list, right to left |
+| # | File name | What it shows |
+|:-:|:--|:--|
+| 1a | `01-home-ar.png` | Home, Arabic: the status card with the main switch, today's numbers, the quick start list, the floating bar |
+| 1b | `01-home-en.png` | The same screen in English |
+| 3a | `03-games-ar.png` | Games, Arabic: the game count, the enable switch, and every game with its command |
+| 3b | `03-games-en.png` | The same screen in English |
 
-`03-games-ar.png` comes from a build before 2.7.5, so the long command next to each short one still reads the old way (`story! !s`). Re-shoot that screen on 2.7.5 or later: 2.7.5 keeps every command in one left-to-right piece.
+## Making them again
 
-## How
+1. Open Actions, pick **Render the screens**, and run the workflow on the branch you changed.
+2. Download the `shots` artifact. It holds `home-ar.png`, `home-en.png`, `games-ar.png` and
+   `games-en.png` at 1233×2742.
+3. Copy them into this folder under the names in the table above, and update the README if a caption
+   or the alt text no longer matches what is on the screen.
 
-1. Phone screenshot: hold Power and Volume Down together (Samsung: Power and Volume Down; most others the same).
-2. Crop the phone's own strips: the status bar at the top (clock, battery, wifi) and the gesture bar at the bottom. Keep the app's own top bar and bottom tabs.
-3. Save as PNG, keep the phone's own resolution. Do not resize or compress.
+The test renders with the entrance animations off and the snow off, so every block is in the picture
+and nothing is half faded in.
 
-## Before you post them
+## Rules
 
-- Blur or cover real names, profile pictures, phone numbers and any message that is not yours to publish. The bot account name can stay.
-- One chat only. Do not show a list of someone's conversations.
-- If a screenshot shows a person's message, ask them or use a test account.
-
-## After they land
-
-Replace the placeholder table in `README.md` (the block between `<!-- SCREENSHOT SLOT 1 -->` and the end of that table) with:
-
-```markdown
-| ![Home](docs/screenshots/01-home.png) | ![The menu in a chat](docs/screenshots/02-chat-menu.png) | ![Games](docs/screenshots/03-games.png) |
-|:--:|:--:|:--:|
-| Home | `!g` in a chat | Games in the app |
-```
+- Never ship a picture the code cannot draw. If a screen changes, run the job again the same day.
+- A phone screenshot is only for something a render cannot show, such as a real Instagram
+  notification arriving. If one is used, cover names, profile pictures, phone numbers and any
+  message that is not yours to publish. The bot account name can stay.
