@@ -16,16 +16,16 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * The games column, drawn rather than borrowed. Every icon lives in one 20-unit box, one stroke
- * weight, round caps, and ink kept between 2.8 and 17.2, so the column reads as a grid instead of
- * a row of tiny pictures. Same kit that drew the stills, so the app and the pictures agree.
+ * The app's own icons, drawn rather than borrowed: the games column and the drawer rows. Every
+ * glyph lives in one 20-unit box, one stroke weight, round caps, ink kept between 2.8 and 17.2, so
+ * a column of them reads as a grid instead of a row of tiny pictures. Same kit that drew the stills.
  */
 @Composable
-fun D2GameGlyph(kind: String, tint: Color, size: Dp = 20.dp, stroke: Dp = 1.5.dp) {
-    Canvas(Modifier.size(size)) { drawGameGlyph(kind, tint, this.size.width, stroke.toPx()) }
+fun D2Icon(kind: String, tint: Color, size: Dp = 20.dp, stroke: Dp = 1.5.dp) {
+    Canvas(Modifier.size(size)) { drawIcon(kind, tint, this.size.width, stroke.toPx()) }
 }
 
-private fun DrawScope.drawGameGlyph(kind: String, tint: Color, box: Float, sw: Float) {
+private fun DrawScope.drawIcon(kind: String, tint: Color, box: Float, sw: Float) {
     val s = box / 20f
     fun pt(x: Float, y: Float) = Offset(x * s, y * s)
     fun ln(x1: Float, y1: Float, x2: Float, y2: Float) =
@@ -298,6 +298,122 @@ private fun DrawScope.drawGameGlyph(kind: String, tint: Color, box: Float, sw: F
             ring(10f, 10f, 7.4f)
             ln(10f, 5.6f, 10f, 10.2f)
             ln(10f, 10.2f, 13.4f, 12f)
+        }
+        "clipboard" -> {
+            rr(4.2f, 4.2f, 11.6f, 13f, 2f)
+            rr(7.2f, 2.6f, 5.6f, 3.4f, 1.4f)
+            ln(7f, 9.4f, 13f, 9.4f)
+            ln(7f, 12.6f, 11.4f, 12.6f)
+        }
+        "pad" -> {
+            rr(2.8f, 5.4f, 14.4f, 9.2f, 3.4f)
+            ln(6.6f, 8.2f, 6.6f, 11.8f)
+            ln(4.8f, 10f, 8.4f, 10f)
+            dot(13f, 9.2f, 1f)
+            dot(15f, 11.4f, 1f)
+        }
+        "swap" -> {
+            ln(3.6f, 6.8f, 15.6f, 6.8f)
+            ln(15.6f, 6.8f, 13f, 4.2f)
+            ln(15.6f, 6.8f, 13f, 9.4f)
+            ln(16.4f, 13.2f, 4.4f, 13.2f)
+            ln(4.4f, 13.2f, 7f, 10.6f)
+            ln(4.4f, 13.2f, 7f, 15.8f)
+        }
+        "flask" -> {
+            ln(6.4f, 3.2f, 13.6f, 3.2f)
+            ln(7.6f, 3.2f, 7.6f, 8.6f)
+            ln(12.4f, 3.2f, 12.4f, 8.6f)
+            ln(7.6f, 8.6f, 4.4f, 15.4f)
+            ln(12.4f, 8.6f, 15.6f, 15.4f)
+            ln(4.4f, 15.4f, 15.6f, 15.4f)
+        }
+        "sliders" -> {
+            ln(2.8f, 6f, 9f, 6f)
+            ln(13f, 6f, 17.2f, 6f)
+            ring(11f, 6f, 2f)
+            ln(2.8f, 10f, 4.6f, 10f)
+            ln(8.6f, 10f, 17.2f, 10f)
+            ring(6.6f, 10f, 2f)
+            ln(2.8f, 14f, 11f, 14f)
+            ln(15f, 14f, 17.2f, 14f)
+            ring(13f, 14f, 2f)
+        }
+        "bolt" -> {
+            poly(floatArrayOf(11.6f, 2.8f, 5.4f, 11.4f, 9.6f, 11.4f, 8.4f, 17.2f, 14.6f, 8.6f, 10.4f, 8.6f), true)
+        }
+        "chip" -> {
+            rr(5.4f, 5.4f, 9.2f, 9.2f, 1.8f)
+            rr(8.2f, 8.2f, 3.6f, 3.6f, 1f)
+            ln(8f, 2.8f, 8f, 5.4f)
+            ln(12f, 2.8f, 12f, 5.4f)
+            ln(8f, 14.6f, 8f, 17.2f)
+            ln(12f, 14.6f, 12f, 17.2f)
+            ln(2.8f, 8f, 5.4f, 8f)
+            ln(2.8f, 12f, 5.4f, 12f)
+            ln(14.6f, 8f, 17.2f, 8f)
+            ln(14.6f, 12f, 17.2f, 12f)
+        }
+        "archive" -> {
+            ln(3.2f, 12.6f, 3.2f, 16.4f)
+            ln(3.2f, 16.4f, 16.8f, 16.4f)
+            ln(16.8f, 16.4f, 16.8f, 12.6f)
+            ln(10f, 3f, 10f, 10.4f)
+            ln(10f, 10.4f, 6.8f, 7.2f)
+            ln(10f, 10.4f, 13.2f, 7.2f)
+        }
+        "bubble" -> {
+            rr(3f, 4.2f, 14f, 9.4f, 2.6f)
+            ln(6.6f, 13.6f, 5.6f, 17f)
+            ln(5.6f, 17f, 9.6f, 13.6f)
+            dot(7f, 8.9f, 0.95f)
+            dot(10f, 8.9f, 0.95f)
+            dot(13f, 8.9f, 0.95f)
+        }
+        "home" -> {
+            ln(2.6f, 9.4f, 10f, 2.8f)
+            ln(10f, 2.8f, 17.4f, 9.4f)
+            ln(4.4f, 8.2f, 4.4f, 17.2f)
+            ln(15.6f, 8.2f, 15.6f, 17.2f)
+            ln(4.4f, 17.2f, 15.6f, 17.2f)
+            ln(8.2f, 17.2f, 8.2f, 12.4f)
+            ln(8.2f, 12.4f, 11.8f, 12.4f)
+            ln(11.8f, 12.4f, 11.8f, 17.2f)
+        }
+        "info" -> {
+            ring(10f, 10f, 7.2f)
+            dot(10f, 6.6f, 1.15f)
+            ln(10f, 9.6f, 10f, 13.6f)
+        }
+        "palette" -> {
+            ring(10f, 10f, 7.2f)
+            dot(7.2f, 7.4f, 1.2f)
+            dot(12.8f, 7.4f, 1.2f)
+            dot(7.2f, 12.6f, 1.2f)
+        }
+        "pen" -> {
+            poly(floatArrayOf(3.4f, 16.6f, 6f, 15.8f, 15.4f, 6.6f, 13.4f, 4.6f, 4.2f, 13.8f), true)
+        }
+        "pulse" -> {
+            ln(2.8f, 10f, 6f, 10f)
+            ln(6f, 10f, 8.2f, 4.6f)
+            ln(8.2f, 4.6f, 11.4f, 15.4f)
+            ln(11.4f, 15.4f, 13.4f, 10f)
+            ln(13.4f, 10f, 17.2f, 10f)
+        }
+        "bell" -> {
+            ln(5.2f, 14.6f, 14.8f, 14.6f)
+            ln(5.9f, 14.6f, 5.9f, 9.4f)
+            ln(14.1f, 14.6f, 14.1f, 9.4f)
+            ln(5.9f, 9.4f, 10f, 4.6f)
+            ln(14.1f, 9.4f, 10f, 4.6f)
+            dot(10f, 16.6f, 1f)
+        }
+        "plug" -> {
+            rr(6.6f, 8.6f, 6.8f, 5.6f, 1.4f)
+            ln(8.4f, 8.6f, 8.4f, 4.6f)
+            ln(11.6f, 8.6f, 11.6f, 4.6f)
+            ln(10f, 14.2f, 10f, 17.2f)
         }
         else -> ring(10f, 10f, 6f)
     }

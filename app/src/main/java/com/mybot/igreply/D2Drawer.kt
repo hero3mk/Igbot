@@ -29,25 +29,26 @@ import androidx.compose.ui.unit.sp
 
 /** The drawer rows, in screen order. */
 val NAV_ITEMS = listOf(
-    Triple("📋", "القواعد", "Rules"),
-    Triple("🎮", "الألعاب", "Games"),
-    Triple("🔁", "استبدال الردود", "Answer Replacements"),
-    Triple("🧪", "اختبار القواعد", "Test Your Rules"),
-    Triple("🕘", "سجل الردود", "Reply History"),
-    Triple("📊", "الإحصائيات", "Statistics"),
-    Triple("⚙️", "الإعدادات", "Settings"),
-    Triple("🤖", "الأتمتة", "Automation"),
-    Triple("🧠", "الذكاء الاصطناعي", "AI Integrations"),
-    Triple("💾", "النسخ الاحتياطي والاستيراد", "Backup & Import"),
-    Triple("💬", "تجربة الألعاب", "Play-test"),
-    Triple("🏆", "المتصدرين", "Leaderboard"),
-    Triple("🏠", "الرئيسية", "Home"),
-    Triple("ℹ️", "عن التطبيق", "About"),
-    Triple("🎨", "المظهر والثيمات", "Appearance & themes"),
-    Triple("✍️", "محتواي", "My content"),
-    Triple("🩺", "التشخيص", "Diagnostics"),
-    Triple("🔋", "فحص الإشعارات", "Notification checkup"),
-    Triple("🔌", "الربط المباشر", "Direct bridge")
+    Triple("clipboard", "القواعد", "Rules"),
+    Triple("pad", "الألعاب", "Games"),
+    Triple("swap", "استبدال الردود", "Answer Replacements"),
+    Triple("flask", "اختبار القواعد", "Test Your Rules"),
+    Triple("clock", "سجل الردود", "Reply History"),
+    Triple("bars", "الإحصائيات", "Statistics"),
+    Triple("sliders", "الإعدادات", "Settings"),
+    Triple("bolt", "الأتمتة", "Automation"),
+    Triple("chip", "الذكاء الاصطناعي", "AI Integrations"),
+    Triple("archive", "النسخ الاحتياطي والاستيراد", "Backup & Import"),
+    Triple("bubble", "تجربة الألعاب", "Play-test"),
+    Triple("crown", "المتصدرين", "Leaderboard"),
+    Triple("home", "الرئيسية", "Home"),
+    Triple("info", "عن التطبيق", "About"),
+    Triple("palette", "المظهر والثيمات", "Appearance & themes"),
+    Triple("pen", "محتواي", "My content"),
+    Triple("pulse", "التشخيص", "Diagnostics"),
+    Triple("bell", "فحص الإشعارات", "Notification checkup"),
+    Triple("plug", "الربط المباشر", "Direct bridge")
+)
 )
 
 /**
@@ -142,7 +143,7 @@ fun D2DrawerSheet(
                             .padding(horizontal = 12.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(it.first, fontSize = 14.sp)
+                        D2Icon(it.first, if (on) D2.CY else D2.INK2, 16.dp, 1.4.dp)
                         Spacer(Modifier.width(10.dp))
                         Text(
                             if (lang == "ar") it.second else it.third,

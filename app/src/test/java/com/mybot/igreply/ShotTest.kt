@@ -128,13 +128,13 @@ class ShotTest {
     }
 
     /** The drawer open over a real screen, so the translucency is judged against what shows through. */
-    private fun drawerOver(name: String, fallback: Boolean) {
+    private fun drawerOver(name: String, fallback: Boolean, lang: String = "ar") {
         val c = ctx()
-        Loc.pick(c, "ar")
+        Loc.pick(c, lang)
         render(name) {
             CompositionLocalProvider(
-                LocalLang provides "ar",
-                LocalLayoutDirection provides LayoutDirection.Rtl
+                LocalLang provides lang,
+                LocalLayoutDirection provides if (lang == "ar") LayoutDirection.Rtl else LayoutDirection.Ltr
             ) {
                 ReplixTheme {
                     if (fallback) {
@@ -142,22 +142,22 @@ class ShotTest {
                         ModalNavigationDrawer(
                             drawerState = rememberDrawerState(DrawerValue.Open),
                             scrimColor = Color.Black.copy(alpha = 0.6f),
-                            drawerContent = { D2DrawerSheet("ar", appVersion(c), NAV_ITEMS, 6, false, 0.97f) { } }
+                            drawerContent = { D2DrawerSheet(lang, appVersion(c), NAV_ITEMS, 6, false, 0.97f) { } }
                         ) {
                             Box(Modifier.fillMaxSize()) {
                                 D2Backdrop()
                                 Column(Modifier.fillMaxSize()) {
-                                    D2TopBar("الإعدادات") { }
+                                    D2TopBar(if (lang == "ar") "الإعدادات" else "Settings") { }
                                     Box(Modifier.weight(1f).fillMaxWidth()) { SettingsScreen(c) { _ -> } }
                                 }
                             }
                         }
                     } else {
-                        D2DrawerHost(rememberDrawerState(DrawerValue.Open), "ar", appVersion(c), NAV_ITEMS, 6, false, { }) {
+                        D2DrawerHost(rememberDrawerState(DrawerValue.Open), lang, appVersion(c), NAV_ITEMS, 6, false, { }) {
                             Box(Modifier.fillMaxSize()) {
                                 D2Backdrop()
                                 Column(Modifier.fillMaxSize()) {
-                                    D2TopBar("الإعدادات") { }
+                                    D2TopBar(if (lang == "ar") "الإعدادات" else "Settings") { }
                                     Box(Modifier.weight(1f).fillMaxWidth()) { SettingsScreen(c) { _ -> } }
                                 }
                             }
@@ -173,6 +173,9 @@ class ShotTest {
 
     @Test
     fun drawerNoBlur() = drawerOver("drawer-noblur.png", true)
+
+    @Test
+    fun drawerEnglish() = drawerOver("drawer-en.png", false, "en")
 
     /** Does this harness draw RenderEffect blur at all? Two copies of the same words, one blurred. */
     @Test

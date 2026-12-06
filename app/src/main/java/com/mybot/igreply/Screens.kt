@@ -467,7 +467,7 @@ private fun GameSection(c: Context, title: String, rows: List<GameRow>) {
                 Modifier.fillMaxWidth().height(Geo.GAME_H).clickable { copyCmd(c, short) },
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                D2GameGlyph(r.kind, D2.INK2, 20.dp, 1.5.dp)
+                D2Icon(r.kind, D2.INK2, 20.dp, 1.5.dp)
                 Spacer(Modifier.width(12.dp))
                 Text(
                     tr(r.ar, r.en), Modifier.weight(1f), fontSize = 13.sp, color = D2.INK,
