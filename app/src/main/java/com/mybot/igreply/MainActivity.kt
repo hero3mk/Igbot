@@ -97,16 +97,10 @@ fun ReplixApp(c: Context, tick: Int) {
         LocalLayoutDirection provides (if (Loc.isRtl(lang)) LayoutDirection.Rtl else LayoutDirection.Ltr)
     ) {
         ReplixTheme {
-            ModalNavigationDrawer(
-                drawerState = drawer,
-                scrimColor = Color.Black.copy(alpha = 0.28f),
-                drawerContent = {
-                    D2DrawerSheet(lang, appVersion(c), items, screen, anim) { pick ->
-                        screen = pick
-                        scope.launch { drawer.close() }
-                    }
-                }
-            ) {
+            D2DrawerHost(drawer, lang, appVersion(c), items, screen, anim, { pick ->
+                screen = pick
+                scope.launch { drawer.close() }
+            }) {
                 Box(Modifier.fillMaxSize()) {
                     D2Backdrop()
                     Column(Modifier.fillMaxSize()) {

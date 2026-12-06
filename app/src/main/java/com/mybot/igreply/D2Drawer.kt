@@ -1,5 +1,6 @@
 package com.mybot.igreply
 
+import android.os.Build
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -9,12 +10,17 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DrawerState
+import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -45,9 +51,38 @@ val NAV_ITEMS = listOf(
 )
 
 /**
- * The panel is translucent on purpose: the screen behind it stays readable, so opening the drawer
- * never feels like leaving the app. The scrim is light for the same reason, and the panel edge is a
- * hairline instead of a shadow.
+ * The drawer over the live screen. The screen behind is blurred, so it still shows through the
+ * panel as light and shape without two sets of words fighting. Blur needs Android 12; on anything
+ * older the panel turns nearly solid instead of leaving text legible underneath.
+ */
+@Composable
+fun D2DrawerHost(
+    drawerState: DrawerState,
+    lang: String,
+    version: String,
+    items: List<Triple<String, String, String>>,
+    screen: Int,
+    anim: Boolean,
+    onPick: (Int) -> Unit,
+    content: @Composable () -> Unit
+) {
+    val frosted = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val open = drawerState.isOpen || (drawerState.isAnimationRunning && drawerState.targetValue == DrawerValue.Open)
+    ModalNavigationDrawer(
+        drawerState = drawerState,
+        scrimColor = Color.Black.copy(alpha = if (frosted) 0.34f else 0.6f),
+        drawerContent = {
+            D2DrawerSheet(lang, version, items, screen, anim, if (frosted) 0.74f else 0.96f, onPick)
+        }
+    ) {
+        Box(if (frosted && open) Modifier.blur(22.dp, BlurredEdgeTreatment.Unbounded) else Modifier) {
+            content()
+        }
+    }
+}
+
+/**
+ * The panel itself: translucent on purpose, a hairline edge instead of a shadow.
  */
 @Composable
 fun D2DrawerSheet(

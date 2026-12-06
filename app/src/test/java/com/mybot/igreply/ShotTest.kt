@@ -120,7 +120,7 @@ class ShotTest {
     }
 
     /** The drawer open over a real screen, so the translucency is judged against what shows through. */
-    private fun drawerOver(name: String, alpha: Float) {
+    private fun drawerOver(name: String, fallback: Boolean) {
         val c = ctx()
         Loc.pick(c, "ar")
         render(name) {
@@ -129,16 +129,29 @@ class ShotTest {
                 LocalLayoutDirection provides LayoutDirection.Rtl
             ) {
                 ReplixTheme {
-                    ModalNavigationDrawer(
-                        drawerState = rememberDrawerState(DrawerValue.Open),
-                        scrimColor = Color.Black.copy(alpha = 0.5f),
-                        drawerContent = { D2DrawerSheet("ar", appVersion(c), NAV_ITEMS, 6, false, alpha) { } }
-                    ) {
-                        Box(Modifier.fillMaxSize()) {
-                            D2Backdrop()
-                            Column(Modifier.fillMaxSize()) {
-                                D2TopBar("الإعدادات") { }
-                                Box(Modifier.weight(1f).fillMaxWidth()) { SettingsScreen(c) { _ -> } }
+                    if (fallback) {
+                        // what an Android 11 phone gets: no blur, so the panel has to carry it alone
+                        ModalNavigationDrawer(
+                            drawerState = rememberDrawerState(DrawerValue.Open),
+                            scrimColor = Color.Black.copy(alpha = 0.6f),
+                            drawerContent = { D2DrawerSheet("ar", appVersion(c), NAV_ITEMS, 6, false, 0.96f) { } }
+                        ) {
+                            Box(Modifier.fillMaxSize()) {
+                                D2Backdrop()
+                                Column(Modifier.fillMaxSize()) {
+                                    D2TopBar("الإعدادات") { }
+                                    Box(Modifier.weight(1f).fillMaxWidth()) { SettingsScreen(c) { _ -> } }
+                                }
+                            }
+                        }
+                    } else {
+                        D2DrawerHost(rememberDrawerState(DrawerValue.Open), "ar", appVersion(c), NAV_ITEMS, 6, false, { }) {
+                            Box(Modifier.fillMaxSize()) {
+                                D2Backdrop()
+                                Column(Modifier.fillMaxSize()) {
+                                    D2TopBar("الإعدادات") { }
+                                    Box(Modifier.weight(1f).fillMaxWidth()) { SettingsScreen(c) { _ -> } }
+                                }
                             }
                         }
                     }
@@ -148,41 +161,10 @@ class ShotTest {
     }
 
     @Test
-    fun drawerAlphaLow() = drawerOver("drawer-a78.png", 0.78f)
+    fun drawerArabic() = drawerOver("drawer-ar.png", false)
 
     @Test
-    fun drawerAlphaMid() = drawerOver("drawer-a86.png", 0.86f)
-
-    @Test
-    fun drawerAlphaHigh() = drawerOver("drawer-a93.png", 0.93f)
-
-    @Test
-    fun drawerArabic() {
-        val c = ctx()
-        Loc.pick(c, "ar")
-        render("drawer-ar.png") {
-            CompositionLocalProvider(
-                LocalLang provides "ar",
-                LocalLayoutDirection provides LayoutDirection.Rtl
-            ) {
-                ReplixTheme {
-                    ModalNavigationDrawer(
-                        drawerState = rememberDrawerState(DrawerValue.Open),
-                        scrimColor = Color.Black.copy(alpha = 0.28f),
-                        drawerContent = { D2DrawerSheet("ar", appVersion(c), NAV_ITEMS, 6, false) { } }
-                    ) {
-                        Box(Modifier.fillMaxSize()) {
-                            D2Backdrop()
-                            Column(Modifier.fillMaxSize()) {
-                                D2TopBar("الإعدادات") { }
-                                Box(Modifier.weight(1f).fillMaxWidth()) { SettingsScreen(c) { _ -> } }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
+    fun drawerNoBlur() = drawerOver("drawer-noblur.png", true)
 
     @Test
     fun gamesEnglish() {
@@ -192,7 +174,7 @@ class ShotTest {
     }
 
     @Test
-    @Config(qualifiers = "w411dp-h2400dp-xxhdpi")
+    @Config(qualifiers = "w411dp-h3000dp-xxhdpi")
     fun gamesAll() {
         val c = ctx()
         Loc.pick(c, "ar")
