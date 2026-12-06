@@ -132,7 +132,7 @@ fun ReplixApp(c: Context, tick: Int) {
                                 Box(Modifier.height(4.dp).width(4.dp).clip(RoundedCornerShape(50))
                                     .background(MaterialTheme.colorScheme.primary))
                             }
-                            Text("v2.8.1  ·  " + tr("رد تلقائي على إنستجرام", "Instagram auto-reply"),
+                            Text("v2.8.2  ·  " + tr("رد تلقائي على إنستجرام", "Instagram auto-reply"),
                                 fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(18.dp, 0.dp, 18.dp, 10.dp))
                             Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outline))
