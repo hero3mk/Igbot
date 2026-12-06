@@ -584,5 +584,7 @@
 "stop it": "l'arrêter",
 "say Ne'ma's name": "dire le nom de Ne'ma",
 "say your own name": "dire ton propre nom",
-"say nothing": "ne rien dire"
+"say nothing": "ne rien dire",
+"🌐 Reply language in this chat: %1\n\nTo change it: %2 or %3, or any language code the app has\n\nThis setting is per chat: every group and every direct chat picks its own.": "🌐 Langue des réponses dans ce chat : %1\n\nPour la changer : %2 ou %3, ou n'importe quel code de langue de l'app\n\nCe réglage vaut pour ce chat : chaque groupe et chaque discussion privée choisit le sien.",
+"I do not know that language. Try a code from the app's language list, like ar, en or ko.": "Je ne connais pas cette langue. Essaie un code de la liste des langues de l'app, comme ar, en ou ko."
 }

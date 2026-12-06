@@ -453,5 +453,7 @@
 "Virgo": "처녀자리",
 "Libra": "천칭자리",
 "Scorpio": "전갈자리",
-"Sagittarius": "사수자리"
+"Sagittarius": "사수자리",
+"🌐 Reply language in this chat: %1\n\nTo change it: %2 or %3, or any language code the app has\n\nThis setting is per chat: every group and every direct chat picks its own.": "🌐 이 채팅의 답장 언어: %1\n\n바꾸려면: %2 또는 %3, 또는 앱에 있는 아무 언어 코드\n\n이 설정은 이 채팅만: 그룹과 개인 채팅이 각자 고릅니다.",
+"I do not know that language. Try a code from the app's language list, like ar, en or ko.": "그 언어는 모릅니다. 앱의 언어 목록에 있는 코드를 써보세요. 예: ar, en, ko."
 }

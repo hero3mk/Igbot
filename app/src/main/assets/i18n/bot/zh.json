@@ -453,5 +453,7 @@
 "Virgo": "处女座",
 "Libra": "天秤座",
 "Scorpio": "天蝎座",
-"Sagittarius": "射手座"
+"Sagittarius": "射手座",
+"🌐 Reply language in this chat: %1\n\nTo change it: %2 or %3, or any language code the app has\n\nThis setting is per chat: every group and every direct chat picks its own.": "🌐 这个聊天的回复语言：%1\n\n要更改：%2 或 %3，或应用里的任何语言代码\n\n这个设置只对这个聊天有效：每个群和每个私聊各自选择。",
+"I do not know that language. Try a code from the app's language list, like ar, en or ko.": "我不认识这个语言。试试应用语言列表里的代码，例如 ar、en 或 ko。"
 }

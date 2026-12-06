@@ -453,5 +453,7 @@
 "Virgo": "Vergine",
 "Libra": "Bilancia",
 "Scorpio": "Scorpione",
-"Sagittarius": "Sagittario"
+"Sagittarius": "Sagittario",
+"🌐 Reply language in this chat: %1\n\nTo change it: %2 or %3, or any language code the app has\n\nThis setting is per chat: every group and every direct chat picks its own.": "🌐 Lingua delle risposte in questa chat: %1\n\nPer cambiarla: %2 o %3, o qualsiasi codice di lingua dell'app\n\nQuesta impostazione vale per questa chat: ogni gruppo e ogni chat privata sceglie la sua.",
+"I do not know that language. Try a code from the app's language list, like ar, en or ko.": "Non conosco quella lingua. Prova un codice dalla lista delle lingue dell'app, come ar, en o ko."
 }

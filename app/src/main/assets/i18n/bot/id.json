@@ -453,5 +453,7 @@
 "Virgo": "Virgo",
 "Libra": "Libra",
 "Scorpio": "Scorpio",
-"Sagittarius": "Sagittarius"
+"Sagittarius": "Sagittarius",
+"🌐 Reply language in this chat: %1\n\nTo change it: %2 or %3, or any language code the app has\n\nThis setting is per chat: every group and every direct chat picks its own.": "🌐 Bahasa balasan di chat ini: %1\n\nUntuk mengganti: %2 atau %3, atau kode bahasa apa pun yang ada di aplikasi\n\nPengaturan ini untuk chat ini: tiap grup dan tiap chat pribadi memilih sendiri.",
+"I do not know that language. Try a code from the app's language list, like ar, en or ko.": "Aku tidak kenal bahasa itu. Coba kode dari daftar bahasa aplikasi, seperti ar, en, atau ko."
 }

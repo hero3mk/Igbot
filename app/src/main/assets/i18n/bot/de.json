@@ -453,5 +453,7 @@
 "Virgo": "Jungfrau",
 "Libra": "Waage",
 "Scorpio": "Skorpion",
-"Sagittarius": "Schütze"
+"Sagittarius": "Schütze",
+"🌐 Reply language in this chat: %1\n\nTo change it: %2 or %3, or any language code the app has\n\nThis setting is per chat: every group and every direct chat picks its own.": "🌐 Antwortsprache in diesem Chat: %1\n\nZum Ändern: %2 oder %3, oder ein beliebiger Sprachcode der App\n\nDiese Einstellung gilt für diesen Chat: jede Gruppe und jeder Privatchat wählt ihre eigene.",
+"I do not know that language. Try a code from the app's language list, like ar, en or ko.": "Diese Sprache kenne ich nicht. Nimm einen Code aus der Sprachliste der App, zum Beispiel ar, en oder ko."
 }

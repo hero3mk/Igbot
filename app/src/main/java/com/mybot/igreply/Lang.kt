@@ -29,17 +29,23 @@ object Lang {
         val cmd = text.split(Regex("\\s+")).first().lowercase()
         if (!isCmd(cmd)) return null
         val arg = text.substringAfter(" ", "").trim().lowercase()
-        when (arg) {
-            "ar", "arabic", "عربي", "عربية" -> { Store.setS(c, "lang_" + conv.trim().lowercase(), "ar"); return "تمام، من هنا ورايح برد بالعربي في الشات ده. 🤍" }
-            "en", "english", "انجليزي", "إنجليزي" -> { Store.setS(c, "lang_" + conv.trim().lowercase(), "en"); return "Done. I will answer in English in this chat from now on." }
+        if (arg.isNotEmpty()) {
+            val pick = when (arg) {
+                "عربي", "عربية", "arabic" -> "ar"
+                "انجليزي", "إنجليزي", "english" -> "en"
+                else -> Loc.ALL.firstOrNull {
+                    it.code == arg || it.name.lowercase() == arg || it.native.lowercase() == arg
+                }?.code
+            } ?: return BotLoc.t(c,
+                "مش عارف اللغة دي. جرّب كود من قايمة اللغات في التطبيق، زي ar أو en أو ko.",
+                "I do not know that language. Try a code from the app's language list, like ar, en or ko.")
+            Store.setS(c, "lang_" + conv.trim().lowercase(), pick)
         }
         val cur = code(c)
-        return t(c,
-            "🌐 لغة الرد في الشات ده: " + (if (cur == "ar") "عربي" else "إنجليزي") + "\n\n" +
-                "تغييرها:\n" + cmd("!l ar") + "  عربي\n" + cmd("!l en") + "  إنجليزي\n\n" +
-                "الإعداد ده للشات ده بس، وكل جروب أو خاص بيختار لنفسه.",
-            "🌐 Reply language in this chat: " + (if (cur == "ar") "Arabic" else "English") + "\n\n" +
-                "To change it:\n" + cmd("!l ar") + "  Arabic\n" + cmd("!l en") + "  English\n\n" +
-                "This setting is per chat: every group and every direct chat picks its own.")
+        val name = Loc.ALL.firstOrNull { it.code == cur }?.native ?: cur
+        return BotLoc.f(c,
+            "🌐 لغة الرد في الشات ده: %1\n\nتغييرها: %2 أو %3، أو أي كود لغة موجود في التطبيق\n\nالإعداد ده للشات ده بس، وكل جروب أو خاص بيختار لنفسه.",
+            "🌐 Reply language in this chat: %1\n\nTo change it: %2 or %3, or any language code the app has\n\nThis setting is per chat: every group and every direct chat picks its own.",
+            name, cmd("!l ar"), cmd("!l en"))
     }
 }

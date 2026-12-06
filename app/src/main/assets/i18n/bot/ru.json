@@ -453,5 +453,7 @@
 "Virgo": "Дева",
 "Libra": "Весы",
 "Scorpio": "Скорпион",
-"Sagittarius": "Стрелец"
+"Sagittarius": "Стрелец",
+"🌐 Reply language in this chat: %1\n\nTo change it: %2 or %3, or any language code the app has\n\nThis setting is per chat: every group and every direct chat picks its own.": "🌐 Язык ответов в этом чате: %1\n\nЧтобы изменить: %2 или %3, или любой код языка из приложения\n\nЭта настройка только для этого чата: каждая группа и каждый личный чат выбирает свой.",
+"I do not know that language. Try a code from the app's language list, like ar, en or ko.": "Я не знаю такой язык. Возьми код из списка языков приложения, например ar, en или ko."
 }

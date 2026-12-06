@@ -32,7 +32,7 @@ android {
         applicationId = "com.mybot.igreply"
         minSdk = 24
         targetSdk = 34
-        versionCode = 34
+        versionCode = 35
         versionName = "2.8.10"
     }
     signingConfigs {

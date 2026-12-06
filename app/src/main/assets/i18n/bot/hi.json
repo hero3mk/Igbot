@@ -453,5 +453,7 @@
 "Virgo": "कन्या",
 "Libra": "तुला",
 "Scorpio": "वृश्चिक",
-"Sagittarius": "धनु"
+"Sagittarius": "धनु",
+"🌐 Reply language in this chat: %1\n\nTo change it: %2 or %3, or any language code the app has\n\nThis setting is per chat: every group and every direct chat picks its own.": "🌐 इस चैट में जवाब की भाषा: %1\n\nबदलने के लिए: %2 या %3, या ऐप की सूची का कोई भी भाषा कोड\n\nयह सेटिंग इस चैट के लिए है: हर ग्रुप और हर निजी चैट अपनी चुनता है।",
+"I do not know that language. Try a code from the app's language list, like ar, en or ko.": "यह भाषा मुझे नहीं पता। ऐप की भाषा सूची से कोई कोड आज़माओ, जैसे ar, en या ko।"
 }

@@ -453,5 +453,7 @@
 "Virgo": "Başak",
 "Libra": "Terazi",
 "Scorpio": "Akrep",
-"Sagittarius": "Yay"
+"Sagittarius": "Yay",
+"🌐 Reply language in this chat: %1\n\nTo change it: %2 or %3, or any language code the app has\n\nThis setting is per chat: every group and every direct chat picks its own.": "🌐 Bu sohbette yanıt dili: %1\n\nDeğiştirmek için: %2 veya %3, ya da uygulamadaki herhangi bir dil kodu\n\nBu ayar bu sohbet için: her grup ve her özel sohbet kendininkini seçer.",
+"I do not know that language. Try a code from the app's language list, like ar, en or ko.": "Bu dili bilmiyorum. Uygulamanın dil listesinden bir kod dene, örneğin ar, en veya ko."
 }
