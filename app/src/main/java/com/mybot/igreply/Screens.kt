@@ -443,7 +443,8 @@ fun AboutScreen() {
                         D2Icon(kind, D2.INK2, 18.dp, 1.5.dp)
                         Spacer(Modifier.width(12.dp))
                         Text(name, Modifier.weight(1f), fontSize = 13.sp, color = D2.INK)
-                        Text(handle, fontSize = 13.sp, color = D2.MUT)
+                        // a handle is Latin inside an Arabic row: isolate it or the @ jumps ends
+                        Text(cmd(handle), fontSize = 13.sp, color = D2.MUT)
                     }
                 }
             }
