@@ -70,9 +70,9 @@ fun D2DrawerHost(
     val open = drawerState.isOpen || (drawerState.isAnimationRunning && drawerState.targetValue == DrawerValue.Open)
     ModalNavigationDrawer(
         drawerState = drawerState,
-        scrimColor = Color.Black.copy(alpha = if (frosted) 0.34f else 0.6f),
+        scrimColor = Color.Black.copy(alpha = if (frosted) 0.45f else 0.6f),
         drawerContent = {
-            D2DrawerSheet(lang, version, items, screen, anim, if (frosted) 0.74f else 0.96f, onPick)
+            D2DrawerSheet(lang, version, items, screen, anim, if (frosted) 0.90f else 0.96f, onPick)
         }
     ) {
         Box(if (frosted && open) Modifier.blur(22.dp, BlurredEdgeTreatment.Unbounded) else Modifier) {

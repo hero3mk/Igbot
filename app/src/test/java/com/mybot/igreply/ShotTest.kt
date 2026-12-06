@@ -10,6 +10,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.rememberDrawerState
@@ -17,6 +21,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -165,6 +171,27 @@ class ShotTest {
 
     @Test
     fun drawerNoBlur() = drawerOver("drawer-noblur.png", true)
+
+    /** Does this harness draw RenderEffect blur at all? Two copies of the same words, one blurred. */
+    @Test
+    fun blurProbe() {
+        render("blur-probe.png") {
+            ReplixTheme {
+                Column(Modifier.fillMaxSize().padding(24.dp)) {
+                    Text("Replix 2.8.7 sharp", fontSize = 28.sp, color = Color.White)
+                    Spacer(Modifier.height(24.dp))
+                    Text(
+                        "Replix 2.8.7 blurred",
+                        fontSize = 28.sp,
+                        color = Color.White,
+                        modifier = Modifier.blur(10.dp, BlurredEdgeTreatment.Unbounded)
+                    )
+                    Spacer(Modifier.height(24.dp))
+                    Text("Replix 2.8.7 sharp", fontSize = 28.sp, color = Color.White)
+                }
+            }
+        }
+    }
 
     @Test
     fun gamesEnglish() {
