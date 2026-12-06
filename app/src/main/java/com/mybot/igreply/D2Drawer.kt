@@ -142,7 +142,7 @@ fun D2DrawerSheet(
                             .padding(horizontal = 12.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        D2Icon(it.first, if (on) D2.CY else D2.INK2, 16.dp, 1.4.dp)
+                        D2Icon(it.first, if (on) D2.CY else D2.INK2, 17.dp, 1.5.dp)
                         Spacer(Modifier.width(10.dp))
                         Text(
                             if (lang == "ar") it.second else it.third,
