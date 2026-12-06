@@ -132,7 +132,7 @@ fun ReplixApp(c: Context, tick: Int) {
                                 Box(Modifier.height(4.dp).width(4.dp).clip(RoundedCornerShape(50))
                                     .background(MaterialTheme.colorScheme.primary))
                             }
-                            Text("v2.8.3  ·  " + tr("رد تلقائي على إنستجرام", "Instagram auto-reply"),
+                            Text("v" + appVersion(c) + "  ·  " + tr("رد تلقائي على إنستجرام", "Instagram auto-reply"),
                                 fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(18.dp, 0.dp, 18.dp, 10.dp))
                             Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outline))
@@ -175,11 +175,13 @@ fun ReplixApp(c: Context, tick: Int) {
                     }
                 }
             ) {
-                Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-                    TopBar(title, d2, { scope.launch { drawer.open() } }) {
-                        Ui.masterOn = it; Store.setB(c, "enabled", it)
-                    }
+                Box(Modifier.fillMaxSize()) {
+                    D2Backdrop()
+                    Column(Modifier.fillMaxSize()) {
+                    D2TopBar(title) { scope.launch { drawer.open() } }
                     Box(Modifier.weight(1f).fillMaxWidth()) {
+                        // snow sits behind the content, small enough to read as dust
+                        if (Ui.winter) SnowOverlay()
                         AnimatedContent(
                             targetState = screen,
                             transitionSpec = {
@@ -211,9 +213,11 @@ fun ReplixApp(c: Context, tick: Int) {
                                 else -> AboutScreen()
                             }
                         }
-                        if (Ui.winter) SnowOverlay()
                     }
-                    BottomBar(screen, anim, { screen = it }) { scope.launch { drawer.open() } }
+                    }
+                    Box(Modifier.align(Alignment.BottomCenter)) {
+                        D2NavBar(screen, { screen = it }) { scope.launch { drawer.open() } }
+                    }
                 }
             }
         }

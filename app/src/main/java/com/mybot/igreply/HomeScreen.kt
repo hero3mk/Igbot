@@ -7,19 +7,47 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
-import kotlinx.coroutines.delay
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import java.util.Calendar
 
-/** Start screen: status, today's numbers, setup checklist and a tip. [go] switches to another screen by index. */
+/**
+ * Start screen, drawn to the D2 stills: the status card, the three numbers, the checklist,
+ * the last-notification line, the leaderboard, then the quieter blocks below the fold.
+ */
 @Composable
 fun HomeScreen(c: Context, tick: Int, go: (Int) -> Unit) {
     val access = remember(tick) { hasAccess(c) }
@@ -48,106 +76,249 @@ fun HomeScreen(c: Context, tick: Int, go: (Int) -> Unit) {
     )
     val dayIdx = Calendar.getInstance().get(Calendar.DAY_OF_YEAR)
     val tip = tr(tipsAr[dayIdx % tipsAr.size], tipsEn[dayIdx % tipsEn.size])
+    val done = listOf(access, rules.isNotEmpty(), Ui.masterOn, players.isNotEmpty()).count { it }
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+            .padding(start = Geo.M, end = Geo.M, top = 14.dp, bottom = 96.dp)
+    ) {
+        Column(Modifier.fillMaxWidth()) {
             FadeIn(0) {
-            AppCard(borderColor = if (access && Ui.masterOn) OkGreen else ErrRed) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(if (access && Ui.masterOn) tr("البوت شغال ✅", "Bot is running ✅")
-                        else tr("البوت مش شغال ⚠️", "Bot is not running ⚠️"), fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                        Hint(when {
-                            !access -> tr("لازم تدّي Replix صلاحية قراءة الإشعارات.", "Replix needs notification access.")
-                            !Ui.masterOn -> tr("الزرار الرئيسي مقفول.", "The master switch is off.")
-                            else -> tr("بيرد على إشعارات إنستجرام.", "Replying to Instagram notifications.")
-                        })
-                    }
-                    Switch(Ui.masterOn, { Ui.masterOn = it; Store.setB(c, "enabled", it) })
-                }
-                if (!access) {
-                    Button({
-                        c.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                    }) { Text(tr("فتح إعدادات الإشعارات", "Open notification settings")) }
-                }
-            }
+                Hero(
+                    running = access && Ui.masterOn,
+                    title = if (access && Ui.masterOn) tr("البوت شغال", "Bot is running")
+                    else tr("البوت متوقف", "Bot is paused"),
+                    sub = when {
+                        !access -> tr("محتاج صلاحية الإشعارات.", "Replix needs notification access.")
+                        !Ui.masterOn -> tr("الزرار الرئيسي مقفول.", "The master switch is off.")
+                        else -> tr("يرد على إشعارات إنستجرام.", "Replying to Instagram notifications.")
+                    },
+                    on = Ui.masterOn,
+                    onToggle = { Ui.masterOn = it; Store.setB(c, "enabled", it) }
+                )
             }
         }
-        item {
+        if (!access) {
+            Column(Modifier.fillMaxWidth()) {
+                Spacer(Modifier.height(12.dp))
+                Box(
+                    Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(14.dp))
+                        .background(D2.MAG)
+                        .clickable {
+                            c.startActivity(
+                                Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            )
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        tr("فتح إعدادات الإشعارات", "Open notification settings"),
+                        color = Color(0xFF1A0710), fontSize = 13.sp, fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
+        Column(Modifier.fillMaxWidth()) {
+            Spacer(Modifier.height(26.dp))
             FadeIn(90) {
-            AppCard {
-                Title(tr("النهارده", "Today"))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    Stat(recvToday.toString(), tr("رسائل", "Messages"))
-                    Stat(okToday.toString(), tr("ردود", "Replies"))
-                    Stat("$activeRules/${rules.size}", tr("قواعد شغالة", "Active rules"))
-                }
-            }
+                D2Stats(
+                    listOf(
+                        recvToday.toString() to tr("رسائل", "Messages"),
+                        okToday.toString() to tr("ردود", "Replies"),
+                        "$activeRules/${rules.size}" to tr("قواعد شغالة", "Active rules")
+                    )
+                )
             }
         }
-        item {
+        Column(Modifier.fillMaxWidth()) {
+            Spacer(Modifier.height(28.dp))
             FadeIn(135) {
-            AppCard(borderColor = if (lastNotif > 0L && !replyable) ErrRed else MaterialTheme.colorScheme.outline) {
-                Title(tr("آخر إشعار من إنستجرام", "Last Instagram notification"))
-                if (lastNotif == 0L) {
-                    Hint(tr("لسه مفيش إشعارات. ابعت رسالة للبوت على إنستجرام الأول.", "No notifications yet. Message the bot on Instagram first."))
-                } else {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                        Stat(if (lastGroup) tr("جروب", "group") else tr("خاص", "direct"), tr("نوع المحادثة", "Chat type"))
-                        Stat(if (replyable) "✅" else "❌", tr("زر رد سريع", "Quick reply"))
-                        Stat(noAction.toString(), tr("من غير زر", "No button"))
-                    }
-                    Hint(tr("آخر إشعار: " + ago(lastNotif), "Last seen: " + ago(lastNotif)))
-                    if (!replyable) Hint(tr("لو الرقم «من غير زر» بيزيد والرد مش بيشتغل، يبقى إنستجرام هو اللي مش باعت زر رد سريع مع الإشعار. مفيش تطبيق يقدر يرد من غير الزر ده، وده حد من إنستجرام مش من Replix.", "If \"no button\" keeps growing while replies fail, Instagram is posting that notification without a quick-reply button. No app can answer without it: that is an Instagram limit, not Replix."))
+                D2SectionTitle(
+                    tr("ابدأ من هنا", "Quick start"),
+                    Loc.f("%1 من %2", "%1 of %2", done, 4)
+                )
+                D2CheckRow(access, tr("إعطاء صلاحية الإشعارات", "Grant notification access"))
+                D2CheckRow(rules.isNotEmpty(), tr("إضافة قاعدة رد واحدة على الأقل", "Add at least one reply rule"))
+                if (rules.isEmpty()) {
+                    Text(
+                        bidiFix(tr(
+                            "من غير قواعد، البوت لسه بيرد على الأوامر (!g و!h وخلافه) وسايب الكلام العادي.",
+                            "With no rules the bot still answers commands (!g, !h, ...) and stays quiet on normal talk."
+                        )),
+                        Modifier.padding(start = 30.dp, top = 4.dp, bottom = 6.dp),
+                        fontSize = 11.sp, color = D2.MUT
+                    )
                 }
-            }
-            }
-        }
-        item {
-            FadeIn(180) {
-            AppCard {
-                Title(tr("ابدأ من هنا", "Quick start"))
-                Check(access, tr("إعطاء صلاحية الإشعارات", "Grant notification access"))
-                Check(rules.isNotEmpty(), tr("إضافة قاعدة رد واحدة على الأقل", "Add at least one reply rule"))
-                if (rules.isEmpty()) Hint(bidiFix(tr(
-                    "من غير قواعد، البوت لسه بيرد على الأوامر (!g و!h وخلافه) وسايب الكلام العادي. القواعد للرد التلقائي بس.",
-                    "With no rules the bot still answers commands (!g, !h, ...) and stays quiet on normal talk. Rules are only for automatic replies.")))
-                Check(Ui.masterOn, tr("تشغيل الزرار الرئيسي", "Turn the master switch on"))
-                Check(players.isNotEmpty(), tr("جرّب لعبة (من تجربة الألعاب)", "Try a game (from Play-test)"))
+                D2CheckRow(Ui.masterOn, tr("تشغيل الزرار الرئيسي", "Turn the master switch on"))
+                D2CheckRow(players.isNotEmpty(), tr("جرّب لعبة (من تجربة الألعاب)", "Try a game (from Play-test)"), last = true)
+                Spacer(Modifier.height(14.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton({ go(0) }) { Text(tr("القواعد", "Rules")) }
-                    OutlinedButton({ go(1) }) { Text(tr("الألعاب", "Games")) }
-                    OutlinedButton({ go(10) }) { Text(tr("تجربة", "Play-test")) }
-                }
-            }
-            }
-        }
-        item {
-            FadeIn(270) {
-            AppCard {
-                Title(tr("المتصدرين 🏆", "Leaderboard 🏆"))
-                if (players.isEmpty()) Hint(bidiFix(tr("لسه مفيش نقاط. ابعت !g.", "No points yet. Send !g.")))
-                players.take(3).forEachIndexed { i, e ->
-                    Text(listOf("🥇", "🥈", "🥉")[i] + " " + Users.at(c, e.key) + " — ${e.value}")
-                }
-                OutlinedButton({ go(11) }) { Text(tr("كل الترتيب", "Full ranking")) }
-            }
-            }
-        }
-        item {
-            AppCard {
-                Title(tr("⏸ إيقاف مؤقت", "⏸ Snooze"))
-                val left = (Store.getS(c, "snoozeUntil", "0").toLongOrNull() ?: 0L) - System.currentTimeMillis()
-                if (left > 0) Text(Loc.f("البوت واقف دلوقتي. فاضل %1 دقيقة.", "Replies are paused. %1 minutes left.", (left / 60000) + 1))
-                else Hint(tr("اقفله شوية من غير ما تقفل التطبيق.", "Pause replies for a while without turning the app off."))
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Pill(tr("نص ساعة", "30 min"), false) { Store.setS(c, "snoozeUntil", (System.currentTimeMillis() + 30 * 60000L).toString()) }
-                    Pill(tr("ساعتين", "2 hours"), false) { Store.setS(c, "snoozeUntil", (System.currentTimeMillis() + 120 * 60000L).toString()) }
-                    Pill(tr("تشغيل", "Resume"), false) { Store.setS(c, "snoozeUntil", "0") }
+                    SmallButton(tr("القواعد", "Rules")) { go(0) }
+                    SmallButton(tr("الألعاب", "Games")) { go(1) }
+                    SmallButton(tr("تجربة", "Play-test")) { go(10) }
                 }
             }
         }
-        item { AppCard { Title(tr("💡 نصيحة", "💡 Tip")); Text(bidiFix(tip)) } }
+        Column(Modifier.fillMaxWidth()) {
+            Spacer(Modifier.height(24.dp))
+            FadeIn(180) {
+                Hair()
+                Spacer(Modifier.height(12.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    D2Glyph("bell", D2.MUT, 18.dp, 1.5.dp)
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        tr("آخر إشعار من إنستجرام", "Last Instagram notification"),
+                        Modifier.weight(1f), fontSize = 11.5.sp, color = D2.MUT, maxLines = 1
+                    )
+                    D2Chip(
+                        if (lastGroup) tr("جروب", "group") else tr("خاص", "direct"),
+                        tint = D2.INK, bg = Geo.SURF_IN
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                if (lastNotif == 0L) {
+                    Text(
+                        tr("لسه مفيش إشعارات. ابعت رسالة للبوت على إنستجرام الأول.",
+                            "No notifications yet. Message the bot on Instagram first."),
+                        fontSize = 11.5.sp, color = D2.MUT
+                    )
+                } else {
+                    Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        QuietStat(if (replyable) "✅" else "❌", tr("زر رد سريع", "Quick reply"))
+                        QuietStat(noAction.toString(), tr("من غير زر", "No button"))
+                        QuietStat(ago(lastNotif), tr("آخر مرة", "Last seen"))
+                    }
+                    if (!replyable) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            tr("لو «من غير زر» بيزيد والرد مش بيشتغل، يبقى إنستجرام هو اللي مش باعت زر رد سريع مع الإشعار. مفيش تطبيق يقدر يرد من غيره.",
+                                "If \"no button\" keeps growing while replies fail, Instagram is posting the notification without a quick-reply button. No app can answer without it."),
+                            fontSize = 11.sp, color = D2.MUT
+                        )
+                    }
+                }
+            }
+        }
+        Column(Modifier.fillMaxWidth()) {
+            Spacer(Modifier.height(22.dp))
+            FadeIn(225) {
+                D2SectionTitle(tr("المتصدرين", "Leaderboard"))
+                if (players.isEmpty()) {
+                    Text(
+                        bidiFix(tr("لسه مفيش نقاط. ابعت !g.", "No points yet. Send !g.")),
+                        Modifier.padding(vertical = 6.dp), fontSize = 12.sp, color = D2.MUT
+                    )
+                } else {
+                    players.take(3).forEachIndexed { i, e ->
+                        Row(
+                            Modifier.fillMaxWidth().height(38.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            D2Rank(i + 1)
+                            Spacer(Modifier.width(10.dp))
+                            Text(
+                                Users.at(c, e.key), Modifier.weight(1f),
+                                fontSize = 12.5.sp, color = D2.INK, maxLines = 1, fontFamily = Mono
+                            )
+                            Text("${e.value}", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = D2.INK2, fontFamily = Mono)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(Modifier.fillMaxWidth().clickable { go(11) }, verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        tr("الترتيب الكامل", "Full ranking"), Modifier.weight(1f),
+                        fontSize = 11.5.sp, color = D2.MUT
+                    )
+                    D2Glyph("chev", D2.MUT, 16.dp, 1.6.dp, flip = true)
+                }
+            }
+        }
+        Column(Modifier.fillMaxWidth()) {
+            Spacer(Modifier.height(22.dp))
+            val left = (Store.getS(c, "snoozeUntil", "0").toLongOrNull() ?: 0L) - System.currentTimeMillis()
+            D2SectionTitle(tr("إيقاف مؤقت", "Snooze"))
+            Text(
+                if (left > 0) Loc.f("الردود واقفة. فاضل %1 دقيقة.", "Replies are paused. %1 minutes left.", (left / 60000) + 1)
+                else tr("اقفله شوية من غير ما تقفل التطبيق.", "Pause replies for a while without turning the app off."),
+                fontSize = 12.sp, color = D2.MUT
+            )
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SmallButton(tr("نص ساعة", "30 min")) {
+                    Store.setS(c, "snoozeUntil", (System.currentTimeMillis() + 30 * 60000L).toString())
+                }
+                SmallButton(tr("ساعتين", "2 hours")) {
+                    Store.setS(c, "snoozeUntil", (System.currentTimeMillis() + 120 * 60000L).toString())
+                }
+                SmallButton(tr("تشغيل", "Resume")) { Store.setS(c, "snoozeUntil", "0") }
+            }
+        }
+        Column(Modifier.fillMaxWidth()) {
+            Spacer(Modifier.height(22.dp))
+            D2SectionTitle(tr("نصيحة", "Tip"))
+            Text(bidiFix(tip), fontSize = 12.sp, color = D2.INK2)
+        }
+        Column(Modifier.fillMaxWidth()) { D2Version(c) }
+    }
+}
+
+/** The status card: gradient, magenta glow, the switch on the far side of the reading direction. */
+@Composable
+private fun Hero(running: Boolean, title: String, sub: String, on: Boolean, onToggle: (Boolean) -> Unit) {
+    Box(
+        Modifier.fillMaxWidth().height(Geo.HERO_H)
+            .clip(RoundedCornerShape(Geo.HERO_R))
+            .background(Brush.verticalGradient(listOf(Color(0xFF2E1328), Color(0xFF120B16))))
+            .border(1.2.dp, D2.MAG.copy(alpha = 0.31f), RoundedCornerShape(Geo.HERO_R))
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            val c = Offset(size.width - 46.dp.toPx(), 18.dp.toPx())
+            val r = 84.dp.toPx()
+            drawCircle(
+                Brush.radialGradient(listOf(D2.MAG.copy(alpha = 0.18f), Color.Transparent), center = c, radius = r),
+                radius = r, center = c
+            )
+        }
+        Column(Modifier.align(Alignment.TopStart).padding(start = 16.dp, end = 96.dp, top = 14.dp)) {
+            Text(tr("الحالة", "Status"), fontSize = 10.sp, letterSpacing = 0.4.sp, color = D2.MUT)
+            Spacer(Modifier.height(3.dp))
+            Text(title, fontSize = 26.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold, color = D2.INK, maxLines = 1)
+            Spacer(Modifier.height(4.dp))
+            Text(sub, fontSize = 11.5.sp, color = D2.MUT, maxLines = 2)
+        }
+        Column(
+            Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            D2Toggle(on, onToggle)
+            Spacer(Modifier.height(4.dp))
+            Text(
+                if (on) tr("مفعّل", "On") else tr("متوقف", "Off"),
+                fontSize = 9.5.sp, fontWeight = FontWeight.Medium,
+                color = if (on) D2.LIME else D2.MUT
+            )
+        }
+    }
+}
+
+@Composable
+private fun SmallButton(label: String, onClick: () -> Unit) {
+    Box(
+        Modifier.clip(RoundedCornerShape(50)).background(Color.Transparent)
+            .border(1.dp, Geo.HAIR2, RoundedCornerShape(50))
+            .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 7.dp)
+    ) { Text(label, fontSize = 12.sp, color = D2.INK2) }
+}
+
+@Composable
+private fun QuietStat(value: String, label: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(value, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = D2.INK)
+        Spacer(Modifier.width(5.dp))
+        Text(label, fontSize = 10.5.sp, color = D2.MUT)
     }
 }
 
@@ -163,21 +334,8 @@ private fun ago(ms: Long): String {
 }
 
 @Composable
-private fun Stat(value: String, label: String) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        Hint(label)
-    }
-}
-
-@Composable
-private fun Check(done: Boolean, label: String) {
-    Text((if (done) "✅ " else "⬜ ") + label)
-}
-
-@Composable
 private fun FadeIn(delayMs: Int, content: @Composable () -> Unit) {
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { delay(delayMs.toLong()); shown = true }
-    AnimatedVisibility(shown, enter = fadeIn(tween(350)) + slideInVertically(tween(350)) { it / 6 }) { content() }
+    AnimatedVisibility(shown, enter = fadeIn(tween(320)) + slideInVertically(tween(320)) { it / 8 }) { content() }
 }

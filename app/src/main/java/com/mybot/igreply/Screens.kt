@@ -27,8 +27,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.sp
 import androidx.core.app.NotificationManagerCompat
 
-private val pad = PaddingValues(12.dp)
-private val gap = Arrangement.spacedBy(8.dp)
+private val pad = PaddingValues(start = Geo.M, end = Geo.M, top = 14.dp, bottom = 96.dp)
+private val gap = Arrangement.spacedBy(10.dp)
 
 fun hasAccess(c: Context) =
     NotificationManagerCompat.getEnabledListenerPackages(c).contains(c.packageName)
@@ -485,25 +485,24 @@ private data class GameRow(val icon: String, val ar: String, val en: String, val
 
 @Composable
 private fun GameSection(c: Context, title: String, rows: List<GameRow>) {
-    AppCard {
-        Text(title, fontWeight = FontWeight.SemiBold)
-        rows.forEach { r ->
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(r.icon, fontSize = 18.sp)
-                Column(Modifier.weight(1f).padding(start = 8.dp)) {
-                    Text(tr(r.ar, r.en), fontSize = 15.sp)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(cmd(Short.of(r.cmd)), fontSize = 13.sp, fontFamily = FontFamily.Monospace)
-                        if (Short.of(r.cmd) != r.cmd) {
-                            Text("  " + cmd(r.cmd), fontSize = 10.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                }
-                OutlinedButton({ copyCmd(c, Short.of(r.cmd)) }, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)) {
-                    Text(tr("نسخ", "Copy"), fontSize = 12.sp)
-                }
+    Column(Modifier.fillMaxWidth().padding(top = 16.dp)) {
+        Text(title, fontSize = 10.sp, letterSpacing = 1.sp, color = D2.MUT)
+        Spacer(Modifier.height(4.dp))
+        rows.forEachIndexed { i, r ->
+            val short = Short.of(r.cmd)
+            Row(
+                Modifier.fillMaxWidth().height(Geo.GAME_H).clickable { copyCmd(c, short) },
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(r.icon, fontSize = 17.sp)
+                Spacer(Modifier.width(12.dp))
+                Text(
+                    tr(r.ar, r.en), Modifier.weight(1f), fontSize = 13.sp, color = D2.INK,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis
+                )
+                D2Chip(short, tint = D2.CY, mono = true)
             }
+            if (i < rows.size - 1) Hair()
         }
     }
 }
@@ -565,13 +564,31 @@ fun GamesScreen(c: Context) {
         GameRow("📈", "إحصائياتي", "My stats", "!mystats"),
         GameRow("🎖", "الشارات", "Badges", "!badges")
     )
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = pad, verticalArrangement = gap) {
+    val total = solo.size + group.size + quick.size + tools.size + points.size
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = pad) {
         item {
-            AppCard {
-                Title(tr("🎮 الألعاب", "🎮 Games"))
-                Text(tr("الألعاب بتشتغل من رسائل إنستجرام. كل لعبة ليها نقاط ومستوى محفوظين على التليفون. دوس «نسخ» وابعت الأمر في الدايركت.",
-                    "Games run through Instagram DMs. Every game has points and a level stored on this phone. Tap Copy and paste the command in the chat."))
-                SwitchRow(tr("تشغيل الألعاب", "Enable games"), on) { on = it; Store.setB(c, "gamesOn", it) }
+            Column(Modifier.fillMaxWidth()) {
+                Text(tr("الألعاب", "Games"), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = D2.INK)
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    Loc.f("%1 لعبة", "%1 games", total),
+                    fontSize = 30.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold, color = D2.INK
+                )
+                Spacer(Modifier.height(12.dp))
+                Hair()
+                Spacer(Modifier.height(10.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(tr("تشغيل الألعاب", "Enable games"), Modifier.weight(1f), fontSize = 13.sp, color = D2.INK2)
+                    D2Toggle(on) { on = it; Store.setB(c, "gamesOn", it) }
+                }
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    tr("كل لعبة ليها نقاط ومستوى محفوظين على التليفون. دوس على الأمر عشان تنسخه وتبعته في الدايركت.",
+                        "Every game keeps its points and level on this phone. Tap a command to copy it into the chat."),
+                    fontSize = 11.sp, color = D2.MUT
+                )
+                Spacer(Modifier.height(10.dp))
+                Hair()
             }
         }
         item { GameSection(c, tr("👤 فردي · العب لوحدك", "👤 Solo · play alone"), solo) }

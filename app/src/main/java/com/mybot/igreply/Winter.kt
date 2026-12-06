@@ -14,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import kotlin.math.PI
 import kotlin.math.sin
 import kotlin.random.Random
@@ -24,9 +25,9 @@ private class Flake(val x: Float, val y: Float, val r: Float, val fall: Int, val
 @Composable
 fun SnowOverlay(modifier: Modifier = Modifier) {
     val flakes = remember {
-        List(45) {
-            Flake(Random.nextFloat(), Random.nextFloat(), 1.5f + Random.nextFloat() * 3.5f,
-                1 + Random.nextInt(3), 1 + Random.nextInt(3), Random.nextFloat(), 0.45f + Random.nextFloat() * 0.45f)
+        List(24) {
+            Flake(Random.nextFloat(), Random.nextFloat(), 0.7f + Random.nextFloat() * 0.9f,
+                1 + Random.nextInt(3), 1 + Random.nextInt(3), Random.nextFloat(), 0.08f + Random.nextFloat() * 0.14f)
         }
     }
     val transition = rememberInfiniteTransition(label = "snow")
@@ -36,11 +37,10 @@ fun SnowOverlay(modifier: Modifier = Modifier) {
         label = "snowT"
     )
     Canvas(modifier.fillMaxSize()) {
-        val d = density
         for (f in flakes) {
             val yy = (f.y + t * f.fall) % 1f
             val xx = f.x + 0.02f * sin(2.0 * PI * (t * f.sway + f.phase)).toFloat()
-            drawCircle(Color.White.copy(alpha = f.alpha), radius = f.r * d, center = Offset(xx * size.width, yy * size.height))
+            drawCircle(Color.White.copy(alpha = f.alpha), radius = f.r.dp.toPx(), center = Offset(xx * size.width, yy * size.height))
         }
     }
 }

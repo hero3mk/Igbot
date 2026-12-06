@@ -58,6 +58,19 @@ val ArabicSans = FontFamily(
     Font(R.font.noto_sans_arabic_bold, FontWeight.Bold)
 )
 
+/**
+ * Noto Sans, the Latin half of the same superfamily as the Arabic face. Bundled so English
+ * headings sit in the same voice as the stills instead of the phone's default sans.
+ */
+val LatinSans = FontFamily(
+    Font(R.font.noto_sans_regular, FontWeight.Normal),
+    Font(R.font.noto_sans_medium, FontWeight.Medium),
+    Font(R.font.noto_sans_bold, FontWeight.Bold)
+)
+
+/** Noto Sans Mono: the version line, the handles and the game commands. */
+val Mono = FontFamily(Font(R.font.noto_sans_mono_regular))
+
 /** A colour theme: one seed colour drives the whole app. */
 data class Palette(val ar: String, val en: String, val primary: Color, val secondary: Color, val accent: Color)
 
@@ -171,7 +184,7 @@ fun ReplixTheme(content: @Composable () -> Unit) {
     val s = Look.scales.getOrElse(Look.fontScale) { 1f }
     // the bundled Arabic face is for Arabic only: other scripts (Chinese, Japanese, Korean,
     // Hindi) must render through the phone's own fonts, which the Arabic face has no glyphs for
-    val fam = if (Loc.current == "ar") ArabicSans else FontFamily.Default
+    val fam = if (Loc.current == "ar") ArabicSans else LatinSans
     val type = Typography(
         bodyLarge = TextStyle(fontFamily = fam, fontSize = (14 * s).sp, lineHeight = (20 * s).sp),
         bodyMedium = TextStyle(fontFamily = fam, fontSize = (13 * s).sp, lineHeight = (19 * s).sp),

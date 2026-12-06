@@ -461,5 +461,16 @@
  "Notifications seen: %1 · last hour: %2": "Увидено уведомлений: %1 · за час: %2",
  "Counters with no text: %1 · arrived with no text: %2": "Счётчики без текста: %1 · пришло без текста: %2",
  "read %1 message(s)": "прочитано сообщений: %1",
- "Rules: %1": "Правил: %1"
+ "Rules: %1": "Правил: %1",
+ "Status": "Статус",
+ "On": "Вкл",
+ "Off": "Выкл",
+ "Tip": "Совет",
+ "Snooze": "Пауза",
+ "Leaderboard": "Рейтинг",
+ "Last seen": "Был",
+ "Bot is running": "Бот работает",
+ "Bot is paused": "Бот на паузе",
+ "%1 of %2": "%1 из %2",
+ "%1 games": "%1 игр"
 }

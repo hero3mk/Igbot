@@ -461,5 +461,16 @@
  "Notifications seen: %1 · last hour: %2": "見た通知: %1 · 直近1時間: %2",
  "Counters with no text: %1 · arrived with no text: %2": "本文なしの件数: %1 · 本文なしで到着: %2",
  "read %1 message(s)": "%1 件のメッセージを読み取り",
- "Rules: %1": "ルール: %1"
+ "Rules: %1": "ルール: %1",
+ "Status": "ステータス",
+ "On": "オン",
+ "Off": "オフ",
+ "Tip": "ヒント",
+ "Snooze": "一時停止",
+ "Leaderboard": "ランキング",
+ "Last seen": "最終",
+ "Bot is running": "ボット稼働中",
+ "Bot is paused": "ボット停止中",
+ "%1 of %2": "%2 中 %1",
+ "%1 games": "%1 ゲーム"
 }

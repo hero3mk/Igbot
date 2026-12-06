@@ -80,17 +80,23 @@ fun AppCard(
 ) {
     val look = LocalCardLook.current
     val d2 = isD2()
-    val edge = if (d2 && borderColor == MaterialTheme.colorScheme.outline) D2.LINE else borderColor
+    // the D2 look owns its own card: 18dp corners, the surface colour and a hairline,
+    // never a coloured outline (the stills have none, and a red edge reads as an alarm)
     Card(
         modifier.fillMaxWidth().animateContentSize(),
-        shape = RoundedCornerShape(look.radius.dp),
+        shape = RoundedCornerShape(if (d2) 18.dp else look.radius.dp),
         colors = CardDefaults.cardColors(
-            containerColor = if (look.filled) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface
+            containerColor = if (d2) D2.SURF
+            else if (look.filled) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = if (look.elevated && !d2) 6.dp else 0.dp),
-        border = if (look.border || d2) BorderStroke(1.dp, edge) else null
+        border = if (d2) BorderStroke(1.dp, Geo.HAIR) else if (look.border) BorderStroke(1.dp, borderColor) else null
     ) {
-        Column(Modifier.padding(if (d2) 16.dp else 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp), content = content)
+        Column(
+            Modifier.padding(if (d2) 16.dp else 14.dp),
+            verticalArrangement = Arrangement.spacedBy(if (d2) 8.dp else 6.dp),
+            content = content
+        )
     }
 }
 

@@ -461,5 +461,16 @@
  "Notifications seen: %1 · last hour: %2": "Notifiche viste: %1 · ultima ora: %2",
  "Counters with no text: %1 · arrived with no text: %2": "Contatori senza testo: %1 · arrivati senza testo: %2",
  "read %1 message(s)": "%1 messaggio/i letto/i",
- "Rules: %1": "Regole: %1"
+ "Rules: %1": "Regole: %1",
+ "Status": "Stato",
+ "On": "Attivo",
+ "Off": "Spento",
+ "Tip": "Consiglio",
+ "Snooze": "Pausa",
+ "Leaderboard": "Classifica",
+ "Last seen": "Visto",
+ "Bot is running": "Il bot è attivo",
+ "Bot is paused": "Bot in pausa",
+ "%1 of %2": "%1 di %2",
+ "%1 games": "%1 giochi"
 }

@@ -461,5 +461,16 @@
  "Notifications seen: %1 · last hour: %2": "दिखे नोटिफ़िकेशन: %1 · पिछला घंटा: %2",
  "Counters with no text: %1 · arrived with no text: %2": "बिना टेक्स्ट काउंटर: %1 · बिना टेक्स्ट आए: %2",
  "read %1 message(s)": "%1 संदेश पढ़े",
- "Rules: %1": "नियम: %1"
+ "Rules: %1": "नियम: %1",
+ "Status": "स्थिति",
+ "On": "चालू",
+ "Off": "बंद",
+ "Tip": "सुझाव",
+ "Snooze": "रोकें",
+ "Leaderboard": "लीडरबोर्ड",
+ "Last seen": "अंतिम बार",
+ "Bot is running": "बॉट चल रहा है",
+ "Bot is paused": "बॉट रुका है",
+ "%1 of %2": "%2 में से %1",
+ "%1 games": "%1 खेल"
 }

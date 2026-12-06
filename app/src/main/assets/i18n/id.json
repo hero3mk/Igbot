@@ -461,5 +461,16 @@
  "Notifications seen: %1 · last hour: %2": "Notifikasi terlihat: %1 · jam terakhir: %2",
  "Counters with no text: %1 · arrived with no text: %2": "Penghitung tanpa teks: %1 · datang tanpa teks: %2",
  "read %1 message(s)": "%1 pesan dibaca",
- "Rules: %1": "Aturan: %1"
+ "Rules: %1": "Aturan: %1",
+ "Status": "Status",
+ "On": "Aktif",
+ "Off": "Nonaktif",
+ "Tip": "Tips",
+ "Snooze": "Jeda",
+ "Leaderboard": "Peringkat",
+ "Last seen": "Terakhir",
+ "Bot is running": "Bot berjalan",
+ "Bot is paused": "Bot dijeda",
+ "%1 of %2": "%1 dari %2",
+ "%1 games": "%1 game"
 }

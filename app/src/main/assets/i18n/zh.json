@@ -461,5 +461,16 @@
  "Notifications seen: %1 · last hour: %2": "已见通知：%1 · 最近一小时：%2",
  "Counters with no text: %1 · arrived with no text: %2": "无文字计数：%1 · 无文字到达：%2",
  "read %1 message(s)": "已读取 %1 条消息",
- "Rules: %1": "规则：%1"
+ "Rules: %1": "规则：%1",
+ "Status": "状态",
+ "On": "开启",
+ "Off": "关闭",
+ "Tip": "提示",
+ "Snooze": "暂停",
+ "Leaderboard": "排行榜",
+ "Last seen": "最近",
+ "Bot is running": "机器人正在运行",
+ "Bot is paused": "机器人已暂停",
+ "%1 of %2": "%2 中的 %1",
+ "%1 games": "%1 个游戏"
 }

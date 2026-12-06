@@ -461,5 +461,16 @@
  "Notifications seen: %1 · last hour: %2": "Görülen bildirim: %1 · son saat: %2",
  "Counters with no text: %1 · arrived with no text: %2": "Metinsiz sayaç: %1 · metinsiz gelen: %2",
  "read %1 message(s)": "%1 mesaj okundu",
- "Rules: %1": "Kural: %1"
+ "Rules: %1": "Kural: %1",
+ "Status": "Durum",
+ "On": "Açık",
+ "Off": "Kapalı",
+ "Tip": "İpucu",
+ "Snooze": "Duraklat",
+ "Leaderboard": "Sıralama",
+ "Last seen": "Son görülme",
+ "Bot is running": "Bot çalışıyor",
+ "Bot is paused": "Bot duraklatıldı",
+ "%1 of %2": "%1 / %2",
+ "%1 games": "%1 oyun"
 }

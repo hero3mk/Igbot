@@ -461,5 +461,16 @@
  "Notifications seen: %1 · last hour: %2": "확인한 알림: %1 · 최근 1시간: %2",
  "Counters with no text: %1 · arrived with no text: %2": "본문 없는 카운터: %1 · 본문 없이 도착: %2",
  "read %1 message(s)": "메시지 %1개 읽음",
- "Rules: %1": "규칙: %1"
+ "Rules: %1": "규칙: %1",
+ "Status": "상태",
+ "On": "켜짐",
+ "Off": "꺼짐",
+ "Tip": "팁",
+ "Snooze": "일시정지",
+ "Leaderboard": "순위",
+ "Last seen": "마지막",
+ "Bot is running": "봇 실행 중",
+ "Bot is paused": "봇 일시정지",
+ "%1 of %2": "%2 중 %1",
+ "%1 games": "%1개 게임"
 }
