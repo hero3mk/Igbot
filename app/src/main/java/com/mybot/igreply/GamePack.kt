@@ -123,11 +123,8 @@ object GamePack {
 
         when (cmd) {
             "!howtopack" -> return card(t(c, "🎲 ألعاب إضافية", "🎲 Extra games"),
-                row("🇪🇬", "!flags", "أعلام"), row("🧩", "!odd", "المختلف"),
-                row("🔠", "!missing", "الحرف الناقص"), row("🧠", "!memory", "الذاكرة"),
-                row("🔢", "!count", "عدد الحروف"), row("🃏", "!bj", "21"),
-                row("⌨️", "!typing", "اكتب الجملة"), row("🔄", "!reverse", "اقلب الكلمة"),
-                row("🔀", "!sort", "رتّب الأرقام"), row("🕐", "!clock", "الساعة"),
+                row("🇪🇬", "!flags", "أعلام"), row("🧠", "!memory", "الذاكرة"),
+                row("🃏", "!bj", "21"),
                 row("📊", "!poll", "تصويت جروب"), row("💣", "!bomb", "قنبلة الحروف"))
             "!flags" -> {
                 val f = flags.random()
