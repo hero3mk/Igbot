@@ -4,7 +4,7 @@
 
 **An Instagram auto-reply bot that runs on your own phone.** No server, no dashboard, no password handed to a website: the app reads the messages, decides the answer, and sends it back through Instagram itself.
 
-![version](https://img.shields.io/badge/version-2.8.11-2563eb?style=flat-square)
+![version](https://img.shields.io/badge/version-2.8.12-2563eb?style=flat-square)
 ![android](https://img.shields.io/badge/Android-7.0%2B-3ddc84?style=flat-square)
 ![kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7f52ff?style=flat-square)
 ![server](https://img.shields.io/badge/server-none-0f172a?style=flat-square)
