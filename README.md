@@ -111,7 +111,7 @@ The same list as text:
 </details>
 
 <details>
-<summary><b>Solo games</b> · ألعاب فردية — 24 commands</summary>
+<summary><b>Solo games</b> · ألعاب فردية — 14 commands</summary>
 
 | Short | Full command | What it does |
 |:--|:--|:--|
@@ -124,18 +124,8 @@ The same list as text:
 | `!mt` | `!math` | quick math |
 | `!sc` | `!scramble` | unscramble the word |
 | `!wch` | `!wordchain` | word chain |
-| `!em` | `!emoji` | emoji riddle |
-| `!tnf` | `!truefalse` | true or false |
-| `!sq` | `!seq` | number sequence |
 | `!fl` | `!flags` | name the flag |
-| `!od` | `!odd` | the odd one out |
-| `!ms` | `!missing` | the missing letter |
 | `!mm` | `!memory` | memory order |
-| `!cn` | `!count` | count the letters |
-| `!ty` | `!typing` | type the sentence |
-| `!rv` | `!reverse` | reverse the word |
-| `!srt` | `!sort` | sort the numbers |
-| `!ck` | `!clock` | clock reading |
 | `!bb` | `!bomb` | letter bomb |
 | `!pl` | `!poll` | group poll |
 | `!ple` | `!pollend` | close the poll and show it |
@@ -209,7 +199,7 @@ The same list as text:
 </details>
 
 <details>
-<summary><b>Tools</b> · أدوات — 18 commands</summary>
+<summary><b>Tools</b> · أدوات — 6 commands</summary>
 
 | Short | Full command | What it does |
 |:--|:--|:--|
@@ -219,18 +209,6 @@ The same list as text:
 | `!tm` | `!time` | time |
 | `!dt` | `!date` | today's date |
 | `!ag` | `!age` | age from a birthday |
-| `!zo` | `!zodiac` | zodiac sign |
-| `!uu` | `!uuid` | a uuid |
-| `!fp` | `!flip` | flip text upside down |
-| `!up` | `!upper` | UPPERCASE |
-| `!lw` | `!lower` | lowercase |
-| `!rt` | `!rate` | rate something |
-| `!sp` | `!ship` | two names together |
-| `!lk` | `!lucky` | lucky number |
-| `!qt` | `!quote` | a quote |
-| `!sg` | `!stats` | bot statistics |
-| `!pg` | `!ping` | is the bot alive |
-| `!dvl` | `!developer` | the developer's handles |
 
 </details>
 
@@ -248,7 +226,7 @@ The same list as text:
 </details>
 
 
-Commands that were already short stay as they are: `!a` `!v` `!me` `!my` `!tf` `!xo` `!bj` `!hit` `!stand` `!len` `!wc` `!tip` `!top` `!dev` `!age` `!bmi` `!buy` `!seq` `!odd` `!wyr` `!rps` `!s1` `!s2` `!s3` `!poll` `!stats` `!ping`.
+Commands that were already short stay as they are: `!a` `!v` `!me` `!my` `!xo` `!bj` `!hit` `!stand` `!top` `!age` `!bmi` `!buy` `!wyr` `!rps` `!s1` `!s2` `!s3` `!poll`.
 
 ## Install
 
