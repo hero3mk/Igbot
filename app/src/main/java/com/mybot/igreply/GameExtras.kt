@@ -178,18 +178,12 @@ object GameExtras {
         "trivia" -> t(c,
             hc("🧠 معلومات عامة", "🎯 الهدف: تجاوب سؤال", "⌨️ ابعت الإجابة بالنص", "🏆 المكسب: نقطة", "▶ ابدأ: !trivia"),
             hc("🧠 Trivia", "🎯 Goal: answer the question", "⌨️ Send the answer as text", "🏆 Reward: 1 point", "▶ Start: !trivia"))
-        "emoji" -> t(c,
-            hc("😎 فك الإيموجي", "🎯 الهدف: تعرف المعنى", "⌨️ ابعت الكلمة المقصودة", "🏆 المكسب: نقطة", "▶ ابدأ: !emoji"),
-            hc("😎 Emoji riddle", "🎯 Goal: guess the meaning", "⌨️ Send the word", "🏆 Reward: 1 point", "▶ Start: !emoji"))
         "scramble" -> t(c,
             hc("🔤 حروف مبعثرة", "🎯 الهدف: ترتب الحروف", "⌨️ ابعت الكلمة الصح", "🏆 المكسب: نقطة", "▶ ابدأ: !scramble"),
             hc("🔤 Scrambled word", "🎯 Goal: fix the letters", "⌨️ Send the right word", "🏆 Reward: 1 point", "▶ Start: !scramble"))
         "math" -> t(c,
             hc("➗ حساب سريع", "🎯 الهدف: تحل المسألة", "⌨️ ابعت الناتج رقم", "🏆 المكسب: نقطة", "▶ ابدأ: !math"),
             hc("➗ Quick math", "🎯 Goal: solve the sum", "⌨️ Send the number", "🏆 Reward: 1 point", "▶ Start: !math"))
-        "tf" -> t(c,
-            hc("✅ صح ولا غلط", "🎯 الهدف: تحكم على الجملة", "⌨️ ابعت: صح أو غلط", "🏆 المكسب: نقطة", "▶ ابدأ: !truefalse"),
-            hc("✅ True or false", "🎯 Goal: judge the sentence", "⌨️ Send: true or false", "🏆 Reward: 1 point", "▶ Start: !truefalse"))
         "wordchain" -> t(c,
             hc("🔗 سلسلة كلمات", "🎯 الهدف: سلسلة متصلة", "⌨️ ابعت كلمة تبدأ بآخر حرف", "🏆 المكسب: نقطة", "▶ ابدأ: !wordchain"),
             hc("🔗 Word chain", "🎯 Goal: keep the chain", "⌨️ Send a word starting with the last letter", "🏆 Reward: 1 point", "▶ Start: !wordchain"))
@@ -205,21 +199,6 @@ object GameExtras {
         "hilo" -> t(c,
             hc("🔢 أعلى أو أقل", "🎯 الهدف: تتوقع الرقم الجاي", "⌨️ ابعت: أعلى أو أقل", "💥 غلطة واحدة تخلص", "🏆 المكسب: نقطة لكل توقع صح", "▶ ابدأ: !hilo"),
             hc("🔢 Higher or lower", "🎯 Goal: predict the next number", "⌨️ Send: higher or lower", "💥 One miss ends it", "🏆 Reward: 1 point per correct guess", "▶ Start: !hilo"))
-        "seq" -> t(c,
-            hc("📈 المتتالية", "🎯 الهدف: تكمل النمط", "⌨️ ابعت الرقم الجاي", "🏆 المكسب: نقطتين", "▶ ابدأ: !seq"),
-            hc("📈 Sequence", "🎯 Goal: complete the pattern", "⌨️ Send the next number", "🏆 Reward: 2 points", "▶ Start: !seq"))
-        "capital" -> t(c,
-            hc("🌍 العواصم", "🎯 الهدف: تعرف العاصمة", "⌨️ ابعت اسم العاصمة", "🏆 المكسب: نقطة", "▶ ابدأ: !capital"),
-            hc("🌍 Capitals", "🎯 Goal: name the capital", "⌨️ Send the capital", "🏆 Reward: 1 point", "▶ Start: !capital"))
-        "sticks" -> t(c,
-            hc("🪵 21 عود", "🎯 الهدف: البوت ياخد آخر عود", "⌨️ خد 1 أو 2 أو 3 كل دور", "🏆 المكسب: نقطتين", "▶ ابدأ: !sticks"),
-            hc("🪵 21 sticks", "🎯 Goal: make the bot take the last stick", "⌨️ Take 1, 2 or 3 each turn", "🏆 Reward: 2 points", "▶ Start: !sticks"))
-        "duel" -> t(c,
-            hc("⚔️ مبارزة أرقام", "🎯 الهدف: رقمك أكبر من رقم البوت", "⌨️ ابعت رقم من 1 لـ 10", "🏆 المكسب: نقطة", "▶ ابدأ: !duel"),
-            hc("⚔️ Number duel", "🎯 Goal: beat the bot's number", "⌨️ Send a number 1 to 10", "🏆 Reward: 1 point", "▶ Start: !duel"))
-        "quiz" -> t(c,
-            hc("🧠 أسئلة ورا بعض", "🎯 الهدف: أطول سلسلة إجابات صح", "⌨️ ابعت رقم الاختيار أو النص", "💥 غلطة واحدة توقف", "🏆 المكسب: نقطة لكل إجابة", "▶ ابدأ: !quiz"),
-            hc("🧠 Quiz streak", "🎯 Goal: longest correct run", "⌨️ Send the choice number or the text", "💥 One miss ends it", "🏆 Reward: 1 point per answer", "▶ Start: !quiz"))
         else -> null
     }
 
@@ -270,6 +249,8 @@ object GameExtras {
         val arg = raw.trim().removePrefix("!").trim()
         val key0 = arAlias[arg] ?: arg
         val k = introAlias[key0] ?: key0
+        // a game cut in 2.6 answers "removed" everywhere else, so its how-to card must not outlive it
+        if (Retired.isRetired("!" + k)) return Retired.msg(c)
         if (k == "mafia") return MafiaEngine.help(c)
         if (k == "party") return partyHelp(c)
         if (k == "me") return Users.help(c)

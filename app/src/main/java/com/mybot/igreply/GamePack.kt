@@ -79,26 +79,12 @@ object GamePack {
     fun howto(c: Context, key: String): String? = when (key) {
         "flags" -> card(t(c, "🇪🇬 الأعلام", "🇪🇬 Flags"), t(c, "🎯 الهدف: تعرف الدولة من علمها", "🎯 Goal: name the country from its flag"),
             t(c, "⌨️ ابعت اسم الدولة", "⌨️ Send the country name"), t(c, "🏆 المكسب: نقطة", "🏆 Reward: 1 point"), "▶ !flags")
-        "odd" -> card(t(c, "🧩 المختلف", "🧩 Odd one out"), t(c, "🎯 الهدف: تلاقي اللي مش زي الباقي", "🎯 Goal: find the one that does not belong"),
-            t(c, "⌨️ ابعت رقمه من 1 لـ 4", "⌨️ Send its number 1 to 4"), t(c, "🏆 المكسب: نقطة", "🏆 Reward: 1 point"), "▶ !odd")
-        "missing" -> card(t(c, "🔠 الحرف الناقص", "🔠 Missing letter"), t(c, "🎯 الهدف: تكمّل الكلمة", "🎯 Goal: complete the word"),
-            t(c, "⌨️ ابعت الحرف الناقص", "⌨️ Send the missing letter"), t(c, "🏆 المكسب: نقطة", "🏆 Reward: 1 point"), "▶ !missing")
         "memory" -> card(t(c, "🧠 الذاكرة", "🧠 Memory"), t(c, "🎯 الهدف: تحفظ ترتيب الإيموجي", "🎯 Goal: remember the emoji order"),
             t(c, "⌨️ ابعته تاني بنفس الترتيب", "⌨️ Send it back in order"), t(c, "🏆 المكسب: نقطتين", "🏆 Reward: 2 points"), "▶ !memory")
-        "count" -> card(t(c, "🔢 عدد الحروف", "🔢 Letter count"), t(c, "🎯 الهدف: تعد حروف الكلمة", "🎯 Goal: count the letters"),
-            t(c, "⌨️ ابعت الرقم", "⌨️ Send the number"), t(c, "🏆 المكسب: نقطة", "🏆 Reward: 1 point"), "▶ !count")
         "bj" -> card(t(c, "🃏 21", "🃏 Blackjack"), t(c, "🎯 الهدف: تقرب من 21 من غير ما تعديها", "🎯 Goal: get close to 21 without going over"),
             t(c, "⌨️ !hit معناها بطاقة كمان", "⌨️ !hit draws another card"),
             t(c, "⌨️ !stand معناها وقف وقارن", "⌨️ !stand stops and compares"),
             t(c, "🏆 المكسب: نقطتين", "🏆 Reward: 2 points"), "▶ ابدأ: !bj")
-        "typing" -> card(t(c, "⌨️ اكتب الجملة", "⌨️ Type it"), t(c, "🎯 الهدف: تكتب الجملة بالظبط", "🎯 Goal: type the sentence exactly"),
-            t(c, "⌨️ ابعت الجملة زي ما هي", "⌨️ Send it as it is"), t(c, "🏆 المكسب: نقطة", "🏆 Reward: 1 point"), "▶ !typing")
-        "reverse" -> card(t(c, "🔄 اقلب الكلمة", "🔄 Reverse it"), t(c, "🎯 الهدف: تكتب الكلمة بالعكس", "🎯 Goal: write the word backwards"),
-            t(c, "⌨️ ابعت الكلمة مقلوبة", "⌨️ Send it reversed"), t(c, "🏆 المكسب: نقطة", "🏆 Reward: 1 point"), "▶ !reverse")
-        "sort" -> card(t(c, "🔀 رتّب الأرقام", "🔀 Sort the numbers"), t(c, "🎯 الهدف: ترتب من الأصغر للأكبر", "🎯 Goal: sort smallest to largest"),
-            t(c, "⌨️ ابعت الأرقام بالترتيب", "⌨️ Send them in order"), t(c, "🏆 المكسب: نقطة", "🏆 Reward: 1 point"), "▶ !sort")
-        "clock" -> card(t(c, "🕐 الساعة", "🕐 Clock"), t(c, "🎯 الهدف: تقرا الساعة", "🎯 Goal: read the clock"),
-            t(c, "⌨️ ابعت رقم الساعة 1-12", "⌨️ Send the hour 1-12"), t(c, "🏆 المكسب: نقطة", "🏆 Reward: 1 point"), "▶ !clock")
         "poll" -> card(t(c, "📊 تصويت الجروب", "📊 Group poll"), t(c, "🎯 الهدف: تصويت بين اختيارات", "🎯 Goal: vote between options"),
             t(c, "⌨️ ابدأ: !poll سؤال | اختيار | اختيار", "⌨️ Start: !poll question | option | option"),
             t(c, "🗳 كل واحد يصوّت: !v رقم", "🗳 Everyone votes: !v number"), t(c, "📊 النتيجة: !pollend", "📊 Result: !pollend"))
