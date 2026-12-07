@@ -32,11 +32,13 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -60,6 +62,19 @@ class MainActivity : ComponentActivity() {
             prevHandler?.uncaughtException(th, e)
         }
         super.onCreate(savedInstanceState)
+        // edge to edge: the app's own backdrop runs behind the status bar and the gesture bar,
+        // so no grey system strip sits above the app and no black one below it
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        @Suppress("DEPRECATION")
+        window.statusBarColor = android.graphics.Color.TRANSPARENT
+        @Suppress("DEPRECATION")
+        window.navigationBarColor = android.graphics.Color.TRANSPARENT
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+            // stops the system painting its own scrim behind the gesture bar
+            window.isNavigationBarContrastEnforced = false
+        }
+        // the theme's window background is light; the app is dark, so paint it dark from the first frame
+        window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(0xFF0A0910.toInt()))
         // a build signed with another key is not ours: show why instead of running it
         if (Sign.refused(this)) { setContent { ReplixTheme { SignWall() } }; return }
         // one-time: anything still stored as plain text becomes AES-GCM ciphertext
@@ -88,6 +103,9 @@ fun ReplixApp(c: Context, tick: Int) {
     val scope = rememberCoroutineScope()
     val d2 = isD2()
     val anim = Look.anim
+    // the keyboard is open: the shell lifts above it and the floating bar steps aside, so the
+    // field being typed into always ends up directly above the keyboard instead of under the bar
+    val ime = Ui.imePreview || WindowInsets.ime.getBottom(LocalDensity.current) > 0
 
     val items = NAV_ITEMS
     val title = if (lang == "ar") items[screen].second else items[screen].third
@@ -103,7 +121,7 @@ fun ReplixApp(c: Context, tick: Int) {
             }) {
                 Box(Modifier.fillMaxSize()) {
                     D2Backdrop()
-                    Column(Modifier.fillMaxSize()) {
+                    Column(Modifier.fillMaxSize().imePadding()) {
                     D2TopBar(title) { scope.launch { drawer.open() } }
                     Box(Modifier.weight(1f).fillMaxWidth()) {
                         // snow sits behind the content, small enough to read as dust
@@ -140,9 +158,9 @@ fun ReplixApp(c: Context, tick: Int) {
                             }
                         }
                     }
-                    }
-                    Box(Modifier.align(Alignment.BottomCenter)) {
-                        D2NavBar(screen, { screen = it }) { scope.launch { drawer.open() } }
+                    // the bar is part of the column, not an overlay over it: it can never sit on
+                    // top of a screen's content, and while the keyboard is up it makes room
+                    if (!ime) D2NavBar(screen, { screen = it }) { scope.launch { drawer.open() } }
                     }
                 }
             }

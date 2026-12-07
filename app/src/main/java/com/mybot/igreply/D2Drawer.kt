@@ -102,7 +102,12 @@ fun D2DrawerSheet(
         drawerTonalElevation = 0.dp
     ) {
         Box(Modifier.fillMaxSize().border(1.dp, Geo.HAIR)) {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
+            // the panel is full height, so it carries the bars itself: its first row must clear
+            // the clock and its last row the gesture bar
+            Column(
+                Modifier.verticalScroll(rememberScrollState())
+                    .statusBarsPadding().navigationBarsPadding()
+            ) {
                 Row(
                     Modifier.fillMaxWidth().padding(18.dp, 18.dp, 18.dp, 4.dp),
                     verticalAlignment = Alignment.CenterVertically

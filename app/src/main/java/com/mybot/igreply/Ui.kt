@@ -70,6 +70,8 @@ val ErrRed = Color(0xFFFF5A5A)
 object Ui {
     var masterOn by mutableStateOf(true)
     var winter by mutableStateOf(true)
+    /** Set only by the render harness, which has no keyboard: draws the shell as if the IME were open. */
+    var imePreview by mutableStateOf(false)
 }
 
 @Composable

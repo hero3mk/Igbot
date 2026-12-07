@@ -6,8 +6,12 @@ import android.os.Looper
 import android.view.View
 import android.view.View.MeasureSpec
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.rememberDrawerState
@@ -25,9 +30,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Test
@@ -64,9 +71,7 @@ class ShotTest {
                     Column(Modifier.fillMaxSize()) {
                         D2TopBar(title) { }
                         Box(Modifier.weight(1f).fillMaxWidth()) { content() }
-                    }
-                    Box(Modifier.align(Alignment.BottomCenter)) {
-                        D2NavBar(screen, { _ -> }, { })
+                        if (!Ui.imePreview) D2NavBar(screen, { _ -> }, { })
                     }
                 }
             }
@@ -242,5 +247,65 @@ class ShotTest {
         val c = ctx()
         Loc.pick(c, "ar")
         render("games-ar.png") { Frame(1, "ar", true, "الألعاب") { GamesScreen(c) } }
+    }
+
+    /** The games test screen as it opens: the bar has its own row and nothing sits under it. */
+    @Test
+    fun playtestArabic() {
+        val c = ctx()
+        Loc.pick(c, "ar")
+        Ui.imePreview = false
+        render("playtest-ar.png") { Frame(10, "ar", true, "تجربة الألعاب") { PlayTestScreen(c) } }
+    }
+
+    /**
+     * The same screen with the keyboard up. The harness has no keyboard, so the app is given the
+     * height above a keyboard block and the shell is told the IME is open: that is what the phone
+     * does when it shrinks the window for the keyboard.
+     */
+    @Test
+    fun playtestKeyboardArabic() {
+        val c = ctx()
+        Loc.pick(c, "ar")
+        Ui.imePreview = true
+        render("playtest-keyboard-ar.png") {
+            Column(Modifier.fillMaxSize()) {
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    Frame(10, "ar", true, "تجربة الألعاب") { PlayTestScreen(c) }
+                }
+                Keyboard(300.dp)
+            }
+        }
+        Ui.imePreview = false
+    }
+
+    /** A plain keyboard block, so the picture shows exactly where the keys start. */
+    @Composable
+    private fun Keyboard(h: Dp) {
+        Column(
+            Modifier.fillMaxWidth().height(h).background(Color(0xFF15151A)).padding(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            repeat(4) { r ->
+                Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    repeat(if (r == 3) 7 else 10) {
+                        Box(
+                            Modifier.weight(1f).fillMaxHeight()
+                                .clip(RoundedCornerShape(6.dp)).background(Color(0xFF2C2C34))
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    /** The light look, to check the other theme still reads right. */
+    @Test
+    fun homeLightEnglish() {
+        val c = ctx()
+        Loc.pick(c, "en")
+        Look.mode = 1
+        render("home-light-en.png") { Frame(12, "en", false, "Home") { HomeScreen(c, 0) { _ -> } } }
+        Look.mode = 0
     }
 }
