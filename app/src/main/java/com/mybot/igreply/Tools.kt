@@ -276,11 +276,7 @@ object Tools {
             "random" -> t(c, "🎲 اكتب المدى. مثال: ", "🎲 Send the range. Example: ") + cmd("!random 1 100")
             "age" -> t(c, "🎂 اكتب تاريخ ميلادك. مثال: ", "🎂 Send your birthday. Example: ") + cmd("!age 2000-08-12")
             "bmi" -> t(c, "⚖️ اكتب الطول والوزن. مثال: ", "⚖️ Send height and weight. Example: ") + cmd("!bmi 175 70")
-            "zodiac" -> t(c, "♈ اكتب الشهر واليوم. مثال: ", "♈ Send month and day. Example: ") + cmd("!zodiac 8 12")
-            "rate" -> t(c, "⭐ اكتب الحاجة بعد الأمر. مثال: ", "⭐ Send the thing after the command. Example: ") + cmd("!rate قهوة")
-            "ship" -> t(c, "💞 اكتب اسمين. مثال: ", "💞 Send two names. Example: ") + cmd("!ship علي سارة")
             "me" -> Users.help(c)
-            "stats" -> t(c, "📊 إحصائيات البوت. الأمر: ", "📊 Bot statistics. Command: ") + cmd("!stats")
             else -> null
         }
         return rows

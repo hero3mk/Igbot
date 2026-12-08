@@ -31,7 +31,7 @@ fun PlayTestScreen(c: Context) {
     val listState = rememberLazyListState()
     // one command per chip, no repeats, same order as the printed cheat sheet
     val quick = listOf("!g", "!gs", "!gg", "!gq", "!gt", "!gp", "!s", "!l", "!h",
-        "!gu", "!hm", "!rd", "!hl", "!sq", "!pr", "!tp", "!dy", "!fc")
+        "!gu", "!hm", "!rd", "!hl", "!bj", "!pr", "!tp", "!dy", "!fc")
 
     val noReply = tr("(مفيش رد: ده مش أمر لعبة ومفيش لعبة شغالة)", "(no reply: not a game command and no game is running)")
     fun send(text: String) {

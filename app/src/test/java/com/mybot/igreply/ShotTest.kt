@@ -258,6 +258,15 @@ class ShotTest {
         render("playtest-ar.png") { Frame(10, "ar", true, "تجربة الألعاب") { PlayTestScreen(c) } }
     }
 
+    /** The same screen in English, for the README's play-test row. */
+    @Test
+    fun playtestEnglish() {
+        val c = ctx()
+        Loc.pick(c, "en")
+        Ui.imePreview = false
+        render("playtest-en.png") { Frame(10, "en", true, "Play test") { PlayTestScreen(c) } }
+    }
+
     /**
      * The same screen with the keyboard up. The harness has no keyboard, so the app is given the
      * height above a keyboard block and the shell is told the IME is open: that is what the phone
