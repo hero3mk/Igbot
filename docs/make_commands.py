@@ -21,46 +21,51 @@ CATS = [
   ("!gp", "!games points", "my points", "نقاطي"),
   ("!gx", "!game stop", "stop the running game", "إيقاف اللعبة"),
  ]),
- ("Basics", "الأساسيات", [
-  ("!s", "!story", "the Radio, a story in four chapters", "قصة الراديو"),
-  ("!l", "!lang", "reply language of this chat", "لغة الرد"),
-  ("!h", "!howto", "how to play a game", "شرح لعبة"),
- ]),
  ("Solo games", "ألعاب فردية", [
+  ("!s", "!story", "the Radio, a story in four chapters", "قصة الراديو"),
   ("!gu", "!guess", "guess the number", "خمّن الرقم"),
   ("!rp", "!rps", "rock paper scissors", "حجر ورقة مقص"),
   ("!tv", "!trivia", "general knowledge", "معلومات عامة"),
+  ("!sc", "!scramble", "unscramble the word", "حروف مبعثرة"),
+  ("!mt", "!math", "quick math", "حساب سريع"),
+  ("!wch", "!wordchain", "word chain", "سلسلة كلمات"),
+  ("!xo", "", "tic tac toe", "إكس أو"),
   ("!hm", "!hangman", "hangman", "المشنقة"),
   ("!rd", "!riddle", "riddle", "لغز"),
   ("!hl", "!hilo", "higher or lower", "أعلى ولا أقل"),
-  ("!mt", "!math", "quick math", "حساب سريع"),
-  ("!sc", "!scramble", "unscramble the word", "حروف مبعثرة"),
-  ("!wch", "!wordchain", "word chain", "سلسلة كلمات"),
-  ("!em", "!emoji", "emoji riddle", "فك الإيموجي"),
-  ("!tnf", "!truefalse", "true or false", "صح ولا غلط"),
-  ("!sq", "!seq", "number sequence", "التسلسل"),
   ("!fl", "!flags", "name the flag", "الأعلام"),
-  ("!od", "!odd", "the odd one out", "المختلف"),
-  ("!ms", "!missing", "the missing letter", "الحرف الناقص"),
   ("!mm", "!memory", "memory order", "الذاكرة"),
-  ("!cn", "!count", "count the letters", "عدد الحروف"),
-  ("!ty", "!typing", "type the sentence", "اكتب الجملة"),
-  ("!rv", "!reverse", "reverse the word", "اقلب الكلمة"),
-  ("!srt", "!sort", "sort the numbers", "رتّب الأرقام"),
-  ("!ck", "!clock", "clock reading", "الساعة"),
-  ("!bb", "!bomb", "letter bomb", "قنبلة الحروف"),
-  ("!pl", "!poll", "group poll", "تصويت جروب"),
-  ("!ple", "!pollend", "close the poll and show it", "نتيجة التصويت"),
+  ("!bj", "", "blackjack 21", "بلاك جاك"),
  ]),
- ("Quick", "سريعة", [
-  ("!co", "!coin", "flip a coin", "رمي عملة"),
-  ("!dc", "!dice", "roll a dice", "رمي نرد"),
-  ("!8b", "!8ball", "magic ball", "كرة الحظ"),
-  ("!fc", "!fact", "a random fact", "معلومة"),
+ ("Group games", "ألعاب جماعية", [
+  ("!m", "!mafia", "mafia, and the help", "مافيا"),
+  ("!pa", "!party", "party quiz, and the help", "مسابقة جماعية"),
+  ("!pl", "!poll", "start a group poll", "اعمل تصويت"),
+  ("!v", "", "vote in the poll", "صوّت"),
+  ("!ple", "!pollend", "show the poll result", "نتيجة التصويت"),
+  ("!bb", "!bomb", "letter bomb", "قنبلة الحروف"),
   ("!tu", "!truth", "truth question", "صراحة"),
   ("!dr", "!dare", "dare", "جرأة"),
   ("!wy", "!wyr", "would you rather", "تفضل إيه"),
   ("!pi", "!pick", "pick one option", "اختار واحد"),
+  ("!ch", "!challenge", "challenge a player for 5 points", "تحدي لاعب"),
+ ]),
+ ("Quick", "سريعة", [
+  ("!co", "!coin", "flip a coin", "رمي عملة"),
+  ("!dc", "!dice", "roll a dice", "رمي نرد"),
+  ("!8b", "!8ball", "ask the magic ball", "كرة الحظ"),
+  ("!fc", "!fact", "a random fact", "معلومة"),
+ ]),
+ ("Tools", "أدوات", [
+  ("!t", "!tools", "tools menu", "قائمة الأدوات"),
+  ("!ca", "!calc", "calculator", "آلة حاسبة"),
+  ("!rn", "!random", "random number", "رقم عشوائي"),
+  ("!tm", "!time", "time and date", "الوقت"),
+  ("!dt", "!date", "today's date", "التاريخ"),
+  ("!ag", "!age", "age from a birthday", "احسب عمرك"),
+  ("!bmi", "", "body mass index", "كتلة الجسم"),
+  ("!me", "", "register your username", "سجّل يوزرك"),
+  ("!l", "!lang", "reply language of this chat", "لغة الرد"),
  ]),
  ("Points and shop", "النقاط والمتجر", [
   ("!so", "!score", "your points", "نقاطك"),
@@ -73,12 +78,10 @@ CATS = [
   ("!ti", "!title", "wear or remove a title", "لقبك"),
   ("!mst", "!mystats", "your statistics", "إحصائياتك"),
   ("!bd", "!badges", "badges you unlocked", "الشارات"),
-  ("!ch", "!challenge", "challenge a player", "تحدي لاعب"),
   ("!ac", "!accept", "accept a challenge", "اقبل التحدي"),
   ("!rf", "!refuse", "refuse a challenge", "ارفض التحدي"),
  ]),
  ("Mafia", "مافيا", [
-  ("!m", "!mafia", "mafia, and the help", "مافيا"),
   ("!jn", "!join", "join the round", "انضم"),
   ("!go", "!start", "start the round", "ابدأ"),
   ("!rl", "!role", "your role", "دورك"),
@@ -89,37 +92,17 @@ CATS = [
   ("!sts", "!status", "who is still in", "الحالة"),
  ]),
  ("Party quiz", "مسابقة جماعية", [
-  ("!pa", "!party", "party quiz, and the help", "مسابقة جماعية"),
   ("!pj", "!pjoin", "join a party", "انضم للمسابقة"),
   ("!px", "!pstart", "start a party", "ابدأ المسابقة"),
   ("!py", "!pstatus", "party status", "حالة المسابقة"),
+  ("!a", "", "answer the question", "أجب"),
  ]),
- ("Tools", "أدوات", [
-  ("!t", "!tools", "tools menu", "قائمة الأدوات"),
-  ("!ca", "!calc", "calculator", "آلة حاسبة"),
-  ("!rn", "!random", "random number", "رقم عشوائي"),
-  ("!tm", "!time", "time", "الوقت"),
-  ("!dt", "!date", "today's date", "التاريخ"),
-  ("!ag", "!age", "age from a birthday", "احسب عمرك"),
-  ("!zo", "!zodiac", "zodiac sign", "برجك"),
-  ("!uu", "!uuid", "a uuid", "معرّف فريد"),
-  ("!fp", "!flip", "flip text upside down", "اقلب النص"),
-  ("!up", "!upper", "UPPERCASE", "كابيتال"),
-  ("!lw", "!lower", "lowercase", "حروف صغيرة"),
-  ("!rt", "!rate", "rate something", "قيّم حاجة"),
-  ("!sp", "!ship", "two names together", "توافق اسمين"),
-  ("!lk", "!lucky", "lucky number", "رقم الحظ"),
-  ("!qt", "!quote", "a quote", "اقتباس"),
-  ("!sg", "!stats", "bot statistics", "إحصائيات البوت"),
-  ("!pg", "!ping", "is the bot alive", "اختبار"),
-  ("!dvl", "!developer", "the developer's handles", "حسابات المطور"),
- ]),
- ("More", "كمان", [
+ ("Help and extras", "كمان", [
+  ("!h", "!howto", "how to play a game", "شرح لعبة"),
+  ("!hlp", "!help", "help", "مساعدة"),
   ("!hp", "!howtopack", "the extra games", "ألعاب إضافية"),
   ("!myq", "!myquiz", "your own questions", "أسئلتك"),
-  ("!myc", "!mycontent", "your own content", "محتواك"),
-  ("!hlp", "!help", "help", "مساعدة"),
-  ("!lng", "!language", "reply language (other spelling)", "لغة الرد"),
+  ("!my", "!mycontent", "your own questions and commands", "محتواك"),
  ]),
 ]
 
@@ -135,7 +118,7 @@ ROW = 30
 HEADH = 34
 GAP = 18
 TOP = 200
-SHORT_SLOT = 52                              # width reserved for the short form
+SHORT_SLOT = 58                              # width reserved for the short form
 LABEL_GAP = 12
 RIGHT_PAD = 18                               # inner padding of the card, right side
 
@@ -194,7 +177,7 @@ if problems:
     for p in problems:
         print("  " + p)
     raise SystemExit(1)
-print("all 91 rows fit:", len([r for _, _, rows in CATS for r in rows]), "rows checked")
+print("all rows fit:", len([r for _, _, rows in CATS for r in rows]), "rows checked")
 print(f"worst short {worst['short'][0]:.1f} ({worst['short'][1]}), "
       f"worst label {worst['label'][0]:.1f} ({worst['label'][1]}), "
       f"worst long {worst['long'][0]:.1f} ({worst['long'][1]}), "
@@ -241,9 +224,9 @@ img = Image.blend(img, glow.filter(ImageFilter.GaussianBlur(130)), 0.85)
 d = ImageDraw.Draw(img)
 
 d.text((PADX, 50), "Command cheat sheet", font=f_title, fill=INK)
-d.text((PADX + 2, 116), "The short form on the left, the full command in grey. Both work, and every one of them takes an argument.",
+d.text((PADX + 2, 116), "The short form first, the full command in grey. Both work. A blank grey column means there is no shorter form.",
        font=f_sub, fill=INK2)
-d.text((PADX + 2, 144), "الأمر القصير الأول، والأمر الطويل بعده. الاتنين شغالين.",
+d.text((PADX + 2, 144), "الأمر القصير الأول، والأمر الطويل بعده. لو الخانة الرمادية فاضية يبقى الأمر واحد.",
        font=ImageFont.truetype(arR, 20), fill=MUT, direction="rtl", language="ar")
 img.paste(ramp(W - 2 * PADX, 2), (PADX, 188))
 

@@ -11,12 +11,14 @@ margins, cards, fonts and colours.
 | 1b | `01-home-en.png` | The same screen in English |
 | 3a | `03-games-ar.png` | Games, Arabic: the game count, the enable switch, and every game with its command |
 | 3b | `03-games-en.png` | The same screen in English |
+| 4a | `04-playtest-ar.png` | The play test screen, Arabic: the player name, the command chips, the conversation, the command field |
+| 4b | `04-playtest-en.png` | The same screen in English |
 
 ## Making them again
 
 1. Open Actions, pick **Render the screens**, and run the workflow on the branch you changed.
-2. Download the `shots` artifact. It holds `home-ar.png`, `home-en.png`, `games-ar.png` and
-   `games-en.png` at 1233×2742.
+2. Download the `shots` artifact. It holds `home-ar.png`, `home-en.png`, `games-ar.png`,
+   `games-en.png`, `playtest-ar.png` and `playtest-en.png` at 1233×2742.
 3. Copy them into this folder under the names in the table above, and update the README if a caption
    or the alt text no longer matches what is on the screen.
 
