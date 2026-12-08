@@ -38,7 +38,8 @@ fun RuleEditor(r: Rule, onDismiss: () -> Unit, onSave: (Rule) -> Unit) {
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            Column(Modifier.fillMaxSize()) {
+            // the dialog is its own window: without this the save row hides behind the keyboard
+            Column(Modifier.fillMaxSize().imePadding()) {
                 Column(
                     Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)

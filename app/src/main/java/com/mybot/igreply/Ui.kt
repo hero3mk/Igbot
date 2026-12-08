@@ -1,5 +1,7 @@
 package com.mybot.igreply
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -23,15 +25,53 @@ import java.util.Locale
 
 val LocalLang = compositionLocalOf { "ar" }
 
-@Composable
-fun tr(ar: String, en: String): String = if (LocalLang.current == "ar") ar else en
+/**
+ * A command is Latin text inside Arabic sentences, and "!" is a neutral character,
+ * so in a right-to-left paragraph it jumps to the end of the word ("hilo!").
+ * Wrapping it in a left-to-right isolate keeps the "!" in front everywhere.
+ */
+fun cmd(s: String): String = "\u2066" + s + "\u2069"
 
-val OkGreen = Color(0xFF22C55E)
-val ErrRed = Color(0xFFEF4444)
+private val cmdToken = Regex(
+    "!(?:[A-Za-z][A-Za-z0-9_]*|[0-9]+[a-z]+)" +
+        "(?: (?:solo|group|quick|tools|points|stop|quit|help|en|ar|reset|on|off|new|start|end|top|all))?"
+)
+
+/** Wrap every command token in a reply so Arabic text cannot flip it. */
+fun bidiFix(text: String): String = cmdToken.replace(text) { m -> cmd(m.value) }
+
+/** A titled block with one short fact per line. No box drawing: it breaks in Arabic. */
+fun block(title: String, vararg rows: String): String =
+    title + "\n\n" + rows.joinToString("\n") { "• $it" }
+
+/** One command per line with its explanation: the short form first, the full command after it. */
+fun cmdLines(rows: List<Pair<String, String>>): String =
+    rows.joinToString("\n") { (c, label) -> Short.line(c, label) }
+
+/** A titled page of commands: title, blank line, then one command per line. */
+fun cmdPage(title: String, rows: List<Pair<String, String>>): String =
+    title + "\n\n" + cmdLines(rows)
+
+/**
+ * One line of UI text in the current language. English and Arabic are written at the call
+ * site; every other language comes from Loc, with English as the fallback.
+ */
+@Composable
+fun tr(ar: String, en: String): String = when (val l = LocalLang.current) {
+    "ar" -> ar
+    "en" -> en
+    else -> Loc.t(en)
+}
+
+val OkGreen = Color(0xFF3DDC84)
+val ErrRed = Color(0xFFFF5A5A)
 
 // state shared between the top bar and the settings screens
 object Ui {
     var masterOn by mutableStateOf(true)
+    var winter by mutableStateOf(true)
+    /** Set only by the render harness, which has no keyboard: draws the shell as if the IME were open. */
+    var imePreview by mutableStateOf(false)
 }
 
 @Composable
@@ -40,29 +80,49 @@ fun AppCard(
     borderColor: Color = MaterialTheme.colorScheme.outline,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val look = LocalCardLook.current
+    val d2 = isD2()
+    // the D2 look owns its own card: 18dp corners, the surface colour and a hairline,
+    // never a coloured outline (the stills have none, and a red edge reads as an alarm)
     Card(
-        modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, borderColor)
+        modifier.fillMaxWidth().animateContentSize(),
+        shape = RoundedCornerShape(if (d2) 18.dp else look.radius.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = if (d2) D2.SURF
+            else if (look.filled) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = if (look.elevated && !d2) 6.dp else 0.dp),
+        border = if (d2) BorderStroke(1.dp, Geo.HAIR) else if (look.border) BorderStroke(1.dp, borderColor) else null
     ) {
-        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp), content = content)
+        Column(
+            Modifier.padding(if (d2) 16.dp else 14.dp),
+            verticalArrangement = Arrangement.spacedBy(if (d2) 8.dp else 6.dp),
+            content = content
+        )
     }
 }
 
 @Composable
 fun Pill(label: String, on: Boolean, onClick: () -> Unit) {
     val shape = RoundedCornerShape(50)
-    val bg = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface
-    val fg = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+    val d2 = isD2()
+    val bg by animateColorAsState(
+        if (on) (if (d2) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f) else MaterialTheme.colorScheme.primary)
+        else MaterialTheme.colorScheme.surface, label = "pillBg")
+    val fg by animateColorAsState(
+        if (on) (if (d2) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onPrimary)
+        else MaterialTheme.colorScheme.onSurface, label = "pillFg")
+    val edge by animateColorAsState(
+        if (on && d2) MaterialTheme.colorScheme.primary.copy(alpha = 0.55f) else MaterialTheme.colorScheme.outline,
+        label = "pillEdge")
     Box(
-        Modifier.clip(shape).background(bg).border(1.dp, MaterialTheme.colorScheme.outline, shape)
+        Modifier.clip(shape).background(bg).border(1.dp, edge, shape)
             .clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 6.dp)
     ) { Text(label, color = fg, fontSize = 12.sp) }
 }
 
 @Composable
-fun Title(text: String) = Text(text, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+fun Title(text: String) = Text(text, fontWeight = FontWeight.Bold, fontSize = 15.sp)
 
 @Composable
 fun Hint(text: String) =

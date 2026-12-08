@@ -6,6 +6,7 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -18,14 +19,16 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.sp
 import androidx.core.app.NotificationManagerCompat
 
-private val pad = PaddingValues(12.dp)
-private val gap = Arrangement.spacedBy(8.dp)
+private val pad = PaddingValues(start = Geo.M, end = Geo.M, top = 14.dp, bottom = 96.dp)
+private val gap = Arrangement.spacedBy(10.dp)
 
 fun hasAccess(c: Context) =
     NotificationManagerCompat.getEnabledListenerPackages(c).contains(c.packageName)
@@ -95,8 +98,8 @@ fun TestScreen(c: Context) {
                             first.name.ifBlank { first.keywords }, fontWeight = FontWeight.Bold, color = OkGreen)
                         Engine.buildReplies(c, first, sender).forEach { Text("→ $it") }
                         if (fired.size > 1) Hint(
-                            tr("⚠ تعارض: ${fired.size} قواعد مطابقة، الأولى بس هي اللي بترد.",
-                                "⚠ Conflict: ${fired.size} rules match; only the first one replies.")
+                            Loc.f("⚠ تعارض: %1 قواعد مطابقة، الأولى بس هي اللي بترد.",
+                                "⚠ Conflict: %1 rules match; only the first one replies.", fired.size)
                         )
                     }
                 }
@@ -215,7 +218,7 @@ fun StatsScreen(c: Context) {
 
 // ============================ Settings ============================
 @Composable
-fun SettingsScreen(c: Context, lang: String, theme: Int, onLang: (String) -> Unit, onTheme: (Int) -> Unit) {
+fun SettingsScreen(c: Context, go: (Int) -> Unit) {
     var ind by remember { mutableStateOf(Store.getB(c, "replyInd", true)) }
     var grp by remember { mutableStateOf(Store.getB(c, "replyGrp", true)) }
     var ign by remember { mutableStateOf(Store.getS(c, "ignoredGlobal", "")) }
@@ -225,15 +228,54 @@ fun SettingsScreen(c: Context, lang: String, theme: Int, onLang: (String) -> Uni
         item {
             AppCard {
                 Title(tr("اللغة", "Language"))
-                RadioRow("العربية", lang == "ar") { onLang("ar") }
-                RadioRow("English", lang == "en") { onLang("en") }
+                Hint(tr("البرنامج بيمشي على لغة الموبايل. لو حابب تغيّرها اختار من هنا، والاختيار هيفضل محفوظ.",
+                    "The app follows the phone's language. Pick one here to keep it instead."))
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { Loc.pick(c, "") }
+                        .padding(vertical = 9.dp, horizontal = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("📱", fontSize = 16.sp)
+                    Spacer(Modifier.width(10.dp))
+                    Text(tr("حسب لغة الموبايل", "Follow the phone"), Modifier.weight(1f), fontSize = 13.sp)
+                    if (!Loc.pinned) Text("✓", color = MaterialTheme.colorScheme.primary)
+                }
+                Loc.ALL.chunked(2).forEach { pair ->
+                    Row(Modifier.fillMaxWidth()) {
+                        pair.forEach { l ->
+                            Row(
+                                Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
+                                    .clickable { Loc.pick(c, l.code) }
+                                    .padding(vertical = 9.dp, horizontal = 2.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(l.flag, fontSize = 16.sp)
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    l.native, Modifier.weight(1f), maxLines = 1, fontSize = 13.sp,
+                                    color = if (Loc.current == l.code) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.onSurface
+                                )
+                                if (Loc.current == l.code) Text("✓", color = MaterialTheme.colorScheme.primary)
+                            }
+                        }
+                        if (pair.size == 1) Spacer(Modifier.weight(1f))
+                    }
+                }
             }
         }
         item {
             AppCard {
                 Title(tr("المظهر", "Appearance"))
-                RadioRow(tr("داكن", "Dark"), theme == 0) { onTheme(0) }
-                RadioRow(tr("فاتح", "Light"), theme == 1) { onTheme(1) }
+                val pal = Palettes.getOrElse(Look.themeId) { Palettes[0] }
+                val modeWord = when (Look.mode) { 0 -> tr("داكن", "Dark"); 1 -> tr("فاتح", "Light"); else -> tr("حسب النظام", "System") }
+                Text(tr(pal.ar, pal.en) + " · " + modeWord)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Pill(tr("داكن", "Dark"), Look.mode == 0) { Look.mode = 0; Look.save(c) }
+                    Pill(tr("فاتح", "Light"), Look.mode == 1) { Look.mode = 1; Look.save(c) }
+                    Pill(tr("حسب النظام", "System"), Look.mode == 2) { Look.mode = 2; Look.save(c) }
+                }
+                OutlinedButton({ go(14) }) { Text(tr("كل الثيمات والأشكال 🎨", "All themes and styles 🎨")) }
             }
         }
         item {
@@ -246,6 +288,55 @@ fun SettingsScreen(c: Context, lang: String, theme: Int, onLang: (String) -> Uni
                 OutlinedTextField(ign, { ign = it; Store.setS(c, "ignoredGlobal", it) }, Modifier.fillMaxWidth(),
                     label = { Text(tr("أشخاص مستثنين من كل القواعد", "Contacts ignored by all rules")) })
                 Hint(tr("افصل الأسماء بفاصلة.", "Separate names with commas."))
+                var gh by remember { mutableStateOf(Store.getB(c, "groupHint", false)) }
+                SwitchRow(tr("رد توضيحي في الجروبات الكبيرة", "Explain itself in big groups"), gh) {
+                    gh = it; Store.setB(c, "groupHint", it)
+                }
+                Hint(tr("لما إنستجرام يبعت عدد الرسايل بس من غير نص، البوت يرد مرة كل 6 ساعات يقول للناس يكتبوا في الخاص.",
+                    "When Instagram only sends a message count, the bot says once every 6 hours to use a direct message."))
+            }
+        }
+        item {
+            AppCard {
+                Title(tr("السكون والهدوء", "Quiet and snooze"))
+                var qOn by remember { mutableStateOf(Store.getB(c, "quietOn", false)) }
+                var qFrom by remember { mutableStateOf(fmtTime(Store.getI(c, "quietFrom", 23 * 60))) }
+                var qTo by remember { mutableStateOf(fmtTime(Store.getI(c, "quietTo", 7 * 60))) }
+                SwitchRow(tr("ساعات هدوء (مش بيرد فيها)", "Quiet hours (no replies)"), qOn) {
+                    qOn = it; Store.setB(c, "quietOn", it)
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(qFrom, {
+                        qFrom = it
+                        parseTime(it)?.let { m -> Store.setI(c, "quietFrom", m) }
+                    }, Modifier.weight(1f), label = { Text(tr("من", "From")) }, singleLine = true)
+                    OutlinedTextField(qTo, {
+                        qTo = it
+                        parseTime(it)?.let { m -> Store.setI(c, "quietTo", m) }
+                    }, Modifier.weight(1f), label = { Text(tr("لـ", "To")) }, singleLine = true)
+                }
+                Hint(tr("اكتب الوقت كده 23:00. لو من > لـ يبقى عبر نص الليل.", "Write the time like 23:00. From later than to means it crosses midnight."))
+            }
+        }
+        item {
+            AppCard {
+                Title(tr("سرعة الرد", "Reply speed"))
+                val names = listOf(tr("سريع", "Fast") to 0, tr("عادي", "Normal") to 1, tr("هادي", "Relaxed") to 2)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    names.forEach { (label, id) ->
+                        Pill(label, Store.getI(c, "speed", 1) == id) { Store.setI(c, "speed", id) }
+                    }
+                }
+                Hint(tr("سريع بيقصر مدة الانتظار اللي في القواعد للنص، وهادي بيضاعفها.", "Fast halves the delay set in your rules, relaxed doubles it."))
+            }
+        }
+        item {
+            AppCard {
+                Title(tr("محادثات مكتومة", "Muted chats"))
+                var mute by remember { mutableStateOf(Store.getS(c, "muteChats", "")) }
+                OutlinedTextField(mute, { mute = it; Store.setS(c, "muteChats", it) }, Modifier.fillMaxWidth(),
+                    label = { Text(tr("أسماء مش بيرد عليها خالص", "Names never answered")) })
+                Hint(tr("افصل بينهم بفاصلة. يشتغل على اسم الشخص أو اسم الجروب.", "Separate with commas. Works on a person name or a group name."))
             }
         }
         item {
@@ -328,22 +419,270 @@ fun AutomationScreen(c: Context) {
 // ============================ About ============================
 @Composable
 fun AboutScreen() {
+    val c = androidx.compose.ui.platform.LocalContext.current
     LazyColumn(Modifier.fillMaxSize(), contentPadding = pad, verticalArrangement = gap) {
         item {
             AppCard {
                 Text("Replix", fontSize = 26.sp, fontWeight = FontWeight.Bold)
-                Hint("Smart Auto Reply Assistant — v1.0")
+                Hint("Smart Auto Reply Assistant — v" + appVersion(c))
                 Text(tr("تطبيق مجاني بالكامل، من غير إعلانات أو اشتراكات.", "Completely free, no ads and no subscriptions."))
             }
         }
         item {
             AppCard {
+                Title(tr("تابع المطور", "Follow the developer"))
+                listOf(
+                    Triple("instagram", "Instagram", "@uv.rs"),
+                    Triple("tiktok", "TikTok", "@uv.rs"),
+                    Triple("discord", "Discord", "okv_")
+                ).forEach { (kind, name, handle) ->
+                    Row(
+                        Modifier.fillMaxWidth().padding(vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        D2Icon(kind, D2.INK2, 18.dp, 1.5.dp)
+                        Spacer(Modifier.width(12.dp))
+                        Text(name, Modifier.weight(1f), fontSize = 13.sp, color = D2.INK)
+                        // a handle is Latin inside an Arabic row: isolate it or the @ jumps ends
+                        Text(cmd(handle), fontSize = 13.sp, color = D2.MUT)
+                    }
+                }
+            }
+        }
+        item {
+            AppCard {
                 Title(tr("حدود مهمة", "Important limits"))
-                Text(tr("Replix بيرد من خلال إشعارات إنستجرام. مش كل الرسائل (صور، وسائط، بعض المحادثات) بيكون ليها زرار رد في الإشعار، ودي مش هينفع يترد عليها.",
-                    "Replix replies through Instagram notifications. Some messages (media, some chats) have no reply button in the notification and cannot be answered."))
+                Text(tr("Replix بيرد من خلال إشعارات إنستجرام. مش كل الرسائل (صور، وسائط، بعض المحادثات والجروبات الكبيرة) بيكون ليها زرار رد في الإشعار، ودي مش هينفع يترد عليها.",
+                    "Replix replies through Instagram notifications. Some messages (media, some chats and busy groups) have no reply button in the notification and cannot be answered."))
+                Text(tr("الشاشة الرئيسية بتوريك آخر إشعار: جروب ولا خاص، وفيه زرار رد ولا لأ. لو الزرار مش موجود، المشكلة من إنستجرام مش من التطبيق.",
+                    "The home screen shows the last notification: group or direct, and whether it had a reply button. If there is no button, the limit is Instagram's, not the app's."))
                 Text(tr("لو إنستجرام غيّر شكل الإشعارات، ممكن الأمر يحتاج تحديث.", "If Instagram changes its notifications, an update may be needed."))
                 Text(tr("الرد الكتير جدًا ممكن يخلّي إنستجرام يقيّد الحساب، فاستخدم تأخير ومهلة معقولين.",
                     "Replying very often may get your account restricted, so use sensible delays."))
+            }
+        }
+    }
+}
+
+
+// ============================ Games ============================
+/** Copy a command so it can be pasted straight into Instagram. */
+private fun copyCmd(c: Context, cmd: String) {
+    try {
+        val cm = c.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+        cm.setPrimaryClip(android.content.ClipData.newPlainText("Replix", cmd))
+        android.widget.Toast.makeText(c, "📋 $cmd", android.widget.Toast.LENGTH_SHORT).show()
+    } catch (e: Exception) { }
+}
+
+private data class GameRow(val kind: String, val ar: String, val en: String, val cmd: String)
+
+@Composable
+private fun GameSection(c: Context, title: String, rows: List<GameRow>) {
+    Column(Modifier.fillMaxWidth().padding(top = 16.dp)) {
+        Text(title, fontSize = 10.sp, letterSpacing = 1.sp, color = D2.MUT)
+        Spacer(Modifier.height(4.dp))
+        rows.forEachIndexed { i, r ->
+            val short = Short.of(r.cmd)
+            Row(
+                Modifier.fillMaxWidth().height(Geo.GAME_H).clickable { copyCmd(c, short) },
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                D2Icon(r.kind, D2.INK2, 20.dp, 1.5.dp)
+                Spacer(Modifier.width(12.dp))
+                Text(
+                    tr(r.ar, r.en), Modifier.weight(1f), fontSize = 13.sp, color = D2.INK,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis
+                )
+                // a command is Latin inside an Arabic paragraph: isolate it or the "!" jumps to the end
+                D2Chip(cmd(short), tint = D2.CY, mono = true)
+            }
+            if (i < rows.size - 1) Hair()
+        }
+    }
+}
+
+@Composable
+fun GamesScreen(c: Context) {
+    var on by remember { mutableStateOf(GameEngine.enabled(c)) }
+    val solo = listOf(
+        GameRow("radio", "الراديو (قصة بأربع فصول)", "The Radio (four chapters)", "!story"),
+        GameRow("hash", "تخمين الرقم", "Number guess", "!guess"),
+        GameRow("scissors", "حجر ورقة مقص", "Rock paper scissors", "!rps"),
+        GameRow("bulb", "معلومات عامة", "Trivia", "!trivia"),
+        GameRow("shuffle", "حروف مبعثرة", "Scrambled word", "!scramble"),
+        GameRow("plus", "حساب سريع", "Quick math", "!math"),
+        GameRow("link", "سلسلة كلمات", "Word chain", "!wordchain"),
+        GameRow("xo", "إكس أو", "Tic tac toe", "!xo"),
+        GameRow("gallows", "المشنقة", "Hangman", "!hangman"),
+        GameRow("question", "لغز", "Riddle", "!riddle"),
+        GameRow("updown", "أعلى أو أقل", "Higher or lower", "!hilo"),
+        GameRow("flag", "الأعلام", "Flags", "!flags"),
+        GameRow("grid", "الذاكرة", "Memory", "!memory"),
+        GameRow("cards", "21", "Blackjack", "!bj"),
+    )
+    val group = listOf(
+        GameRow("hat", "مافيا", "Mafia", "!mafia"),
+        GameRow("checker", "مسابقة جماعية", "Party quiz", "!party"),
+        GameRow("eye", "صراحة", "Truth", "!truth"),
+        GameRow("flame", "جرأة", "Dare", "!dare"),
+        GameRow("split", "تفضل إيه", "Would you rather", "!wyr"),
+        GameRow("target", "اختار واحد", "Pick one", "!pick"),
+        GameRow("ballot", "تصويت الجروب", "Group poll", "!poll"),
+        GameRow("bomb", "قنبلة الحروف", "Letter bomb", "!bomb"),
+        GameRow("swords", "تحدي لاعب على نقاط", "Challenge a player", "!challenge @name")
+    )
+    val quick = listOf(
+        GameRow("coin", "رمي عملة", "Coin flip", "!coin"),
+        GameRow("dice", "نرد", "Dice", "!dice"),
+        GameRow("orb", "كرة الحظ", "8 ball", "!8ball"),
+        GameRow("spark", "معلومة", "Fact", "!fact")
+    )
+    val tools = listOf(
+        GameRow("toolbox", "كل الأدوات", "All tools", "!tools"),
+        GameRow("calc", "آلة حاسبة", "Calculator", "!calc 12*(3+4)"),
+        GameRow("spiral", "رقم عشوائي", "Random number", "!random 1 100"),
+        GameRow("clock", "الوقت والتاريخ", "Time and date", "!time"),
+        GameRow("cake", "احسب عمرك", "Your age", "!age 2000-08-12"),
+        GameRow("scale", "مؤشر الكتلة", "BMI", "!bmi 80 180"),
+        GameRow("star", "برجك", "Your sign", "!zodiac 8 12")
+    )
+    val points = listOf(
+        GameRow("bars", "نقاطي", "My points", "!score"),
+        GameRow("person", "ملفي ومستواي", "Profile and level", "!profile"),
+        GameRow("crown", "المتصدرين", "Leaderboard", "!top"),
+        GameRow("gift", "مكافأة اليوم", "Daily bonus", "!daily"),
+        GameRow("tag", "سجّل يوزرك للمنشن", "Register your username", "!me your.username"),
+        GameRow("calendar", "تحدي النهارده", "Today's challenge", "!quest"),
+        GameRow("bag", "متجر الألقاب", "Title shop", "!shop"),
+        GameRow("chart", "إحصائياتي", "My stats", "!mystats"),
+        GameRow("medal", "الشارات", "Badges", "!badges")
+    )
+    val total = solo.size + group.size + quick.size + tools.size + points.size
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = pad) {
+        item {
+            Column(Modifier.fillMaxWidth()) {
+                Text(
+                    Loc.f("%1 لعبة", "%1 games", total),
+                    fontSize = 30.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold, color = D2.INK
+                )
+                Spacer(Modifier.height(12.dp))
+                Hair()
+                Spacer(Modifier.height(10.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(tr("تشغيل الألعاب", "Enable games"), Modifier.weight(1f), fontSize = 13.sp, color = D2.INK2)
+                    D2Toggle(on, { on = it; Store.setB(c, "gamesOn", it) })
+                }
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    tr("كل لعبة ليها نقاط ومستوى محفوظين على التليفون. دوس على الأمر عشان تنسخه وتبعته في الدايركت.",
+                        "Every game keeps its points and level on this phone. Tap a command to copy it into the chat."),
+                    fontSize = 11.sp, color = D2.MUT
+                )
+                Spacer(Modifier.height(10.dp))
+                Hair()
+            }
+        }
+        item { GameSection(c, tr("فردي · العب لوحدك", "Solo · play alone"), solo) }
+        item { GameSection(c, tr("جماعي · مع الجروب", "Group · with the chat"), group) }
+        item { GameSection(c, tr("سريع · أي وقت", "Quick · any time"), quick) }
+        item { GameSection(c, tr("أدوات", "Tools"), tools) }
+        item { GameSection(c, tr("نقاطك", "Your points"), points) }
+        item {
+            AppCard {
+                Title(tr("أوامر مساعدة", "Help commands"))
+                Text(cmd("!games") + "  •  " + cmd("!howto") + "  •  " + cmd("!game stop"))
+                Hint(tr("شرح أي لعبة: اكتب ", "To learn a game: send ") + cmd("!h") + tr(" وبعدها اسم اللعبة.", " then the game name.") +
+                    "\n" + tr("مثال: ", "Example: ") + cmd("!h") + " " + tr("المشنقة", "hangman"))
+                Hint(tr("اسم كل لعبة مكتوب جنب الأمر بتاعها في القوايم اللي تحت.",
+                    "Each game's name is written next to its command in the lists below."))
+            }
+        }
+    }
+}
+
+// ============================ Appearance ============================
+@Composable
+private fun Swatch(c: Context, p: Palette, on: Boolean) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.clickable {
+            Look.themeId = Palettes.indexOf(p); Look.save(c)
+        }.padding(4.dp)
+    ) {
+        Box(
+            Modifier.size(44.dp).clip(CircleShape)
+                .background(Brush.linearGradient(listOf(p.primary, p.accent)))
+                .then(if (on) Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, CircleShape) else Modifier)
+        )
+        Text(tr(p.ar, p.en), fontSize = 10.sp, maxLines = 1, modifier = Modifier.padding(top = 3.dp))
+    }
+}
+
+@Composable
+fun AppearanceScreen(c: Context) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = pad, verticalArrangement = gap) {
+        item {
+            AppCard {
+                Title(tr("الوضع", "Mode"))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Pill(tr("داكن", "Dark"), Look.mode == 0) { Look.mode = 0; Look.save(c) }
+                    Pill(tr("فاتح", "Light"), Look.mode == 1) { Look.mode = 1; Look.save(c) }
+                    Pill(tr("حسب النظام", "System"), Look.mode == 2) { Look.mode = 2; Look.save(c) }
+                }
+                Hint(tr("«حسب النظام» يتبع إعداد الموبايل.", "System follows the phone setting."))
+            }
+        }
+        item {
+            AppCard {
+                Title(tr("الثيم", "Theme"))
+                Palettes.chunked(5).forEach { row ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                        row.forEach { p -> Swatch(c, p, Look.themeId == Palettes.indexOf(p)) }
+                    }
+                }
+                Hint(tr("كل ثيم بيغيّر ألوان التطبيق كلها.", "Each theme recolours the whole app."))
+            }
+        }
+        item {
+            AppCard {
+                Title(tr("شكل الكروت", "Card style"))
+                val names = listOf(tr("ناعم", "Soft") to 0, tr("حاد", "Sharp") to 1, tr("دائري", "Round") to 2, tr("ممتلئ", "Filled") to 3)
+                names.chunked(2).forEach { pair ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        pair.forEach { (label, id) -> Pill(label, Look.cardStyle == id) { Look.cardStyle = id; Look.save(c) } }
+                    }
+                }
+            }
+        }
+        item {
+            AppCard {
+                Title(tr("حجم الخط", "Text size"))
+                val names = listOf(tr("صغير", "Small") to 0, tr("عادي", "Normal") to 1, tr("كبير", "Large") to 2, tr("أكبر", "Largest") to 3)
+                names.chunked(2).forEach { pair ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        pair.forEach { (label, id) -> Pill(label, Look.fontScale == id) { Look.fontScale = id; Look.save(c) } }
+                    }
+                }
+            }
+        }
+        item {
+            AppCard {
+                Title(tr("الحركة", "Motion"))
+                SwitchRow(tr("أنيميشن وحركة", "Animations"), Look.anim) { Look.anim = it; Look.save(c) }
+                SwitchRow(tr("أجواء الشتاء والكريسماس ❄️🎄", "Winter and Christmas mood ❄️🎄"), Ui.winter) { Ui.winter = it; Store.setB(c, "winter", it) }
+                Hint(tr("لو التطبيق تقيل على موبايلك، اقفل الأنيميشن.", "If the app feels heavy on your phone, turn animations off."))
+            }
+        }
+        item {
+            AppCard {
+                Title(tr("معاينة", "Preview"))
+                Text(tr("كده شكل الكروت والأزرار", "This is how cards and buttons look"))
+                Hint(tr("جرب الألعاب وابدأ لعبة", "Try the games and start one"))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Pill(tr("زرار", "Button"), true) { }
+                    Pill(tr("تاني", "Another"), false) { }
+                }
             }
         }
     }

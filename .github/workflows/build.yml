@@ -1,8 +1,10 @@
-
 name: Build Replix APK
 
 on:
   push:
+    branches:
+      - main
+  pull_request:
     branches:
       - main
   workflow_dispatch:
@@ -26,17 +28,50 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Extract source code
+      - name: Check the release signing secrets
+        env:
+          KS: ${{ secrets.RELEASE_KEYSTORE_B64 }}
+          SP: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          KA: ${{ secrets.RELEASE_KEY_ALIAS }}
+          KP: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: |
-          unzip -o update.zip -d .
-          test -f replix_work/settings.gradle.kts
+          missing=0
+          for pair in "RELEASE_KEYSTORE_B64=$KS" "RELEASE_STORE_PASSWORD=$SP" \
+                      "RELEASE_KEY_ALIAS=$KA" "RELEASE_KEY_PASSWORD=$KP"; do
+            name=${pair%%=*}
+            val=${pair#*=}
+            if [ -z "$val" ]; then
+              echo "::error::signing secret $name is not set; refusing to build an unsigned APK"
+              missing=1
+            fi
+          done
+          exit $missing
+
+      - name: Write the release key
+        env:
+          KS: ${{ secrets.RELEASE_KEYSTORE_B64 }}
+        run: |
+          umask 077
+          printf '%s' "$KS" | base64 -d > "$RUNNER_TEMP/release.jks"
+          echo "RELEASE_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
 
       - name: Build APK
-        working-directory: replix_work
-        run: gradle assembleDebug
+        env:
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: gradle assembleRelease
+
+      - name: Verify the APK carries the release certificate
+        run: |
+          APK=app/build/outputs/apk/release/app-release.apk
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/apksigner" verify --print-certs "$APK" | tee "$RUNNER_TEMP/certs.txt"
+          grep -qi '1cd6f0f1e294e3dea1a3a237e621756981808a53e881f8d957dfe87b9348b832' "$RUNNER_TEMP/certs.txt" \
+            || { echo "::error::the APK is not signed with the Replix release key"; exit 1; }
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Replix-APK
-          path: replix_work/app/build/outputs/apk/debug/app-debug.apk
+          path: app/build/outputs/apk/release/app-release.apk
