@@ -132,10 +132,10 @@ def banner(W=1280, H=400, path="docs/banner.png"):
     wend = tracked(d, M + 132, 104, "REPLIX", wf, (255, 255, 255), track=-2.0, last_fill=MAG)
     # version tag: opt-in detail, so it hangs on the wordmark's cap centre, not the baseline
     vf = ft(MONO, 16)
-    vw = d.textlength("v2.8.6", font=vf) + 34
+    vw = d.textlength("v2.8.12", font=vf) + 34
     vy = (wtop + wbase) / 2 - 16
     d.rounded_rectangle([wend + 24, vy, wend + 24 + vw, vy + 32], radius=16, outline=(255, 255, 255, 46), width=1)
-    d.text((wend + 24 + vw / 2, vy + 8), "v2.8.6", font=vf, fill=MUT, anchor="ma")
+    d.text((wend + 24 + vw / 2, vy + 8), "v2.8.12", font=vf, fill=MUT, anchor="ma")
     # Arabic headline: Noto Sans Arabic Bold, one RTL run, left edge on the lockup's axis
     d.text((M, 210), "بوت ردود تلقائية على إنستجرام، وأشياء أخرى", font=ft(AR_B, 30), fill=INK,
            anchor="la", direction="rtl", language="ar")
