@@ -351,7 +351,7 @@ No. The code is here so you can read it and see what the app does. It is all rig
 
 Built by [uv.rs](https://github.com/hero3mk)
 
-Instagram [uv.rs](https://instagram.com/uv.rs) · TikTok [@uv.rs](https://www.tiktok.com/@uv.rs) · Discord `_okv`
+Instagram [uv.rs](https://instagram.com/uv.rs) · TikTok [@uv.rs](https://www.tiktok.com/@uv.rs) · Discord `okv_`
 
 And the libraries and tools behind it:
 
