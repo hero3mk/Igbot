@@ -264,7 +264,7 @@ class ShotTest {
         val c = ctx()
         Loc.pick(c, "en")
         Ui.imePreview = false
-        render("playtest-en.png") { Frame(10, "en", true, "Play test") { PlayTestScreen(c) } }
+        render("playtest-en.png") { Frame(10, "en", false, "Play test") { PlayTestScreen(c) } }
     }
 
     /**
