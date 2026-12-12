@@ -398,7 +398,7 @@ object GameExtras {
                 putState(c, sk, JSONObject().put("type", "hilo").put("n", n).put("s", 0))
                 return intro(c, "hilo") + "\n\n🔢 $n"
             }
-            "!seq" -> return startSeq(c, sender)
+            "!seq" -> return startSeq(c, sender, sk)
             "!sticks" -> {
                 putState(c, sk, JSONObject().put("type", "sticks").put("n", 21))
                 return intro(c, "sticks") + "\n\n🪵 21"
@@ -419,7 +419,7 @@ object GameExtras {
             }
         }
         if (st == null || cmd.startsWith("!")) return null
-        return playState(c, sender, st, t0)
+        return playState(c, sender, sk, st, t0)
     }
 
     /** The game this player has running in this chat, empty when there is none. */
@@ -432,7 +432,7 @@ object GameExtras {
         return "🧠 " + t(c, row[0], row[3]) + "\n" + ch.mapIndexed { k, x -> "${k + 1}) $x" }.joinToString("\n")
     }
 
-    private fun startSeq(c: Context, sender: String): String {
+    private fun startSeq(c: Context, sender: String, sk: String): String {
         val a = Random.nextInt(1, 10); val d = Random.nextInt(2, 8)
         val geo = Random.nextBoolean()
         val seq = (0 until 4).map { if (geo) a * Math.pow(2.0, it.toDouble()).toInt() else a + d * it }
@@ -453,7 +453,7 @@ object GameExtras {
             (if (g.isNotEmpty()) "\n" + t(c, "الحروف: ", "Letters: ") + g.toList().joinToString(" ") else "")
     }
 
-    private fun playState(c: Context, sender: String, st: JSONObject, text: String): String? {
+    private fun playState(c: Context, sender: String, sk: String, st: JSONObject, text: String): String? {
         val type = st.optString("type"); val n = norm(text)
         when (type) {
             "hangman" -> {
