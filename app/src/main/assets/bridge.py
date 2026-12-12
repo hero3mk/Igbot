@@ -266,9 +266,9 @@ def ping():
         return False
 
 
-def app_reply(sender, text, conv, is_group):
+def app_reply(sender, text, conv, is_group, sender_id=""):
     try:
-        return app_request("/msg", {"sender": sender, "text": text, "conv": conv, "group": is_group}).get("reply")
+        return app_request("/msg", {"sender": sender, "text": text, "conv": conv, "group": is_group, "sender_id": str(sender_id or "")}).get("reply")
     except urllib.error.URLError as e:
         print("[!] Replix app not reachable:", e)
         return None
@@ -510,7 +510,7 @@ def sender_loop(cl):
             return
         tid, who, text, conv = job
         print("[%s] %s: %s" % (conv, who, text[:90]))
-        reply = app_reply(who, text, conv, True)
+        reply = app_reply(who, text, conv, True, user_id)
         if not reply:
             print("    (no reply from the app)")
             continue

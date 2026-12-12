@@ -45,7 +45,7 @@ object GameEngine {
         try { f() } catch(e:Throwable) { Crash.note(c,tag,e); null }
 
     private val starters=mapOf("!guess" to "guess","!rps" to "rps","!trivia" to "trivia","!emoji" to "emoji","!scramble" to "scramble","!math" to "math","!truefalse" to "tf","!tf" to "tf","!wordchain" to "wordchain","!xo" to "xo")
-    fun handle(c:Context,sender:String,message:String,conv:String=sender):String? {
+    fun handle(c:Context,sender:String,message:String,conv:String=sender,sid:String=""):String? {
         if(!enabled(c)) return null
         // short forms first: "!gs" is the same message as "!games solo"
         val msg = Short.expand(message)
@@ -57,7 +57,7 @@ object GameEngine {
         // one broken module must never stop the bot from answering
         safe(c,"mine"){ Mine.handle(c,sender,conv,msg) }?.let { return it }
         safe(c,"economy"){ Economy.handle(c,sender,conv,msg) }?.let { return it }
-        safe(c,"games"){ GameExtras.handle(c,sender,msg,conv) }?.let { return it }
+        safe(c,"games"){ GameExtras.handle(c,sender,msg,conv,sid) }?.let { return it }
         safe(c,"pack"){ GamePack.handle(c,sender,conv,msg) }?.let { return it }
         safe(c,"tools"){ Tools.handle(c,sender,msg) }?.let { return it }
         val reply=handleCore(c,sender,msg) ?: return null

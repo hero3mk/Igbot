@@ -36,7 +36,6 @@ CATS = [
   ("!fl", "!flags", "name the flag", "الأعلام"),
   ("!mm", "!memory", "memory order", "الذاكرة"),
   ("!bj", "", "blackjack 21", "بلاك جاك"),
-  ("!ro", "!roulette", "elimination roulette, a group game", "روليت الإقصاء"),
  ]),
  ("Group games", "ألعاب جماعية", [
   ("!m", "!mafia", "mafia, and the help", "مافيا"),
@@ -50,6 +49,7 @@ CATS = [
   ("!wy", "!wyr", "would you rather", "تفضل إيه"),
   ("!pi", "!pick", "pick one option", "اختار واحد"),
   ("!ch", "!challenge", "challenge a player for 5 points", "تحدي لاعب"),
+  ("!ro", "!roulette", "elimination roulette, a group game", "روليت الإقصاء"),
  ]),
  ("Quick", "سريعة", [
   ("!co", "!coin", "flip a coin", "رمي عملة"),

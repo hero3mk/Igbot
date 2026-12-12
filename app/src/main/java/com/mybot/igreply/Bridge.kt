@@ -168,6 +168,8 @@ object Bridge {
                 val text = json.optString("text", "")
                 val conv = json.optString("conv", sender)
                 val isGroup = json.optBoolean("group", true)
+                // the script knows the real Instagram user id of the sender; the notification path does not
+                val sid = json.optString("sender_id", "").trim()
                 if (text.isBlank()) {
                     respond(s, 200, "application/json", "{\"reply\":null}".toByteArray(Charsets.UTF_8))
                     return
@@ -176,7 +178,7 @@ object Bridge {
                 Users.noteName(app, Users.key(app, who), who)
                 // never let a slow answer hang the script: it gives up after 25s, so answer inside 12
                 val reply = try {
-                    val job = pool.submit(java.util.concurrent.Callable { Pipe.answer(app, who, text, conv, isGroup) })
+                    val job = pool.submit(java.util.concurrent.Callable { Pipe.answer(app, who, text, conv, isGroup, sid) })
                     try {
                         job.get(12, java.util.concurrent.TimeUnit.SECONDS)
                     } catch (t: Throwable) {

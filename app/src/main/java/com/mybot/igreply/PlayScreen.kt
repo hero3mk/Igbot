@@ -38,7 +38,7 @@ fun PlayTestScreen(c: Context) {
         val t = text.trim()
         if (t.isEmpty()) return
         msgs.add(Msg(true, t))
-        val reply = try { GameEngine.handle(c, player.trim().ifEmpty { "Me" }, t, "playtest") } catch (e: Exception) { "⚠️ " + (e.message ?: "error") }
+        val reply = try { GameEngine.handle(c, player.trim().ifEmpty { "Me" }, t, "playtest", "playtest:" + player.trim().ifEmpty { "Me" }) } catch (e: Exception) { "⚠️ " + (e.message ?: "error") }
         msgs.add(Msg(false, if (reply != null) bidiFix(reply) else noReply))
     }
 

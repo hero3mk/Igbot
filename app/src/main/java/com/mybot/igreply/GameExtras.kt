@@ -97,7 +97,6 @@ object GameExtras {
         return when (pg) {
             "solo", "1" -> cmdPage(t(c, "👤 ألعاب فردية", "👤 Solo games"), listOf(
                 "!story" to t(c, "الراديو: قصة بأربع فصول و7 نهايات", "The Radio: a story in four chapters, 7 endings"),
-                "!roulette" to t(c, "روليت الإقصاء، لعبة جروب", "elimination roulette, a group game"),
                 "!guess" to t(c, "خمّن الرقم اللي في دماغي", "guess my number"),
                 "!rps" to t(c, "حجر ورقة مقص", "rock paper scissors"),
                 "!trivia" to t(c, "سؤال معلومات عامة", "general knowledge"),
@@ -123,7 +122,8 @@ object GameExtras {
                 "!dare" to t(c, "تحدي جرأة", "dare"),
                 "!wyr" to t(c, "تفضل إيه", "would you rather"),
                 "!pick" to t(c, "اختار من اختيارات", "pick one option"),
-                "!challenge" to t(c, "تحدي لاعب على 5 نقاط", "challenge a player for 5 points"))
+                "!challenge" to t(c, "تحدي لاعب على 5 نقاط", "challenge a player for 5 points"),
+                "!roulette" to t(c, "روليت الإقصاء، لعبة جروب", "elimination roulette, a group game"))
             )
             "quick", "3" -> cmdPage(t(c, "🎲 أوامر سريعة", "🎲 Quick commands"), listOf(
                 "!coin" to t(c, "رمي عملة", "flip a coin"),
@@ -342,9 +342,9 @@ object GameExtras {
         "!profile", "!top", "!daily", "!score", "!howto", "!games", "!game", "!party", "!pjoin", "!pstart", "!pstatus", "!a", "!mafia", "!join", "!start", "!role",
         "!kill", "!save", "!check", "!vote", "!status", "!coin", "!dice")
 
-    fun handle(c: Context, sender: String, message: String, conv: String = sender): String? {
+    fun handle(c: Context, sender: String, message: String, conv: String = sender, sid: String = ""): String? {
         // the elimination roulette listens on plain text too, so it goes before the command table
-        Roulette.handle(c, sender, conv, message)?.let { return it }
+        Roulette.handle(c, sender, sid, conv, message)?.let { return it }
         val t0 = message.trim()
         val parts = t0.split(Regex("\\s+"))
         val cmd = parts.firstOrNull()?.lowercase() ?: return null

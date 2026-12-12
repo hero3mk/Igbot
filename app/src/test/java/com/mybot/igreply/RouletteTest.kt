@@ -12,13 +12,15 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 /**
- * The rule that only the player whose turn it is can eliminate somebody, checked through the same
- * doors a real message comes in by: the notification path (GameEngine.handle) and the bridge and
- * screen reader path (Pipe.answer).
+ * The two rules the game rests on, checked through the same doors a real message comes in by:
+ * the notification path (GameEngine.handle) and the bridge and screen reader path (Pipe.answer).
  *
- * The point of these tests is that the app decides who is asking, not the message. A message that
- * names a player, mentions them, or claims to be somebody, from a sender whose turn it is not, must
- * leave the round exactly as it was.
+ * One: only the player whose turn it is can eliminate somebody, decided by the sender id the app
+ * was given, never by what the message says. A sender with no id, an id that is not in the game,
+ * or an id that is not the one holding the turn leaves the round exactly as it was.
+ *
+ * Two: after an elimination the bot picks a remaining player at random, and the player who went out
+ * never gets the next turn.
  */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [33])
@@ -27,6 +29,7 @@ class RouletteTest {
     private lateinit var c: Context
     private val conv = "test group"
     private val players = listOf("Ali", "Sara", "Omar")
+    private val ids = mapOf("Ali" to "ig:1001", "Sara" to "ig:1002", "Omar" to "ig:1003")
 
     @Before
     fun setUp() {
@@ -37,7 +40,9 @@ class RouletteTest {
     }
 
     /** One message in, one reply out, exactly the way the notification listener does it. */
-    private fun send(who: String, text: String): String? = GameEngine.handle(c, who, text, conv)
+    private fun send(who: String, sid: String, text: String): String? = GameEngine.handle(c, who, text, conv, sid)
+
+    private fun send(who: String, text: String): String? = send(who, ids.getValue(who), text)
 
     /** Three players joined and the round is running; returns whoever the roulette picked. */
     private fun startRound(): String {
@@ -53,6 +58,14 @@ class RouletteTest {
     }
 
     @Test
+    fun withoutASenderIdTheGameDoesNotStart() {
+        // the notification listener has no sender id, so the lobby never opens
+        assertNotNull(send("Ali", "", "!roulette"))
+        assertEquals("", Roulette.phase(c, conv))
+        assertEquals(0, Roulette.stillIn(c, conv).size)
+    }
+
+    @Test
     fun aDifferentPlayerCannotEliminate() {
         val turn = startRound()
         val others = Roulette.stillIn(c, conv).filter { it != turn }
@@ -60,7 +73,6 @@ class RouletteTest {
         val intruder = others.last()
         val before = Roulette.stillIn(c, conv)
 
-        // the wrong sender names a live player, in every shape the command takes
         assertNotNull(send(intruder, "!roulette $victim"))
         assertEquals(before, Roulette.stillIn(c, conv))
         assertEquals(turn, Roulette.turn(c, conv))
@@ -71,14 +83,30 @@ class RouletteTest {
         send(intruder, victim)
         assertEquals(before, Roulette.stillIn(c, conv))
 
-        // and through the bridge and screen reader door, which is the same engine
-        assertNotNull(Pipe.answer(c, intruder, "!roulette $victim", conv, true))
+        // the bridge and screen reader door is the same engine and the same rule
+        assertNotNull(Pipe.answer(c, intruder, "!roulette $victim", conv, true, ids.getValue(intruder)))
         assertEquals(before, Roulette.stillIn(c, conv))
         assertEquals(turn, Roulette.turn(c, conv))
     }
 
     @Test
-    fun thePlayerWhoseTurnItIsEliminates() {
+    fun anUnknownSenderIdChangesNothing() {
+        val turn = startRound()
+        val victim = Roulette.stillIn(c, conv).first { it != turn }
+        val before = Roulette.stillIn(c, conv)
+
+        // a sender the game has never seen, with an id of its own
+        assertNotNull(send("Zed", "ig:9999", "!roulette $victim"))
+        assertEquals(before, Roulette.stillIn(c, conv))
+        assertEquals(turn, Roulette.turn(c, conv))
+
+        // and the same message with no id at all
+        send("Zed", "", "!roulette $victim")
+        assertEquals(before, Roulette.stillIn(c, conv))
+    }
+
+    @Test
+    fun thePlayerWhoseTurnItIsEliminatesAndTheBotPicksTheNext() {
         val turn = startRound()
         val victim = Roulette.stillIn(c, conv).first { it != turn }
         val before = Roulette.stillIn(c, conv).size
@@ -87,8 +115,11 @@ class RouletteTest {
 
         assertEquals(before - 1, Roulette.stillIn(c, conv).size)
         assertTrue(victim !in Roulette.stillIn(c, conv))
-        // the one who went out is the one who picks next
-        assertEquals(victim, Roulette.turn(c, conv))
+        // the one who went out never picks next: the bot picks a remaining player
+        val next = Roulette.turn(c, conv)
+        assertNotNull(next)
+        assertTrue(next!! != victim)
+        assertTrue(next in Roulette.stillIn(c, conv))
     }
 
     @Test
