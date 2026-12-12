@@ -38,7 +38,7 @@ class ChatIsolationTest {
     }
 
     private fun send(chat: String, text: String, who: String = me): String? =
-        GameEngine.handle(c, who, text, chat, "ig:1001")
+        GameEngine.handle(c, who, text, chat)
 
     /** The state the old engine keeps, read straight out of its store. */
     private fun legacyState(chat: String, who: String = me): JSONObject? =
@@ -103,7 +103,7 @@ class ChatIsolationTest {
             Thread {
                 repeat(40) {
                     try {
-                        GameEngine.handle(c, me, start, chat, "ig:1001")
+                        GameEngine.handle(c, me, start, chat)
                         val type = GameExtras.currentGame(c, chat, me)
                         if (type.isEmpty()) errors.add("$chat lost its game")
                     } catch (e: Throwable) { errors.add("$chat threw $e") }
