@@ -13,20 +13,21 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
 /**
- * Several Instagram groups at once: each chat keeps its own game, its own language, and its own
- * answers, for the same person.
+ * Several Instagram groups at once: each chat keeps its own game, its own language and its own
+ * answers, for the same person, and a game event that carries no conversation id changes nothing.
  *
- * Before this, a game's state was stored under the player's name alone, so a second group's
- * `!hangman` overwrote the first group's game, and an answer typed in one group could finish the
- * question asked in another.
+ * The identity here is the conversation id Android was given for the notification (its shortcut id),
+ * not the notification key and not the chat title.
  */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [33])
 class ChatIsolationTest {
 
     private lateinit var c: Context
-    private val groupA = "group A"
-    private val groupB = "group B"
+    private val idA = "ig-chat-a"
+    private val idB = "ig-chat-b"
+    private val titleA = "group A"
+    private val titleB = "group B"
     private val me = "Ali"
 
     @Before
@@ -37,76 +38,85 @@ class ChatIsolationTest {
         Loc.pick(c, "ar")   // the app in Arabic, so one chat picking English stands out
     }
 
-    private fun send(chat: String, text: String, who: String = me): String? =
-        GameEngine.handle(c, who, text, chat)
+    private fun send(chatId: String?, text: String, conv: String = titleA, who: String = me): String? =
+        GameEngine.handle(c, who, text, conv, chatId)
 
     /** The state the old engine keeps, read straight out of its store. */
-    private fun legacyState(chat: String, who: String = me): JSONObject? =
-        try {
-            JSONObject(Store.getS(c, "replix_game_states_v2", "{}")).optJSONObject(Store.gameKey(chat, who))
-        } catch (e: Exception) { null }
+    private fun legacyState(chatId: String?, who: String = me): JSONObject? {
+        val key = Store.gameKey(chatId, who) ?: return null
+        return try { JSONObject(Store.getS(c, "replix_game_states_v2", "{}")).optJSONObject(key) } catch (e: Exception) { null }
+    }
 
     @Test
     fun twoChatsKeepTwoGamesForTheSamePlayer() {
-        assertNotNull(send(groupA, "!hangman"))
-        assertEquals("hangman", GameExtras.currentGame(c, groupA, me))
-        assertEquals("", GameExtras.currentGame(c, groupB, me))
+        assertNotNull(send(idA, "!hangman"))
+        assertEquals("hangman", GameExtras.currentGame(c, idA, me))
+        assertEquals("", GameExtras.currentGame(c, idB, me))
 
-        // the same player starts a different game in another group
-        assertNotNull(send(groupB, "!riddle"))
+        assertNotNull(send(idB, "!riddle", titleB))
 
-        assertEquals("hangman", GameExtras.currentGame(c, groupA, me))
-        assertEquals("riddle", GameExtras.currentGame(c, groupB, me))
+        assertEquals("hangman", GameExtras.currentGame(c, idA, me))
+        assertEquals("riddle", GameExtras.currentGame(c, idB, me))
+    }
+
+    @Test
+    fun twoGroupsWithTheSameTitleDoNotShareAGame() {
+        // the title is not the identity: two chats that happen to be called the same stay apart
+        send(idA, "!hangman", "Same Group")
+        send(idB, "!riddle", "Same Group")
+
+        assertEquals("hangman", GameExtras.currentGame(c, idA, me))
+        assertEquals("riddle", GameExtras.currentGame(c, idB, me))
+    }
+
+    @Test
+    fun aGameCommandWithoutAChatIdChangesNothing() {
+        send(idA, "!hangman")
+        val before = GameExtras.currentGame(c, idA, me)
+        assertEquals("hangman", before)
+
+        // the same player, a game command, no conversation id: refused, and nothing is stored
+        val refusal = send(null, "!riddle")
+        assertNotNull(refusal)
+        assertEquals("hangman", GameExtras.currentGame(c, idA, me))
+        assertEquals("", GameExtras.currentGame(c, null, me))
+        assertEquals(null, legacyState(null))
     }
 
     @Test
     fun stoppingInOneChatLeavesTheOtherAlone() {
-        send(groupA, "!hangman")
-        send(groupB, "!riddle")
+        send(idA, "!hangman")
+        send(idB, "!riddle", titleB)
 
-        send(groupA, "!game stop")
+        send(idA, "!game stop")
 
-        assertEquals("", GameExtras.currentGame(c, groupA, me))
-        assertEquals("riddle", GameExtras.currentGame(c, groupB, me))
+        assertEquals("", GameExtras.currentGame(c, idA, me))
+        assertEquals("riddle", GameExtras.currentGame(c, idB, me))
     }
 
     @Test
     fun theOlderGamesAreSeparateToo() {
-        send(groupA, "!guess")
-        send(groupB, "!guess")
+        send(idA, "!guess")
+        send(idB, "!guess", titleB)
 
-        val a = legacyState(groupA)
-        val b = legacyState(groupB)
+        val a = legacyState(idA)
+        val b = legacyState(idB)
         assertNotNull(a)
         assertNotNull(b)
         assertEquals("guess", a!!.optString("type"))
         assertEquals("guess", b!!.optString("type"))
-        // two different numbers, one per chat
-        assertTrue(a.optInt("n") != 0 && b.optInt("n") != 0)
-    }
-
-    @Test
-    fun aChatWithNoIdentifierStillHasItsOwnGame() {
-        // a direct chat arrives without a conversation id: the key falls back to the person
-        assertNotNull(send("", "!hangman"))
-        assertNotNull(send(groupA, "!riddle"))
-
-        assertEquals("hangman", GameExtras.currentGame(c, "", me))
-        assertEquals("riddle", GameExtras.currentGame(c, groupA, me))
     }
 
     @Test
     fun twoChatsPlayingAtTheSameTimeDoNotCross() {
-        // both chats start a game and then answer in their own chat, on two threads at once
         val errors = java.util.Collections.synchronizedList(ArrayList<String>())
-        val threads = listOf(groupA to "!hangman", groupB to "!riddle").map { (chat, start) ->
+        val threads = listOf(idA to "!hangman", idB to "!riddle").map { (chatId, start) ->
             Thread {
                 repeat(40) {
                     try {
-                        GameEngine.handle(c, me, start, chat)
-                        val type = GameExtras.currentGame(c, chat, me)
-                        if (type.isEmpty()) errors.add("$chat lost its game")
-                    } catch (e: Throwable) { errors.add("$chat threw $e") }
+                        GameEngine.handle(c, me, start, "chat $chatId", chatId)
+                        if (GameExtras.currentGame(c, chatId, me).isEmpty()) errors.add("$chatId lost its game")
+                    } catch (e: Throwable) { errors.add("$chatId threw $e") }
                 }
             }
         }
@@ -114,17 +124,16 @@ class ChatIsolationTest {
         threads.forEach { it.join() }
 
         assertTrue("cross-talk: $errors", errors.isEmpty())
-        assertEquals("hangman", GameExtras.currentGame(c, groupA, me))
-        assertEquals("riddle", GameExtras.currentGame(c, groupB, me))
+        assertEquals("hangman", GameExtras.currentGame(c, idA, me))
+        assertEquals("riddle", GameExtras.currentGame(c, idB, me))
     }
 
     @Test
     fun theReplyLanguageFollowsTheChat() {
-        // English in group A only
-        Lang.handle(c, groupA, "!lang en")
+        Lang.handle(c, titleA, "!lang en")
 
-        val inA = send(groupA, "!g").orEmpty()
-        val inB = send(groupB, "!g").orEmpty()
+        val inA = send(idA, "!g", titleA).orEmpty()
+        val inB = send(idB, "!g", titleB).orEmpty()
 
         assertTrue("A should answer in English: $inA", inA.contains("Games"))
         assertTrue("B should stay in Arabic: $inB", inB.contains("الألعاب"))

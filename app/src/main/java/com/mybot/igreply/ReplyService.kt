@@ -84,7 +84,7 @@ class ReplyService : NotificationListenerService() {
         Store.noteNotification(this, action != null, isGroup, title)
         if (!Store.getB(this, "enabled", true)) return
         // the listener callback must return fast: hand everything to the worker
-        work.execute { handle(sbn.key, title, msgs, isGroup, action) }
+        work.execute { handle(sbn.key, title, msgs, isGroup, action, chatIdOf(n)) }
     }
 
     /** "10 new messages", "٣ رسائل جديدة": Instagram's counter, not something anyone said. */
@@ -131,6 +131,17 @@ class ReplyService : NotificationListenerService() {
         }
     }
 
+    /**
+     * The conversation id Android was given for this notification, or null.
+     *
+     * A StatusBarNotification key identifies one posting of one notification and changes as the
+     * notification is replaced, so it is not a chat. The documented conversation-scoped value is
+     * the shortcut id of the long-lived conversation shortcut, from API 29. Instagram may not set
+     * one; when it does not, the game path refuses to run rather than guess.
+     */
+    private fun chatIdOf(n: Notification): String? =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) n.shortcutId?.trim()?.takeIf { it.isNotEmpty() } else null
+
     private fun senderName(b: Bundle): String? {
         b.getCharSequence("sender")?.toString()?.trim()?.let { if (it.isNotEmpty()) return it }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
@@ -157,7 +168,7 @@ class ReplyService : NotificationListenerService() {
             val msgs = readMessages(cn.extras, ct, cn.`when`)
             if (msgs.isEmpty()) continue
             val act = cn.actions?.firstOrNull { it.remoteInputs?.isNotEmpty() == true }
-            handle(child.key, ct, msgs, true, act)
+            handle(child.key, ct, msgs, true, act, chatIdOf(cn))
         }
     }
 
@@ -173,7 +184,7 @@ class ReplyService : NotificationListenerService() {
         schedule(action, msg, "system", "", "Group hint", "hint", now, 300L, true)
     }
 
-    private fun handle(key: String, title: String, msgs: List<Msg>, isGroup: Boolean, action: Notification.Action?) {
+    private fun handle(key: String, title: String, msgs: List<Msg>, isGroup: Boolean, action: Notification.Action?, chatId: String?) {
         val set = seenStamps
         val nowMs = System.currentTimeMillis()
         val fresh = msgs.filter {
@@ -190,7 +201,7 @@ class ReplyService : NotificationListenerService() {
             val player = who.ifBlank { "Unknown" }
             // remember the name this person shows in the chat, so the leaderboard can show it next to the username
             Users.noteName(this, Users.key(this, player), player)
-            process(player, what, isGroup, action, if (isGroup) title.ifBlank { who } else who)
+            process(player, what, isGroup, action, if (isGroup) title.ifBlank { who } else who, chatId)
         }
     }
 
@@ -224,7 +235,7 @@ class ReplyService : NotificationListenerService() {
     private fun delayOf(r: Rule): Int =
         if (r.maxDelay > r.minDelay) Random.nextInt(r.minDelay, r.maxDelay + 1) else r.minDelay
 
-    private fun process(sender: String, text: String, isGroup: Boolean, action: Notification.Action?, conv: String) {
+    private fun process(sender: String, text: String, isGroup: Boolean, action: Notification.Action?, conv: String, chatId: String?) {
         Store.noteIncoming(this, sender)
         val isNew = !Store.seenHas(this, sender)
         Store.seenAdd(this, sender)
@@ -241,7 +252,9 @@ class ReplyService : NotificationListenerService() {
         if (sentAt != null && now - sentAt < 120_000L) return
 
         // Explicit mini-game commands are handled before ordinary auto-reply rules.
-        val gameReply = try { GameEngine.handle(this, sender, text, conv) }
+        // a notification carries the name shown in the chat and no sender id; the conversation id
+        // is Android's shortcut id for the chat, which is not the notification key
+        val gameReply = try { GameEngine.handle(this, sender, text, conv, chatId) }
             catch (e: Throwable) { Crash.note(this, "reply", e); null }
         if (gameReply != null) {
             if (action == null) {

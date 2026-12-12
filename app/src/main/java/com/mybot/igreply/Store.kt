@@ -91,8 +91,10 @@ object Store {
      * The key a game's state is stored under: the chat it is played in plus the player, so the same
      * person can be in a game in one group and another in a second group without the two colliding.
      */
-    fun gameKey(conv: String, sender: String): String {
-        val chat = conv.trim().lowercase().ifBlank { sender.trim().lowercase() }
+    fun gameKey(chatId: String?, sender: String): String? {
+        // no conversation id means we cannot tell one chat from another, so there is no key at all
+        val chat = chatId?.trim()?.lowercase().orEmpty()
+        if (chat.isEmpty()) return null
         return chat + "|" + sender.trim().lowercase()
     }
 

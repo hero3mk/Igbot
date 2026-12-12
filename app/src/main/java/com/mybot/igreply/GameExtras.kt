@@ -331,9 +331,11 @@ object GameExtras {
     private fun states(c: Context) = try { JSONObject(Store.getS(c, STATE_KEY, "{}")) } catch (e: Exception) { JSONObject() }
     // two chats answered at the same time must not lose each other's write
     private val stateLock = Any()
-    private fun putState(c: Context, s: String, o: JSONObject?) = synchronized(stateLock) {
+    private fun putState(c: Context, s: String?, o: JSONObject?) = synchronized(stateLock) {
+        if (s == null) return@synchronized
         val all = states(c); if (o == null) all.remove(s) else all.put(s, o); Store.setS(c, STATE_KEY, all.toString())
     }
+    private fun stateOf(c: Context, s: String?) = if (s == null) null else states(c).optJSONObject(s)
 
     private fun norm(s: String) = s.trim().lowercase().replace("أ", "ا").replace("إ", "ا").replace("آ", "ا").replace("ة", "ه").replace("ى", "ي")
 
@@ -341,13 +343,13 @@ object GameExtras {
         "!profile", "!top", "!daily", "!score", "!howto", "!games", "!game", "!party", "!pjoin", "!pstart", "!pstatus", "!a", "!mafia", "!join", "!start", "!role",
         "!kill", "!save", "!check", "!vote", "!status", "!coin", "!dice")
 
-    fun handle(c: Context, sender: String, message: String, conv: String = sender): String? {
+    fun handle(c: Context, sender: String, message: String, conv: String = sender, chatId: String? = null): String? {
         val t0 = message.trim()
         val parts = t0.split(Regex("\\s+"))
         val cmd = parts.firstOrNull()?.lowercase() ?: return null
         val rest = t0.substringAfter(" ", "").trim()
-        val sk = Store.gameKey(conv, sender)
-        val st = states(c).optJSONObject(sk)
+        val sk = Store.gameKey(chatId, sender)
+        val st = stateOf(c, sk)
 
         if (cmd == "!games" || cmd == "!game" && rest.isEmpty() || cmd == "/games") return menu(c, rest)
         if (cmd == "!game" && (rest == "stop" || rest == "quit")) { if (st != null) { putState(c, sk, null); return t(c, "تم إنهاء اللعبة.", "Game stopped.") }; return null }
@@ -425,8 +427,11 @@ object GameExtras {
     }
 
     /** The game this player has running in this chat, empty when there is none. */
-    fun currentGame(c: Context, conv: String, sender: String): String =
-        states(c).optJSONObject(Store.gameKey(conv, sender))?.optString("type") ?: ""
+    fun currentGame(c: Context, chatId: String?, sender: String): String =
+        stateOf(c, Store.gameKey(chatId, sender))?.optString("type") ?: ""
+
+    /** True for the commands that open or move a game. */
+    fun isGameCmd(cmd: String) = cmd in cmds
 
     private fun quizQ(c: Context, i: Int): String {
         val row = GameBanks.trivia[i]

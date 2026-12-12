@@ -19,9 +19,9 @@ object GameEngine {
     private fun states(c:Context)=try{JSONObject(Store.getS(c,STATE_KEY,"{}"))}catch(_:Exception){JSONObject()}
     private fun scores(c:Context)=try{JSONObject(Store.getS(c,SCORE_KEY,"{}"))}catch(_:Exception){JSONObject()}
     private fun save(c:Context,o:JSONObject)=Store.setS(c,STATE_KEY,o.toString())
-    private fun state(c:Context,s:String)=states(c).optJSONObject(s)
+    private fun state(c:Context,s:String?)=if(s==null)null else states(c).optJSONObject(s)
     private val stateLock=Any()
-    private fun putState(c:Context,s:String,o:JSONObject?) = synchronized(stateLock) { val all=states(c); if(o==null) all.remove(s) else all.put(s,o); save(c,all) }
+    private fun putState(c:Context,s:String?,o:JSONObject?) = synchronized(stateLock) { if(s==null) return@synchronized; val all=states(c); if(o==null) all.remove(s) else all.put(s,o); save(c,all) }
     private fun addPoint(c:Context,s:String,n:Int=1){
         // a chat name is not a player: never store points under a group title
         if(Users.isGroupTitle(c,s)) return
@@ -42,11 +42,16 @@ object GameEngine {
     fun totalScore(c:Context)=scores(c).optInt("__total",0)
     fun score(c:Context,sender:String)=scores(c).optInt(Users.key(c,sender),0)
     fun enabled(c:Context)=Store.getB(c,"gamesOn",true)
+    /** One line for a game command that arrives without a conversation id. */
+    private fun noChatId(c:Context)=BotLoc.t(c,
+        "🎮 مش قادر أفتح لعبة هنا: إندرويد مبعتليش رقم المحادثة، فمش هعرف أفصل لعبة الجيم ده عن غيره.",
+        "🎮 I cannot start a game here: Android did not give me a conversation id, so I cannot keep this group's game apart from any other.")
+
     private fun safe(c:Context,tag:String,f:()->String?):String? =
         try { f() } catch(e:Throwable) { Crash.note(c,tag,e); null }
 
     private val starters=mapOf("!guess" to "guess","!rps" to "rps","!trivia" to "trivia","!emoji" to "emoji","!scramble" to "scramble","!math" to "math","!truefalse" to "tf","!tf" to "tf","!wordchain" to "wordchain","!xo" to "xo")
-    fun handle(c:Context,sender:String,message:String,conv:String=sender):String? {
+    fun handle(c:Context,sender:String,message:String,conv:String=sender,chatId:String?=null):String? {
         if(!enabled(c)) return null
         // short forms first: "!gs" is the same message as "!games solo"
         val msg = Short.expand(message)
@@ -58,20 +63,26 @@ object GameEngine {
         // one broken module must never stop the bot from answering
         safe(c,"mine"){ Mine.handle(c,sender,conv,msg) }?.let { return it }
         safe(c,"economy"){ Economy.handle(c,sender,conv,msg) }?.let { return it }
-        safe(c,"games"){ GameExtras.handle(c,sender,msg,conv) }?.let { return it }
+        safe(c,"games"){ GameExtras.handle(c,sender,msg,conv,chatId) }?.let { return it }
         safe(c,"pack"){ GamePack.handle(c,sender,conv,msg) }?.let { return it }
         safe(c,"tools"){ Tools.handle(c,sender,msg) }?.let { return it }
-        val reply=handleCore(c,sender,msg,conv) ?: return null
+        // a game needs to know which chat it is in; without that it neither starts nor moves
+        val gkNow = Store.gameKey(chatId, sender)
+        if (gkNow == null) {
+            val headNow = msg.trim().split(Regex("\\s+")).first().lowercase()
+            if (GameExtras.isGameCmd(headNow) || GamePack.isCmd(headNow)) return noChatId(c)
+        }
+        val reply=handleCore(c,sender,msg,conv,chatId) ?: return null
         val l=msg.trim().lowercase().removeSuffix(" start").removeSuffix(" new")
         val key=starters[l]
         if(key!=null) Economy.recordPlay(c,sender,key)
         val intro=if(key!=null) GameExtras.intro(c,key) else null
         return if(intro!=null) intro+"\n\n"+reply else reply
     }
-    private fun handleCore(c:Context,sender:String,message:String,conv:String):String? {
+    private fun handleCore(c:Context,sender:String,message:String,conv:String,chatId:String?):String? {
         if(!enabled(c)) return null
         // a game lives in one chat: two groups can run two games for the same player at once
-        val gk=Store.gameKey(conv,sender)
+        val gk=Store.gameKey(chatId,sender)
         val t=message.trim(); val l=t.lowercase()
         MafiaEngine.handle(c,sender,message)?.let { return it }
         if(l=="!games"||l=="!game"||l=="/games") return help(c)
