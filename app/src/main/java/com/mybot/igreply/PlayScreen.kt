@@ -31,14 +31,14 @@ fun PlayTestScreen(c: Context) {
     val listState = rememberLazyListState()
     // one command per chip, no repeats, same order as the printed cheat sheet
     val quick = listOf("!g", "!gs", "!gg", "!gq", "!gt", "!gp", "!s", "!l", "!h",
-        "!gu", "!hm", "!rd", "!hl", "!bj", "!pr", "!tp", "!dy", "!fc")
+        "!gu", "!hm", "!rd", "!hl", "!bj", "!ro", "!pr", "!tp", "!dy", "!fc")
 
     val noReply = tr("(مفيش رد: ده مش أمر لعبة ومفيش لعبة شغالة)", "(no reply: not a game command and no game is running)")
     fun send(text: String) {
         val t = text.trim()
         if (t.isEmpty()) return
         msgs.add(Msg(true, t))
-        val reply = try { GameEngine.handle(c, player.trim().ifEmpty { "Me" }, t) } catch (e: Exception) { "⚠️ " + (e.message ?: "error") }
+        val reply = try { GameEngine.handle(c, player.trim().ifEmpty { "Me" }, t, "playtest", "playtest:" + player.trim().ifEmpty { "Me" }) } catch (e: Exception) { "⚠️ " + (e.message ?: "error") }
         msgs.add(Msg(false, if (reply != null) bidiFix(reply) else noReply))
     }
 

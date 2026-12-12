@@ -241,7 +241,8 @@ class ReplyService : NotificationListenerService() {
         if (sentAt != null && now - sentAt < 120_000L) return
 
         // Explicit mini-game commands are handled before ordinary auto-reply rules.
-        val gameReply = try { GameEngine.handle(this, sender, text, conv) }
+        // a notification carries the name shown in the chat and no sender id, so the id is empty here
+        val gameReply = try { GameEngine.handle(this, sender, text, conv, "") }
             catch (e: Throwable) { Crash.note(this, "reply", e); null }
         if (gameReply != null) {
             if (action == null) {

@@ -530,7 +530,8 @@ fun GamesScreen(c: Context) {
         GameRow("target", "اختار واحد", "Pick one", "!pick"),
         GameRow("ballot", "تصويت الجروب", "Group poll", "!poll"),
         GameRow("bomb", "قنبلة الحروف", "Letter bomb", "!bomb"),
-        GameRow("swords", "تحدي لاعب على نقاط", "Challenge a player", "!challenge @name")
+        GameRow("swords", "تحدي لاعب على نقاط", "Challenge a player", "!challenge @name"),
+        GameRow("wheel", "روليت الإقصاء", "Elimination roulette", "!roulette")
     )
     val quick = listOf(
         GameRow("coin", "رمي عملة", "Coin flip", "!coin"),

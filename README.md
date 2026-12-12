@@ -66,9 +66,10 @@ Games has a card called **Play test inside the app**, and it is a chat with the 
 - Time windows and weekdays, a probability, per-contact and per-chat limits, ignored lists, chained rules that fire one after another, and a pause switch.
 
 **Games and the story**
-- 29 entries in four groups: 14 solo (the Radio story is one of them), 11 group games and 4 quick commands, with 8 tools beside them.
+- 30 entries in four groups: 14 solo (the Radio story is one of them), 12 group games and 4 quick commands, with 8 tools beside them.
 - Solo: the Radio story, hangman, riddles, flags, memory, blackjack, word chain, number guess, trivia, scramble, math, rock paper scissors, tic tac toe, higher or lower.
 - Group: mafia with roles and voting, a party quiz, a poll with a live count, letter bomb, truth or dare, would you rather, pick one, and player challenges.
+- Elimination roulette, the group game: the bot picks a remaining player at random and mentions them, that player names who goes out, then the bot picks another remaining player, until one is left. The one who went out never gets the next turn. Only the player whose turn it is can eliminate somebody, decided by the sender id the app was given and never by what the message says. Everyone who joined gets a point, third gets 3, second 5, and the winner 8. The game needs a real sender id, so it runs only where the app receives one; a notification carries a display name and nothing else, so there it says so and does not start.
 - Points, levels, a title shop, badges, a daily bonus, quests, and a leaderboard that stays on the phone.
 
 **Language**
@@ -173,7 +174,7 @@ The list below is the app's own five sections in the app's order, then the two g
 </details>
 
 <details>
-<summary><b>Group games</b> · ألعاب جماعية — 11 commands</summary>
+<summary><b>Group games</b> · ألعاب جماعية — 12 commands</summary>
 
 | Short | Full command | What it does |
 |:--|:--|:--|
@@ -188,6 +189,7 @@ The list below is the app's own five sections in the app's order, then the two g
 | `!wy` | `!wyr` | would you rather |
 | `!pi` | `!pick` | pick one option |
 | `!ch` | `!challenge` | challenge a player for 5 points |
+| `!ro` | `!roulette` | elimination roulette, a group game |
 
 </details>
 

@@ -49,6 +49,7 @@ CATS = [
   ("!wy", "!wyr", "would you rather", "تفضل إيه"),
   ("!pi", "!pick", "pick one option", "اختار واحد"),
   ("!ch", "!challenge", "challenge a player for 5 points", "تحدي لاعب"),
+  ("!ro", "!roulette", "elimination roulette, a group game", "روليت الإقصاء"),
  ]),
  ("Quick", "سريعة", [
   ("!co", "!coin", "flip a coin", "رمي عملة"),
