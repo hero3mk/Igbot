@@ -439,7 +439,7 @@ object GameExtras {
         return "🧠 " + t(c, row[0], row[3]) + "\n" + ch.mapIndexed { k, x -> "${k + 1}) $x" }.joinToString("\n")
     }
 
-    private fun startSeq(c: Context, sender: String, sk: String): String {
+    private fun startSeq(c: Context, sender: String, sk: String?): String {
         val a = Random.nextInt(1, 10); val d = Random.nextInt(2, 8)
         val geo = Random.nextBoolean()
         val seq = (0 until 4).map { if (geo) a * Math.pow(2.0, it.toDouble()).toInt() else a + d * it }
@@ -460,7 +460,7 @@ object GameExtras {
             (if (g.isNotEmpty()) "\n" + t(c, "الحروف: ", "Letters: ") + g.toList().joinToString(" ") else "")
     }
 
-    private fun playState(c: Context, sender: String, sk: String, st: JSONObject, text: String): String? {
+    private fun playState(c: Context, sender: String, sk: String?, st: JSONObject, text: String): String? {
         val type = st.optString("type"); val n = norm(text)
         when (type) {
             "hangman" -> {
