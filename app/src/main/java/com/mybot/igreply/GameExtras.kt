@@ -329,7 +329,9 @@ object GameExtras {
 
     // ---------------------------------------------------------------- state
     private fun states(c: Context) = try { JSONObject(Store.getS(c, STATE_KEY, "{}")) } catch (e: Exception) { JSONObject() }
-    private fun putState(c: Context, s: String, o: JSONObject?) {
+    // two chats answered at the same time must not lose each other's write
+    private val stateLock = Any()
+    private fun putState(c: Context, s: String, o: JSONObject?) = synchronized(stateLock) {
         val all = states(c); if (o == null) all.remove(s) else all.put(s, o); Store.setS(c, STATE_KEY, all.toString())
     }
 

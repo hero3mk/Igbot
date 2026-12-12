@@ -20,7 +20,8 @@ object GameEngine {
     private fun scores(c:Context)=try{JSONObject(Store.getS(c,SCORE_KEY,"{}"))}catch(_:Exception){JSONObject()}
     private fun save(c:Context,o:JSONObject)=Store.setS(c,STATE_KEY,o.toString())
     private fun state(c:Context,s:String)=states(c).optJSONObject(s)
-    private fun putState(c:Context,s:String,o:JSONObject?) { val all=states(c); if(o==null) all.remove(s) else all.put(s,o); save(c,all) }
+    private val stateLock=Any()
+    private fun putState(c:Context,s:String,o:JSONObject?) = synchronized(stateLock) { val all=states(c); if(o==null) all.remove(s) else all.put(s,o); save(c,all) }
     private fun addPoint(c:Context,s:String,n:Int=1){
         // a chat name is not a player: never store points under a group title
         if(Users.isGroupTitle(c,s)) return

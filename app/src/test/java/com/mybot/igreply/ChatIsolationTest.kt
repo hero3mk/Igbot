@@ -121,7 +121,7 @@ class ChatIsolationTest {
     @Test
     fun theReplyLanguageFollowsTheChat() {
         // English in group A only
-        Lang.handle(c, groupA, "!l en")
+        Lang.handle(c, groupA, "!lang en")
 
         val inA = send(groupA, "!g").orEmpty()
         val inB = send(groupB, "!g").orEmpty()
