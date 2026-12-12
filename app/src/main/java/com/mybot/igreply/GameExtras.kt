@@ -339,7 +339,7 @@ object GameExtras {
         "!profile", "!top", "!daily", "!score", "!howto", "!games", "!game", "!party", "!pjoin", "!pstart", "!pstatus", "!a", "!mafia", "!join", "!start", "!role",
         "!kill", "!save", "!check", "!vote", "!status", "!coin", "!dice")
 
-    fun handle(c: Context, sender: String, message: String): String? {
+    fun handle(c: Context, sender: String, message: String, conv: String = sender): String? {
         val t0 = message.trim()
         val parts = t0.split(Regex("\\s+"))
         val cmd = parts.firstOrNull()?.lowercase() ?: return null

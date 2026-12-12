@@ -34,7 +34,7 @@ class ChatIsolationTest {
         c = ApplicationProvider.getApplicationContext()
         Store.setB(c, "enabled", true)
         Store.setB(c, "gamesOn", true)
-        Loc.pick(c, "en")
+        Loc.pick(c, "ar")   // the app in Arabic, so one chat picking English stands out
     }
 
     private fun send(chat: String, text: String, who: String = me): String? =
@@ -83,6 +83,39 @@ class ChatIsolationTest {
         assertEquals("guess", b!!.optString("type"))
         // two different numbers, one per chat
         assertTrue(a.optInt("n") != 0 && b.optInt("n") != 0)
+    }
+
+    @Test
+    fun aChatWithNoIdentifierStillHasItsOwnGame() {
+        // a direct chat arrives without a conversation id: the key falls back to the person
+        assertNotNull(send("", "!hangman"))
+        assertNotNull(send(groupA, "!riddle"))
+
+        assertEquals("hangman", GameExtras.currentGame(c, "", me))
+        assertEquals("riddle", GameExtras.currentGame(c, groupA, me))
+    }
+
+    @Test
+    fun twoChatsPlayingAtTheSameTimeDoNotCross() {
+        // both chats start a game and then answer in their own chat, on two threads at once
+        val errors = java.util.Collections.synchronizedList(ArrayList<String>())
+        val threads = listOf(groupA to "!hangman", groupB to "!riddle").map { (chat, start) ->
+            Thread {
+                repeat(40) {
+                    try {
+                        GameEngine.handle(c, me, start, chat, "ig:1001")
+                        val type = GameExtras.currentGame(c, chat, me)
+                        if (type.isEmpty()) errors.add("$chat lost its game")
+                    } catch (e: Throwable) { errors.add("$chat threw $e") }
+                }
+            }
+        }
+        threads.forEach { it.start() }
+        threads.forEach { it.join() }
+
+        assertTrue("cross-talk: $errors", errors.isEmpty())
+        assertEquals("hangman", GameExtras.currentGame(c, groupA, me))
+        assertEquals("riddle", GameExtras.currentGame(c, groupB, me))
     }
 
     @Test
