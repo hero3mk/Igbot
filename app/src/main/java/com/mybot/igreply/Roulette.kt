@@ -324,9 +324,13 @@ object Roulette {
     }
 
     // ---------------------------------------------------------------- read only
-    /** The player whose turn it is in this chat, empty when no game is running. */
-    fun turn(c: Context, conv: String): String? =
-        room(c, conv)?.optString("turn")?.takeIf { it.isNotBlank() }
+    /** The name of the player whose turn it is in this chat, null when no game is running. */
+    fun turn(c: Context, conv: String): String? {
+        val r = room(c, conv) ?: return null
+        val k = r.optString("turn")
+        if (k.isBlank()) return null
+        return playerIn(r, k)?.optString("n")
+    }
 
     fun phase(c: Context, conv: String): String = room(c, conv)?.optString("phase") ?: ""
 
