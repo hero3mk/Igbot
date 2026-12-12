@@ -109,7 +109,8 @@ class RouletteTest {
     @Test
     fun onlyThePlayerWhoOpenedCanStop() {
         val turn = startRound()
-        val other = Roulette.stillIn(c, conv).first { it != turn }
+        // somebody who did not open the game and is not holding the turn either
+        val other = Roulette.stillIn(c, conv).first { it != turn && it != "Ali" }
 
         assertNotNull(send(other, "!roulette stop"))
         assertEquals("play", Roulette.phase(c, conv))
