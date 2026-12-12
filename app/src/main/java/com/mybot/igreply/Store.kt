@@ -87,6 +87,17 @@ private fun ruleFrom(o: JSONObject): Rule {
 object Store {
     private fun p(c: Context) = c.getSharedPreferences("replix", Context.MODE_PRIVATE)
 
+    /**
+     * The key a game's state is stored under: the chat it is played in plus the player, so the same
+     * person can be in a game in one group and another in a second group without the two colliding.
+     */
+    fun gameKey(chatId: String?, sender: String): String? {
+        // no conversation id means we cannot tell one chat from another, so there is no key at all
+        val chat = chatId?.trim()?.lowercase().orEmpty()
+        if (chat.isEmpty()) return null
+        return chat + "|" + sender.trim().lowercase()
+    }
+
     fun getS(c: Context, k: String, d: String) = p(c).getString(k, d) ?: d
     fun setS(c: Context, k: String, v: String) = p(c).edit().putString(k, v).apply()
     fun getI(c: Context, k: String, d: Int) = p(c).getInt(k, d)

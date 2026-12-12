@@ -176,7 +176,7 @@ object Bridge {
                 Users.noteName(app, Users.key(app, who), who)
                 // never let a slow answer hang the script: it gives up after 25s, so answer inside 12
                 val reply = try {
-                    val job = pool.submit(java.util.concurrent.Callable { Pipe.answer(app, who, text, conv, isGroup) })
+                    val job = pool.submit(java.util.concurrent.Callable { Pipe.answer(app, who, text, conv, isGroup, conv) })
                     try {
                         job.get(12, java.util.concurrent.TimeUnit.SECONDS)
                     } catch (t: Throwable) {

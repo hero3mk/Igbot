@@ -10,7 +10,7 @@ import android.content.Context
  */
 object Pipe {
 
-    fun answer(c: Context, who: String, text: String, conv: String, isGroup: Boolean): String? {
+    fun answer(c: Context, who: String, text: String, conv: String, isGroup: Boolean, chatId: String? = null): String? {
         if (!Store.getB(c, "enabled", true)) return null
         if (Engine.contactMatch(Store.getS(c, "ignoredGlobal", ""), who)) return null
         if (Engine.contactMatch(Store.getS(c, "muteChats", ""), who)) return null
@@ -19,7 +19,7 @@ object Pipe {
         if (snooze > System.currentTimeMillis()) return null
 
         val game = try {
-            GameEngine.handle(c, who, text, conv)
+            GameEngine.handle(c, who, text, conv, chatId)
         } catch (t: Throwable) {
             Crash.note(c, "pipe", t); null
         }

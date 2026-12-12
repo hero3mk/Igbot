@@ -329,9 +329,13 @@ object GameExtras {
 
     // ---------------------------------------------------------------- state
     private fun states(c: Context) = try { JSONObject(Store.getS(c, STATE_KEY, "{}")) } catch (e: Exception) { JSONObject() }
-    private fun putState(c: Context, s: String, o: JSONObject?) {
+    // two chats answered at the same time must not lose each other's write
+    private val stateLock = Any()
+    private fun putState(c: Context, s: String?, o: JSONObject?) = synchronized(stateLock) {
+        if (s == null) return@synchronized
         val all = states(c); if (o == null) all.remove(s) else all.put(s, o); Store.setS(c, STATE_KEY, all.toString())
     }
+    private fun stateOf(c: Context, s: String?) = if (s == null) null else states(c).optJSONObject(s)
 
     private fun norm(s: String) = s.trim().lowercase().replace("أ", "ا").replace("إ", "ا").replace("آ", "ا").replace("ة", "ه").replace("ى", "ي")
 
@@ -339,15 +343,16 @@ object GameExtras {
         "!profile", "!top", "!daily", "!score", "!howto", "!games", "!game", "!party", "!pjoin", "!pstart", "!pstatus", "!a", "!mafia", "!join", "!start", "!role",
         "!kill", "!save", "!check", "!vote", "!status", "!coin", "!dice")
 
-    fun handle(c: Context, sender: String, message: String): String? {
+    fun handle(c: Context, sender: String, message: String, conv: String = sender, chatId: String? = null): String? {
         val t0 = message.trim()
         val parts = t0.split(Regex("\\s+"))
         val cmd = parts.firstOrNull()?.lowercase() ?: return null
         val rest = t0.substringAfter(" ", "").trim()
-        val st = states(c).optJSONObject(sender)
+        val sk = Store.gameKey(chatId, sender)
+        val st = stateOf(c, sk)
 
         if (cmd == "!games" || cmd == "!game" && rest.isEmpty() || cmd == "/games") return menu(c, rest)
-        if (cmd == "!game" && (rest == "stop" || rest == "quit")) { if (st != null) { putState(c, sender, null); return t(c, "تم إنهاء اللعبة.", "Game stopped.") }; return null }
+        if (cmd == "!game" && (rest == "stop" || rest == "quit")) { if (st != null) { putState(c, sk, null); return t(c, "تم إنهاء اللعبة.", "Game stopped.") }; return null }
         if (cmd == "!score" || cmd == "!profile") return profile(c, sender)
         if (cmd == "!top") return top(c)
         if (cmd == "!daily") return claimDaily(c, sender)
@@ -362,7 +367,7 @@ object GameExtras {
             "!a" -> partyAnswer(c, sender, rest)?.let { return it }
         }
 
-        if (cmd.startsWith("!") && cmd !in cmds && !GamePack.isCmd(cmd) && !Tools.isCmd(cmd) && !Economy.isCmd(cmd) && !Mine.isCmd(cmd) && st != null) putState(c, sender, null)
+        if (cmd.startsWith("!") && cmd !in cmds && !GamePack.isCmd(cmd) && !Tools.isCmd(cmd) && !Economy.isCmd(cmd) && !Mine.isCmd(cmd) && st != null) putState(c, sk, null)
 
         when (cmd) {
             "!truth" -> return "🫣 " + pick(c, truths)
@@ -384,42 +389,49 @@ object GameExtras {
                 }
                 val w = (if (want == "en") enWords else arWords).random()
                 val st = JSONObject().put("type", "hangman").put("w", w).put("g", "").put("wrong", 0).put("lg", want)
-                putState(c, sender, st)
+                putState(c, sk, st)
                 return intro(c, "hangman") + "\n\n" + hangView(c, st)
             }
             "!riddle" -> {
                 val i = Random.nextInt(riddles.size); val r = riddles[i]
-                putState(c, sender, JSONObject().put("type", "riddle").put("i", i))
+                putState(c, sk, JSONObject().put("type", "riddle").put("i", i))
                 return intro(c, "riddle") + "\n\n🧩 " + t(c, r.qAr, r.qEn)
             }
             "!hilo" -> {
                 val n = Random.nextInt(1, 101)
-                putState(c, sender, JSONObject().put("type", "hilo").put("n", n).put("s", 0))
+                putState(c, sk, JSONObject().put("type", "hilo").put("n", n).put("s", 0))
                 return intro(c, "hilo") + "\n\n🔢 $n"
             }
-            "!seq" -> return startSeq(c, sender)
+            "!seq" -> return startSeq(c, sender, sk)
             "!sticks" -> {
-                putState(c, sender, JSONObject().put("type", "sticks").put("n", 21))
+                putState(c, sk, JSONObject().put("type", "sticks").put("n", 21))
                 return intro(c, "sticks") + "\n\n🪵 21"
             }
             "!duel" -> {
-                putState(c, sender, JSONObject().put("type", "duel"))
+                putState(c, sk, JSONObject().put("type", "duel"))
                 return intro(c, "duel") + "\n\n⚔️ " + t(c, "ابعت رقم من 1 لـ 10", "Send a number from 1 to 10")
             }
             "!quiz" -> {
                 val i = Random.nextInt(GameBanks.trivia.size)
-                putState(c, sender, JSONObject().put("type", "quiz").put("i", i).put("s", 0))
+                putState(c, sk, JSONObject().put("type", "quiz").put("i", i).put("s", 0))
                 return intro(c, "quiz") + "\n\n" + quizQ(c, i)
             }
             "!capital" -> {
                 val i = Random.nextInt(caps.size)
-                putState(c, sender, JSONObject().put("type", "capital").put("i", i))
+                putState(c, sk, JSONObject().put("type", "capital").put("i", i))
                 return intro(c, "capital") + "\n\n🌍 " + t(c, caps[i].ar, caps[i].en) + "؟"
             }
         }
         if (st == null || cmd.startsWith("!")) return null
-        return playState(c, sender, st, t0)
+        return playState(c, sender, sk, st, t0)
     }
+
+    /** The game this player has running in this chat, empty when there is none. */
+    fun currentGame(c: Context, chatId: String?, sender: String): String =
+        stateOf(c, Store.gameKey(chatId, sender))?.optString("type") ?: ""
+
+    /** True for the commands that open or move a game. */
+    fun isGameCmd(cmd: String) = cmd in cmds
 
     private fun quizQ(c: Context, i: Int): String {
         val row = GameBanks.trivia[i]
@@ -427,12 +439,12 @@ object GameExtras {
         return "🧠 " + t(c, row[0], row[3]) + "\n" + ch.mapIndexed { k, x -> "${k + 1}) $x" }.joinToString("\n")
     }
 
-    private fun startSeq(c: Context, sender: String): String {
+    private fun startSeq(c: Context, sender: String, sk: String?): String {
         val a = Random.nextInt(1, 10); val d = Random.nextInt(2, 8)
         val geo = Random.nextBoolean()
         val seq = (0 until 4).map { if (geo) a * Math.pow(2.0, it.toDouble()).toInt() else a + d * it }
         val next = if (geo) a * 16 else a + d * 4
-        putState(c, sender, JSONObject().put("type", "seq").put("a", next))
+        putState(c, sk, JSONObject().put("type", "seq").put("a", next))
         return intro(c, "seq") + "\n\n🔢 " + seq.joinToString(", ") + ", ؟"
     }
 
@@ -448,7 +460,7 @@ object GameExtras {
             (if (g.isNotEmpty()) "\n" + t(c, "الحروف: ", "Letters: ") + g.toList().joinToString(" ") else "")
     }
 
-    private fun playState(c: Context, sender: String, st: JSONObject, text: String): String? {
+    private fun playState(c: Context, sender: String, sk: String?, st: JSONObject, text: String): String? {
         val type = st.optString("type"); val n = norm(text)
         when (type) {
             "hangman" -> {
@@ -458,13 +470,13 @@ object GameExtras {
                 st.put("g", st.optString("g") + text.trim())
                 if (!w.any { norm(it.toString()) == n }) st.put("wrong", st.optInt("wrong") + 1)
                 val done = w.all { ch -> st.optString("g").any { norm(it.toString()) == norm(ch.toString()) } }
-                if (done) { putState(c, sender, null); GameEngine.addScore(c, sender, 3); return "🎉 " + tf(c, "الكلمة: $w. +3 نقاط", "The word: %1. +3 points", w) }
-                if (st.optInt("wrong") >= 6) { putState(c, sender, null); return "💀 " + tf(c, "خسرت. الكلمة كانت: $w", "You lost. The word was: %1", w) }
-                putState(c, sender, st); return hangView(c, st)
+                if (done) { putState(c, sk, null); GameEngine.addScore(c, sender, 3); return "🎉 " + tf(c, "الكلمة: $w. +3 نقاط", "The word: %1. +3 points", w) }
+                if (st.optInt("wrong") >= 6) { putState(c, sk, null); return "💀 " + tf(c, "خسرت. الكلمة كانت: $w", "You lost. The word was: %1", w) }
+                putState(c, sk, st); return hangView(c, st)
             }
             "riddle" -> {
                 val r = riddles[st.optInt("i")]
-                putState(c, sender, null)
+                putState(c, sk, null)
                 return if (r.a.any { norm(it) == n }) { GameEngine.addScore(c, sender, 2); "✅ " + t(c, "صح! +2 نقطة", "Correct! +2 points") }
                 else "❌ " + tf(c, "الإجابة: ${r.a.first()}", "The answer: %1", r.a.last())
             }
@@ -474,13 +486,13 @@ object GameExtras {
                 if (!up && !down) return t(c, "ابعت: أعلى أو أقل", "Send: higher or lower")
                 val old = st.optInt("n"); val nw = Random.nextInt(1, 101)
                 val ok = (up && nw >= old) || (down && nw <= old)
-                if (!ok) { val s = st.optInt("s"); putState(c, sender, null); return "💥 $nw. " + tf(c, "غلط! نتيجتك: $s", "Wrong! Your score: %1", s) }
+                if (!ok) { val s = st.optInt("s"); putState(c, sk, null); return "💥 $nw. " + tf(c, "غلط! نتيجتك: $s", "Wrong! Your score: %1", s) }
                 GameEngine.addScore(c, sender, 1)
-                st.put("n", nw).put("s", st.optInt("s") + 1); putState(c, sender, st)
+                st.put("n", nw).put("s", st.optInt("s") + 1); putState(c, sk, st)
                 return "✅ $nw (+1) " + t(c, "كمّل: أعلى ولا أقل؟", "Next: higher or lower?")
             }
             "seq" -> {
-                putState(c, sender, null)
+                putState(c, sk, null)
                 val a = st.optInt("a")
                 return if (text.trim().toIntOrNull() == a) { GameEngine.addScore(c, sender, 2); "✅ " + t(c, "صح! +2 نقطة", "Correct! +2 points") }
                 else "❌ " + tf(c, "الرقم كان $a", "The number was %1", a)
@@ -489,19 +501,19 @@ object GameExtras {
                 val take = text.trim().toIntOrNull()
                 if (take == null || take !in 1..3) return t(c, "خد 1 أو 2 أو 3 أعواد.", "Take 1, 2 or 3 sticks.")
                 var n = st.optInt("n") - take
-                if (n <= 0) { putState(c, sender, null); return "💥 " + t(c, "خدت آخر عود. خسرت!", "You took the last stick. You lose!") }
+                if (n <= 0) { putState(c, sk, null); return "💥 " + t(c, "خدت آخر عود. خسرت!", "You took the last stick. You lose!") }
                 var bot = (n - 1) % 4
                 if (bot == 0 || Random.nextInt(100) < 25) bot = Random.nextInt(1, 4)
                 bot = minOf(bot, n)
                 n -= bot
-                if (n <= 0) { putState(c, sender, null); GameEngine.addScore(c, sender, 2); return "🎉 " + t(c, "البوت خد آخر عود. كسبت! +2 نقطة", "The bot took the last stick. You win! +2 points") }
-                st.put("n", n); putState(c, sender, st)
+                if (n <= 0) { putState(c, sk, null); GameEngine.addScore(c, sender, 2); return "🎉 " + t(c, "البوت خد آخر عود. كسبت! +2 نقطة", "The bot took the last stick. You win! +2 points") }
+                st.put("n", n); putState(c, sk, st)
                 return tf(c, "البوت خد $bot. فاضل 🪵 $n", "Bot took %1. Left: 🪵 %2", bot, n)
             }
             "duel" -> {
                 val me = text.trim().toIntOrNull()
                 if (me == null || me !in 1..10) return t(c, "ابعت رقم من 1 لـ 10.", "Send a number from 1 to 10.")
-                val bot = Random.nextInt(1, 11); putState(c, sender, null)
+                val bot = Random.nextInt(1, 11); putState(c, sk, null)
                 return when {
                     me == bot -> "🤝 " + tf(c, "تعادل ($me)، محدش كسب.", "Tie (%1), nobody wins.", me)
                     me > bot -> { GameEngine.addScore(c, sender, 1); "🏆 " + tf(c, "إنت $me والبوت $bot. كسبت! +1", "You %1, bot %2. You win! +1", me, bot) }
@@ -512,14 +524,14 @@ object GameExtras {
                 val i = st.optInt("i"); val row = GameBanks.trivia[i]
                 val ans = t(c, row[1], row[4]); val choices = t(c, row[2], row[5]).split("|").map { it.trim() }
                 val given = text.trim().toIntOrNull()?.let { choices.getOrNull(it - 1) } ?: text.trim()
-                if (norm(given) != norm(ans)) { val s = st.optInt("s"); putState(c, sender, null); return "❌ " + tf(c, "الإجابة: $ans. نتيجتك: $s", "Answer: %1. Your score: %2", ans, s) }
+                if (norm(given) != norm(ans)) { val s = st.optInt("s"); putState(c, sk, null); return "❌ " + tf(c, "الإجابة: $ans. نتيجتك: $s", "Answer: %1. Your score: %2", ans, s) }
                 GameEngine.addScore(c, sender, 1)
                 val ni = Random.nextInt(GameBanks.trivia.size)
-                st.put("i", ni).put("s", st.optInt("s") + 1); putState(c, sender, st)
+                st.put("i", ni).put("s", st.optInt("s") + 1); putState(c, sk, st)
                 return "✅ +1\n\n" + quizQ(c, ni)
             }
             "capital" -> {
-                val cp = caps[st.optInt("i")]; putState(c, sender, null)
+                val cp = caps[st.optInt("i")]; putState(c, sk, null)
                 return if (n == norm(cp.capAr) || n == norm(cp.capEn)) { GameEngine.addScore(c, sender, 1); "✅ " + t(c, "صح! +1 نقطة", "Correct! +1 point") }
                 else "❌ " + tf(c, "العاصمة: ${cp.capAr}", "The capital: %1", cp.capEn)
             }

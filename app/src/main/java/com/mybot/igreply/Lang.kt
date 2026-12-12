@@ -8,7 +8,12 @@ import android.content.Context
  */
 object Lang {
     /** Set by GameEngine before a message is handled: the chat this reply belongs to. */
-    @Volatile var conv: String? = null
+    // the chat the message being answered came from. It is per thread, so two chats answered at the
+    // same time cannot read each other's language.
+    private val convLocal = ThreadLocal<String?>()
+    var conv: String?
+        get() = convLocal.get()
+        set(v) { convLocal.set(v) }
 
     fun code(c: Context): String {
         val k = conv
