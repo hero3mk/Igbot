@@ -520,6 +520,7 @@ fun GamesScreen(c: Context) {
         GameRow("flag", "الأعلام", "Flags", "!flags"),
         GameRow("grid", "الذاكرة", "Memory", "!memory"),
         GameRow("cards", "21", "Blackjack", "!bj"),
+        GameRow("wheel", "روليت الإقصاء", "Elimination roulette", "!roulette"),
     )
     val group = listOf(
         GameRow("hat", "مافيا", "Mafia", "!mafia"),

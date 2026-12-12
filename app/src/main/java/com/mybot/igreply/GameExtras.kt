@@ -97,6 +97,7 @@ object GameExtras {
         return when (pg) {
             "solo", "1" -> cmdPage(t(c, "👤 ألعاب فردية", "👤 Solo games"), listOf(
                 "!story" to t(c, "الراديو: قصة بأربع فصول و7 نهايات", "The Radio: a story in four chapters, 7 endings"),
+                "!roulette" to t(c, "روليت الإقصاء، لعبة جروب", "elimination roulette, a group game"),
                 "!guess" to t(c, "خمّن الرقم اللي في دماغي", "guess my number"),
                 "!rps" to t(c, "حجر ورقة مقص", "rock paper scissors"),
                 "!trivia" to t(c, "سؤال معلومات عامة", "general knowledge"),
@@ -169,6 +170,7 @@ object GameExtras {
     }
 
     fun intro(c: Context, key: String): String? = when (key) {
+        "roulette" -> Roulette.intro(c)
         "guess" -> t(c,
             hc("🎯 تخمين الرقم", "🎯 الهدف: تعرف الرقم اللي اخترته", "⌨️ ابعت تخمينك: رقم من 1 لـ 100", "💡 هقولك أكبر ولا أصغر", "🏆 المكسب: نقطة", "▶ ابدأ: !guess"),
             hc("🎯 Number guess", "🎯 Goal: find my number", "⌨️ Send a guess: 1 to 100", "💡 I say higher or lower", "🏆 Reward: 1 point", "▶ Start: !guess"))
@@ -232,6 +234,7 @@ object GameExtras {
         "اقلب" to "reverse", "عكس" to "reverse",
         "رتب" to "sort", "ترتيب" to "sort",
         "ساعة" to "clock",
+        "روليت" to "roulette", "روليت اقصاء" to "roulette", "اقصاء" to "roulette",
         "مافيا" to "mafia",
         "مسابقة" to "party",
         "تصويت" to "poll",
@@ -339,7 +342,9 @@ object GameExtras {
         "!profile", "!top", "!daily", "!score", "!howto", "!games", "!game", "!party", "!pjoin", "!pstart", "!pstatus", "!a", "!mafia", "!join", "!start", "!role",
         "!kill", "!save", "!check", "!vote", "!status", "!coin", "!dice")
 
-    fun handle(c: Context, sender: String, message: String): String? {
+    fun handle(c: Context, sender: String, message: String, conv: String = sender): String? {
+        // the elimination roulette listens on plain text too, so it goes before the command table
+        Roulette.handle(c, sender, conv, message)?.let { return it }
         val t0 = message.trim()
         val parts = t0.split(Regex("\\s+"))
         val cmd = parts.firstOrNull()?.lowercase() ?: return null

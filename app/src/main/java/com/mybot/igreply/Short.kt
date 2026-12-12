@@ -51,6 +51,7 @@ object Short {
         "!srt" to "!sort",
         "!ck" to "!clock",
         "!bb" to "!bomb",
+        "!ro" to "!roulette",
         "!pl" to "!poll",
         "!ple" to "!pollend",
 

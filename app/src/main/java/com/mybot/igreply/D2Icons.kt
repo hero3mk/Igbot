@@ -432,6 +432,17 @@ private fun DrawScope.drawIcon(kind: String, tint: Color, box: Float, sw: Float)
             dot(12.4f, 10.4f, 1.5f)
             ln(8.8f, 13.4f, 11.2f, 13.4f)
         }
+        "wheel" -> {
+            ring(10f, 10f, 7.4f)
+            ln(10f, 10f, 17.4f, 10f)
+            ln(10f, 10f, 13.7f, 16.4f)
+            ln(10f, 10f, 6.3f, 16.4f)
+            ln(10f, 10f, 2.6f, 10f)
+            ln(10f, 10f, 6.3f, 3.6f)
+            ln(10f, 10f, 13.7f, 3.6f)
+            dot(10f, 10f, 1.6f)
+            dot(15.6f, 5.2f, 1.4f)
+        }
         else -> ring(10f, 10f, 6f)
     }
 }

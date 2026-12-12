@@ -57,7 +57,7 @@ object GameEngine {
         // one broken module must never stop the bot from answering
         safe(c,"mine"){ Mine.handle(c,sender,conv,msg) }?.let { return it }
         safe(c,"economy"){ Economy.handle(c,sender,conv,msg) }?.let { return it }
-        safe(c,"games"){ GameExtras.handle(c,sender,msg) }?.let { return it }
+        safe(c,"games"){ GameExtras.handle(c,sender,msg,conv) }?.let { return it }
         safe(c,"pack"){ GamePack.handle(c,sender,conv,msg) }?.let { return it }
         safe(c,"tools"){ Tools.handle(c,sender,msg) }?.let { return it }
         val reply=handleCore(c,sender,msg) ?: return null

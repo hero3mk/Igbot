@@ -1,0 +1,349 @@
+package com.mybot.igreply
+
+import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * Elimination roulette, played in a group chat.
+ *
+ * One round: the bot picks a player and mentions them. That player names who goes out. The one who
+ * goes out names the next, and so on until one is left.
+ *
+ * Who may eliminate is decided by who sent the message, never by what the message says. A message
+ * that mentions somebody, or that claims to be somebody, changes nothing unless the app itself says
+ * that sender is the player whose turn it is. The identity is the one the app already uses for
+ * points: the username registered with !me when the player has one, otherwise the name Instagram
+ * shows in the chat. The game refuses to start when two players resolve to the same identity,
+ * because then a turn could not be told apart.
+ *
+ * Points: 1 for everyone who joined, then 3 for third, 5 for second and 8 for the winner.
+ */
+object Roulette {
+    private const val KEY = "replix_roulette_v1"
+    private const val MIN_PLAYERS = 3
+    private const val MAX_PLAYERS = 12
+    private const val TURN_MS = 10 * 60 * 1000L
+
+    private const val FIRST = 8
+    private const val SECOND = 5
+    private const val THIRD = 3
+    private const val JOINED = 1
+
+    val commands = setOf("!roulette")
+    fun isCmd(cmd: String) = cmd in commands
+
+    private fun t(c: Context, ar: String, en: String) = BotLoc.t(c, ar, en)
+    private fun tf(c: Context, ar: String, en: String, vararg a: Any) = BotLoc.f(c, ar, en, *a)
+
+    private fun norm(s: String) = s.trim().lowercase().removePrefix("@")
+        .replace("أ", "ا").replace("إ", "ا").replace("آ", "ا")
+        .replace("ة", "ه").replace("ى", "ي").replace("ـ", "")
+
+    private fun words(s: String) = s.trim().split(Regex("\\s+")).count { it.isNotEmpty() }
+
+    // ---------------------------------------------------------------- storage
+    private fun all(c: Context): JSONObject =
+        try { JSONObject(Store.getS(c, KEY, "{}")) } catch (e: Exception) { JSONObject() }
+
+    private fun convKey(conv: String) = conv.trim().lowercase().ifBlank { "chat" }
+
+    private fun room(c: Context, conv: String): JSONObject? = all(c).optJSONObject(convKey(conv))
+
+    private fun save(c: Context, conv: String, r: JSONObject?) {
+        val a = all(c)
+        if (r == null) a.remove(convKey(conv)) else a.put(convKey(conv), r)
+        Store.setS(c, KEY, a.toString())
+    }
+
+    // ---------------------------------------------------------------- players
+    private fun keyOf(c: Context, name: String) = norm(Users.key(c, name))
+
+    private fun players(r: JSONObject): JSONArray = r.optJSONArray("players") ?: JSONArray()
+    private fun outOf(r: JSONObject): JSONArray = r.optJSONArray("out") ?: JSONArray()
+
+    private fun gone(r: JSONObject): Set<String> {
+        val s = HashSet<String>()
+        val o = outOf(r)
+        for (i in 0 until o.length()) s.add(o.optString(i))
+        return s
+    }
+
+    private fun live(r: JSONObject): List<JSONObject> {
+        val g = gone(r)
+        val res = ArrayList<JSONObject>()
+        val p = players(r)
+        for (i in 0 until p.length()) {
+            val o = p.optJSONObject(i) ?: continue
+            if (o.optString("k") !in g) res.add(o)
+        }
+        return res
+    }
+
+    private fun playerIn(r: JSONObject, k: String): JSONObject? {
+        val p = players(r)
+        for (i in 0 until p.length()) {
+            val o = p.optJSONObject(i) ?: continue
+            if (o.optString("k") == k) return o
+        }
+        return null
+    }
+
+    /** The player the text names. Matched on a name, never taken as a claim about who is asking. */
+    private fun named(r: JSONObject, text: String): JSONObject? {
+        val n = norm(text)
+        if (n.isEmpty()) return null
+        val list = live(r)
+        list.firstOrNull { norm(it.optString("n")) == n || norm(it.optString("k")) == n }?.let { return it }
+        // "أحمد" for a player saved as "أحمد محمد", but only when one player answers to it
+        val part = list.filter { norm(it.optString("n")).startsWith(n) }
+        return if (part.size == 1) part[0] else null
+    }
+
+    private fun mention(c: Context, p: JSONObject) = Users.at(c, p.optString("n"))
+
+    private fun addPlayer(c: Context, r: JSONObject, sender: String): Boolean {
+        val k = keyOf(c, sender)
+        if (k.isEmpty() || playerIn(r, k) != null) return false
+        if (players(r).length() >= MAX_PLAYERS) return false
+        players(r).put(JSONObject().put("n", sender.trim()).put("k", k))
+        return true
+    }
+
+    // ---------------------------------------------------------------- entry
+    fun handle(c: Context, sender: String, conv: String, message: String): String? {
+        val msg = Short.expand(message).trim()
+        if (msg.isEmpty()) return null
+        val head = msg.split(Regex("\\s+")).first().lowercase()
+        val rest = msg.substringAfter(" ", "").trim()
+
+        // a bare name, so the player whose turn it is can answer with one word
+        if (head !in commands) return bare(c, sender, conv, msg)
+
+        val r = room(c, conv)
+        timeout(c, conv, r)?.let { return it }
+
+        val word = rest.lowercase()
+        return when {
+            word.isEmpty() -> when {
+                r == null -> open(c, sender, conv)
+                r.optString("phase") == "lobby" -> join(c, sender, conv, r)
+                else -> status(c, conv, r)
+            }
+            word in setOf("join", "انضم", "اشترك", "سجل") ->
+                if (r == null) open(c, sender, conv) else join(c, sender, conv, r)
+            word in setOf("start", "go", "ابدأ", "ابدا", "يلا") -> start(c, conv, r)
+            word in setOf("stop", "quit", "end", "وقف", "الغاء", "إلغاء") -> stop(c, sender, conv, r)
+            word in setOf("status", "حالة", "الحالة", "مين", "who") ->
+                if (r == null) noGame(c) else status(c, conv, r)
+            word in setOf("help", "شرح", "how") -> intro(c)
+            else -> if (r == null) noGame(c) else pick(c, sender, conv, r, rest)
+        }
+    }
+
+    private fun noGame(c: Context) = tf(c, "مفيش لعبة شغالة. ابدأ بـ %1", "No game running. Start one with %1", cmd("!ro"))
+
+    // ---------------------------------------------------------------- lobby
+    private fun openRoom(c: Context, sender: String): JSONObject {
+        val r = JSONObject()
+            .put("phase", "lobby")
+            .put("opener", keyOf(c, sender))
+            .put("players", JSONArray())
+            .put("out", JSONArray())
+            .put("turn", "")
+            .put("at", System.currentTimeMillis())
+        addPlayer(c, r, sender)
+        return r
+    }
+
+    private fun open(c: Context, sender: String, conv: String): String {
+        val r = openRoom(c, sender)
+        save(c, conv, r)
+        return tf(c,
+            "🎡 روليت الإقصاء بدأت. البوت هيختار واحد بالقرعة، واللي يتختار يختار مين يطلع، واللي يطلع يختار اللي بعده، لحد ما يفضل واحد.\n\nاللي عايز يشارك يكتب %1\nولما تخلصوا اكتبوا %2 (3 لاعبين على الأقل)",
+            "🎡 Elimination roulette is open. The bot picks one player at random, that player names who goes out, and the one who goes out names the next, until one is left.\n\nTo join, send %1\nWhen everyone is in, send %2 (three players at least)",
+            cmd("!ro"), cmd("!ro ابدأ"))
+    }
+
+    private fun join(c: Context, sender: String, conv: String, r: JSONObject): String {
+        if (r.optString("phase") != "lobby") return status(c, conv, r)
+        if (!addPlayer(c, r, sender)) {
+            return if (playerIn(r, keyOf(c, sender)) != null)
+                t(c, "إنت داخل اللعبة خلاص.", "You are already in.")
+            else tf(c, "اللعبة كاملة (%1 لاعب). استنوا الجولة الجاية.", "The game is full (%1 players). Wait for the next one.", MAX_PLAYERS)
+        }
+        save(c, conv, r)
+        val names = ArrayList<String>()
+        val p = players(r)
+        for (i in 0 until p.length()) names.add(mention(c, p.optJSONObject(i) ?: continue))
+        return tf(c,
+            "✅ دخلت. اللاعبين (%1): %2\n\nمحتاجين 3 على الأقل. لما تخلصوا: %3",
+            "✅ You are in. Players (%1): %2\n\nThree players at least. When everyone is in: %3",
+            players(r).length(), names.joinToString(" · "), cmd("!ro ابدأ"))
+    }
+
+    // ---------------------------------------------------------------- play
+    private fun start(c: Context, conv: String, r: JSONObject?): String {
+        if (r == null) return noGame(c)
+        if (r.optString("phase") != "lobby") return status(c, conv, r)
+        val list = live(r)
+        if (list.size < MIN_PLAYERS) {
+            return tf(c, "لسه %1 لاعب بس. محتاجين %2 على الأقل.", "Only %1 players so far. %2 at least.", list.size, MIN_PLAYERS)
+        }
+        // two players the app cannot tell apart would make the turn check meaningless
+        val keys = list.map { it.optString("k") }
+        if (keys.size != keys.toSet().size) {
+            return tf(c,
+                "في لاعبين بنفس الاسم ومش هعرف أفرّق بينهم. كل واحد يكتب %1 ويوزره وبعدين نبدأ.",
+                "Two players resolve to the same name and I cannot tell them apart. Each one sends %1 with their username, then we start.",
+                cmd("!me"))
+        }
+        val first = list.random()
+        r.put("phase", "play").put("turn", first.optString("k")).put("at", System.currentTimeMillis())
+        save(c, conv, r)
+        return tf(c,
+            "🎡 القرعة اختارت %1\n\n%1، اختار مين يطلع: اكتب %2 وبعدها الاسم، أو اكتب الاسم لوحده.",
+            "🎡 The roulette picked %1\n\n%1, name who goes out: send %2 and then the name, or just the name on its own.",
+            mention(c, first), cmd("!ro"))
+    }
+
+    /** Only the player whose turn it is can eliminate, and only the sender decides who that is. */
+    private fun pick(c: Context, sender: String, conv: String, r: JSONObject, text: String): String? {
+        if (r.optString("phase") != "play") return status(c, conv, r)
+        val turn = r.optString("turn")
+        val me = keyOf(c, sender)
+        val target = named(r, text)
+        if (me != turn) {
+            // somebody else naming a player: say whose turn it is, and change nothing
+            if (target == null || words(text) > 3) return null
+            val cur = playerIn(r, turn)
+            return tf(c, "مش دورك. الدور على %1.", "It is not your turn. %1 picks now.", cur?.let { mention(c, it) } ?: turn)
+        }
+        if (target == null) {
+            val names = live(r).filter { it.optString("k") != me }.map { mention(c, it) }
+            return tf(c, "اكتب اسم واحد من اللي لسه في اللعبة: %1", "Name one player who is still in: %1", names.joinToString(" · "))
+        }
+        if (target.optString("k") == me) {
+            return t(c, "متقدرش تطلع نفسك. اختار لاعب تاني.", "You cannot pick yourself. Name another player.")
+        }
+        return eliminate(c, conv, r, target)
+    }
+
+    private fun eliminate(c: Context, conv: String, r: JSONObject, target: JSONObject): String {
+        outOf(r).put(target.optString("k"))
+        if (live(r).size <= 1) return finish(c, conv, r, live(r).firstOrNull())
+        r.put("turn", target.optString("k")).put("at", System.currentTimeMillis())
+        save(c, conv, r)
+        return tf(c,
+            "🚪 %1 خرج من اللعبة.\n\n%1، اختار اللي بعده: %2 وبعده الاسم.",
+            "🚪 %1 is out.\n\n%1, name the next one: %2 then the name.",
+            mention(c, target), cmd("!ro"))
+    }
+
+    private fun finish(c: Context, conv: String, r: JSONObject, winner: JSONObject?): String {
+        val order = ArrayList<String>()
+        val o = outOf(r)
+        for (i in 0 until o.length()) order.add(o.optString(i))
+        save(c, conv, null)
+
+        val rows = ArrayList<String>()
+        fun award(key: String, points: Int, medal: String) {
+            val p = playerIn(r, key) ?: return
+            val name = p.optString("n")
+            if (!Users.isGroupTitle(c, name)) GameEngine.award(c, name, points)
+            rows.add(medal + " " + mention(c, p) + "  +" + points)
+        }
+        winner?.let { award(it.optString("k"), FIRST, "🥇") }
+        if (order.size >= 1) award(order[order.size - 1], SECOND, "🥈")
+        if (order.size >= 2) award(order[order.size - 2], THIRD, "🥉")
+        if (order.size >= 3) order.subList(0, order.size - 2).forEach { award(it, JOINED, "👏") }
+
+        val head = if (winner != null)
+            tf(c, "🎡 خلصت. الفايز: %1", "🎡 Over. The winner is %1", mention(c, winner))
+        else t(c, "🎡 خلصت.", "🎡 Over.")
+        return head + "\n\n" + rows.joinToString("\n") +
+            "\n\n" + tf(c, "النقاط: الأول +%1، التاني +%2، التالت +%3، وأي حد شارك +%4",
+            "Points: first +%1, second +%2, third +%3, everyone who joined +%4", FIRST, SECOND, THIRD, JOINED)
+    }
+
+    // ---------------------------------------------------------------- the rest
+    private fun status(c: Context, conv: String, r: JSONObject): String {
+        val l = live(r)
+        val names = l.joinToString(" · ") { mention(c, it) }
+        if (r.optString("phase") == "lobby") {
+            return tf(c, "🎡 اللعبة مفتوحة (%1 لاعب): %2\n\nللانضمام: %3 · للبدء: %4",
+                "🎡 Game open (%1 players): %2\n\nTo join: %3 · to start: %4",
+                l.size, names, cmd("!ro"), cmd("!ro ابدأ"))
+        }
+        val cur = playerIn(r, r.optString("turn"))
+        val goneList = ArrayList<String>()
+        val o = outOf(r)
+        for (i in 0 until o.length()) playerIn(r, o.optString(i))?.let { goneList.add(mention(c, it)) }
+        val outTxt = if (goneList.isEmpty()) "" else "\n" + tf(c, "خرجوا: %1", "Out: %1", goneList.joinToString(" · "))
+        val turnTxt = if (cur == null) "" else "\n" + tf(c, "الدور على %1", "It is %1's turn", mention(c, cur))
+        return tf(c, "🎡 لسه في اللعبة (%1): %2", "🎡 Still in (%1): %2", l.size, names) + outTxt + turnTxt
+    }
+
+    private fun stop(c: Context, sender: String, conv: String, r: JSONObject?): String {
+        if (r == null) return t(c, "مفيش لعبة شغالة.", "No game running.")
+        if (keyOf(c, sender) != r.optString("opener")) {
+            return t(c, "اللي فتح اللعبة بس هو اللي يقدر يوقفها.", "Only the player who opened the game can stop it.")
+        }
+        save(c, conv, null)
+        return t(c, "🛑 وقفت اللعبة، ومفيش نقاط المرة دي.", "🛑 Game stopped. No points this time.")
+    }
+
+    /** A bare name, so the player whose turn it is can answer with one word. */
+    private fun bare(c: Context, sender: String, conv: String, text: String): String? {
+        val r = room(c, conv) ?: return null
+        timeout(c, conv, r)?.let { return it }
+        if (r.optString("phase") != "play") return null
+        if (words(text) > 3) return null
+        val target = named(r, text) ?: return null
+        val me = keyOf(c, sender)
+        if (me != r.optString("turn")) {
+            val cur = playerIn(r, r.optString("turn"))
+            return tf(c, "مش دورك. الدور على %1.", "It is not your turn. %1 picks now.", cur?.let { mention(c, it) } ?: "")
+        }
+        if (target.optString("k") == me) return null
+        return eliminate(c, conv, r, target)
+    }
+
+    /** Nobody answered for ten minutes: the roulette moves the round on by itself. */
+    private fun timeout(c: Context, conv: String, r: JSONObject?): String? {
+        if (r == null || r.optString("phase") != "play") return null
+        val at = r.optLong("at", 0L)
+        if (at <= 0L || System.currentTimeMillis() - at < TURN_MS) return null
+        val turn = r.optString("turn")
+        val others = live(r).filter { it.optString("k") != turn }
+        if (others.isEmpty()) return finish(c, conv, r, live(r).firstOrNull())
+        val target = others.random()
+        val note = tf(c, "⏱ عدت 10 دقايق من غير رد، فالقرعة اختارت %1.",
+            "⏱ Ten minutes with no answer, so the roulette picked %1.", mention(c, target))
+        return note + "\n\n" + eliminate(c, conv, r, target)
+    }
+
+    // ---------------------------------------------------------------- read only
+    /** The player whose turn it is in this chat, empty when no game is running. */
+    fun turn(c: Context, conv: String): String? =
+        room(c, conv)?.optString("turn")?.takeIf { it.isNotBlank() }
+
+    fun phase(c: Context, conv: String): String = room(c, conv)?.optString("phase") ?: ""
+
+    /** The players still in, in the order they joined. */
+    fun stillIn(c: Context, conv: String): List<String> =
+        room(c, conv)?.let { r -> live(r).map { it.optString("n") } } ?: emptyList()
+
+    fun intro(c: Context): String = block(
+        t(c, "🎡 روليت الإقصاء", "🎡 Elimination roulette"),
+        t(c, "لعبة جروب من 3 لـ 12 لاعب", "A group game for 3 to 12 players"),
+        tf(c, "البداية: %1 وبعدها كل واحد يكتب %2", "Start: %1 then everyone sends %2", cmd("!ro"), cmd("!ro انضم")),
+        tf(c, "البدء: %1", "Begin: %1", cmd("!ro ابدأ")),
+        tf(c, "البوت يختار واحد بالقرعة، واللي يتختار يكتب %1 وبعدها اسم اللي يطلع", "The bot picks a player, who sends %1 then the name of the one who goes out", cmd("!ro")),
+        t(c, "اللي يطلع هو اللي يختار اللي بعده، لحد ما يفضل واحد", "The one who goes out picks the next, until one is left"),
+        t(c, "النقاط: +8 للأول، +5 للتاني، +3 للتالت، +1 لأي حد شارك", "Points: +8 first, +5 second, +3 third, +1 for everyone who joined"),
+        t(c, "مش دورك؟ متعملش حاجة، البوت بيسمع من صاحب الدور بس", "Not your turn? Nothing happens: the bot listens to the player whose turn it is only"),
+        tf(c, "التسجيل: %1 يوزرك، عشان يبقى في فرق بين اللي بنفس الاسم", "Register: %1 your username, so two players with the same name are not confused", cmd("!me")),
+        tf(c, "الإيقاف: %1", "Stop: %1", cmd("!ro وقف"))
+    )
+}

@@ -66,9 +66,10 @@ Games has a card called **Play test inside the app**, and it is a chat with the 
 - Time windows and weekdays, a probability, per-contact and per-chat limits, ignored lists, chained rules that fire one after another, and a pause switch.
 
 **Games and the story**
-- 29 entries in four groups: 14 solo (the Radio story is one of them), 11 group games and 4 quick commands, with 8 tools beside them.
+- 30 entries in four groups: 15 solo (the Radio story is one of them), 11 group games and 4 quick commands, with 8 tools beside them.
 - Solo: the Radio story, hangman, riddles, flags, memory, blackjack, word chain, number guess, trivia, scramble, math, rock paper scissors, tic tac toe, higher or lower.
 - Group: mafia with roles and voting, a party quiz, a poll with a live count, letter bomb, truth or dare, would you rather, pick one, and player challenges.
+- Elimination roulette, the group game: the bot picks a player and mentions them, that player names who goes out, and the one who goes out names the next, until one is left. Only the player whose turn it is can eliminate somebody, and the app decides that from who sent the message, never from what the message says. Everyone who joined gets a point, third gets 3, second 5, and the winner 8.
 - Points, levels, a title shop, badges, a daily bonus, quests, and a leaderboard that stays on the phone.
 
 **Language**
@@ -151,7 +152,7 @@ The list below is the app's own five sections in the app's order, then the two g
 </details>
 
 <details>
-<summary><b>Solo games</b> · ألعاب فردية — 14 commands</summary>
+<summary><b>Solo games</b> · ألعاب فردية — 15 commands</summary>
 
 | Short | Full command | What it does |
 |:--|:--|:--|
@@ -169,6 +170,7 @@ The list below is the app's own five sections in the app's order, then the two g
 | `!fl` | `!flags` | name the flag |
 | `!mm` | `!memory` | memory order |
 | `!bj` |  | blackjack 21 |
+| `!ro` | `!roulette` | elimination roulette, a group game |
 
 </details>
 

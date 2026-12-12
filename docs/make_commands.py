@@ -36,6 +36,7 @@ CATS = [
   ("!fl", "!flags", "name the flag", "الأعلام"),
   ("!mm", "!memory", "memory order", "الذاكرة"),
   ("!bj", "", "blackjack 21", "بلاك جاك"),
+  ("!ro", "!roulette", "elimination roulette, a group game", "روليت الإقصاء"),
  ]),
  ("Group games", "ألعاب جماعية", [
   ("!m", "!mafia", "mafia, and the help", "مافيا"),
